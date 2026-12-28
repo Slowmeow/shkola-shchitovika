@@ -209,6 +209,12 @@ fs.mkdirSync(path.join(ROOT, 'anki'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'anki', 'cards.json'), JSON.stringify(out, null, 1));
 if (process.argv.includes('--pics')) console.log(figLog.join('\n')); // куда попали рисунки уроков
 const total = decks.reduce((a, d) => a + d.notes.length, 0);
-stats.byType = {}; decks.forEach((d) => d.notes.forEach((n) => count((n.tags.find((t) => t.startsWith('тип::')) || '').slice(5))));
+// Считаем итоговые карточки после удаления повторов.
+stats.byType = {};
+stats.qa = stats.cloze = 0;
+for (const d of decks) for (const n of d.notes) {
+  count((n.tags.find(t => t.startsWith('тип::')) || '').slice(5));
+  stats[n.model]++;
+}
 console.log(`Колод: ${decks.length}, карточек: ${total} (вопрос-ответ ${stats.qa}, пропуски ${stats.cloze}); по типам: ${JSON.stringify(stats.byType)}`);
 if (bad) { console.log('Ошибок: ' + bad); process.exit(1); }

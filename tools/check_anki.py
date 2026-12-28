@@ -1,18 +1,22 @@
 """Проверяет колоду настоящим движком Anki: импорт в пустую коллекцию, отрисовка всех карточек,
 повторный импорт без дублей. Нужен пакет anki (pip install anki).
 
-Запуск: python tools/check_anki.py [путь к .apkg]
+Запуск: python tools/check_anki.py [путь к .apkg] [--upgrade-from путь к предыдущей версии.apkg]
 """
+import argparse
 import json
 import re
-import sys
 import tempfile
 from pathlib import Path
 
 from anki.collection import Collection, ImportAnkiPackageRequest, ImportAnkiPackageOptions
 
 ROOT = Path(__file__).resolve().parent.parent
-APKG = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'anki' / 'shkola-shchitovika.apkg'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('deck', type=Path, nargs='?', default=ROOT / 'anki' / 'shkola-shchitovika.apkg')
+parser.add_argument('--upgrade-from', type=Path, help='Сначала импортировать предыдущую версию в пустую коллекцию')
+args = parser.parse_args()
+APKG = args.deck.resolve()
 EXPECTED = json.loads((ROOT / 'anki' / 'cards.json').read_text(encoding='utf-8'))
 want_notes = sum(len(d['notes']) for d in EXPECTED['decks'])
 want_decks = {d['name'] for d in EXPECTED['decks']}
@@ -21,11 +25,32 @@ errors = []
 with tempfile.TemporaryDirectory() as tmp:
     col = Collection(str(Path(tmp) / 'test.anki2'))
 
-    def do_import():
-        req = ImportAnkiPackageRequest(package_path=str(APKG), options=ImportAnkiPackageOptions(with_scheduling=False))
+    def do_import(package=APKG):
+        req = ImportAnkiPackageRequest(package_path=str(package), options=ImportAnkiPackageOptions(with_scheduling=False))
         return col.import_anki_package(req)
 
+    if args.upgrade_from:
+        do_import(args.upgrade_from.resolve())
+        old_ids = dict(col.db.all('select guid, id from notes'))
     do_import()
+    if args.upgrade_from:
+        new_ids = dict(col.db.all('select guid, id from notes'))
+        kept = sum(new_ids.get(guid) == nid for guid, nid in old_ids.items())
+        print(f'Обновление поверх старой версии. Сохранено записей с прежним ID: {kept} из {len(old_ids)}')
+        if kept != len(old_ids):
+            errors.append('При обновлении утрачены исходные идентификаторы')
+        # Проверяем, что изменились сами ответы, а старые записи не остались
+        # рядом с новыми из-за переименования карточек или старой даты сборки.
+        expected = set()
+        for d in EXPECTED['decks']:
+            for n in d['notes']:
+                f = n['fields']
+                fields = [f['q']] + ([] if n['model'] == 'cloze' else [f['a']])
+                fields.extend([f.get('why', ''), f.get('src', ''), f['topic'], f['link']])
+                expected.add('\x1f'.join(fields))
+        stale = set(col.db.list('select flds from notes')) - expected
+        if stale:
+            errors.append(f'Записи со старым или изменённым содержимым: {len(stale)}')
     notes, cards = col.note_count(), col.card_count()
     if notes != want_notes:
         errors.append(f'записей {notes}, ожидалось {want_notes}')
@@ -71,5 +96,5 @@ if errors:
     print('ОШИБКИ:')
     for e in errors[:30]:
         print(' -', e)
-    sys.exit(1)
+    raise SystemExit(1)
 print('Ошибок: 0')

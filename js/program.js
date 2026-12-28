@@ -77,7 +77,7 @@
         L('g-rcd', 'ГОСТ IEC 61008 и 61009: УЗО и дифавтоматы', ['g-mcb']), L('g-boards', 'ГОСТ IEC 61439 и ГОСТ 32397: сами щиты', ['g-mcb']),
         L('g-cables', 'ГОСТ 31996, 31565 и 22483: кабели и пожарная безопасность', ['g-50571']), L('g-switchgear', 'ГОСТ IEC 60947: силовые автоматы, рубильники, контакторы', ['g-mcb']),
         L('g-ip', 'ГОСТ 14254 (IP) и классы защиты', ['g-read']), L('g-quality', 'ГОСТ 32144 и 29322: качество электроэнергии и стандартные напряжения', ['g-read']),
-        L('g-spd', 'ГОСТ IEC 61643: УЗИП', ['g-50571']), L('g-safety', 'ГОСТ 12.1.038, 12.1.030 и 12.1.019: электробезопасность', ['g-50571'])] }]
+        L('g-spd', 'ГОСТ IEC 61643: УЗИП', ['g-50571']), L('g-safety', 'Электробезопасность по ГОСТ Р 12.1.038, ГОСТ 12.1.030 и 12.1.019', ['g-50571'])] }]
     },
     {
       id: 'hvac', title: 'Монтаж кондиционеров', color: ['#0e7490', '#22d3ee'],
@@ -140,7 +140,7 @@
   const pad2 = (n) => String(n).padStart(2, '0');
   S.anki = {
     root: 'Школа щитовика',
-    url: 'https://slowmeow.github.io/shkola-shchitovika/anki/shkola-shchitovika.apkg',
+    url: S.env==='artifact'?'https://slowmeow.github.io/shkola-shchitovika/anki/shkola-shchitovika.apkg':'anki/shkola-shchitovika.apkg',
     modName(track, ti, m) { return track.id === 'shchit' ? `${pad2(m.n)} ${m.title}` : `${pad2(19 + ti)} ${track.title}`; },
     deckOf(id) {
       for (let ti = 0; ti < S.program.length; ti++) {

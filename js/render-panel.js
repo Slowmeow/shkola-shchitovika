@@ -9,73 +9,255 @@
   const sec = (s) => String(s).replace('.', ',');
   const esc = S.esc;
 
-  /* ---------- лицевая панель аппарата ---------- */
-  const TOG = (x, y, w, col) => V.rc(x + w / 2 - 5, y, 10, 20, { s: '#555', f: col || '#d4d8d4', rx: 2, w: 1 }) + V.rc(x + w / 2 - 4, y + 2, 8, 8, { s: null, f: '#8d948f', rx: 1.5 });
-  function terminalsX(d, x, wpx, list) {
-    const n = list.length || 1;
-    return list.map((t, i) => [t, x + (i + 0.5) * (wpx / n)]);
-  }
-  S.devFace = function (d, x, y, o) {
-    o = o || {};
-    const wpx = (d.w || 1) * MW;
-    const T = S.engine.TERMS(d);
-    const g = [];
-    const body = '#FAFAF7', edge = '#8E968F', txt = '#1d211f', sub = '#59615c';
-    const type = d.type;
-    if (type === 'meter' && d.mount === 'panel') return '';
-    g.push(V.rc(x + 0.6, y, wpx - 1.2, DH, { s: edge, f: body, rx: 3, w: 1 }));
-    g.push(V.rc(x + 0.6, y, wpx - 1.2, 16, { s: null, f: '#E9EBE6', rx: 3 }));
-    g.push(V.rc(x + 0.6, y + DH - 16, wpx - 1.2, 16, { s: null, f: '#E9EBE6', rx: 3 }));
-    terminalsX(d, x, wpx, T.top).forEach(([t, tx]) => { if (t) g.push(V.ci(tx, y + 8, 3.1, { s: '#6f766f', f: '#cdd1cc', w: 0.8 }) + V.ln(tx - 1.8, y + 8, tx + 1.8, y + 8, { s: '#6f766f', w: 0.8 })); });
-    terminalsX(d, x, wpx, T.bot).forEach(([t, tx]) => { if (t) g.push(V.ci(tx, y + DH - 8, 3.1, { s: '#6f766f', f: '#cdd1cc', w: 0.8 }) + V.ln(tx - 1.8, y + DH - 8, tx + 1.8, y + DH - 8, { s: '#6f766f', w: 0.8 })); });
-    const cx = x + wpx / 2;
-    const idTxt = d.id || '';
-    const small = wpx < 20;
-    g.push(V.tx(cx, y + 26, esc(idTxt), { a: 'middle', size: small ? 5.2 : 6.4, fam: M, f: sub, wt: 600 }));
-    let main = '', subt = '', tog = '#d4d8d4';
-    if (type === 'mcb') { main = (d.curve || 'C') + (d.In || ''); subt = d.poles > 1 ? d.poles + 'P' : ''; }
-    if (type === 'sw') { main = (d.In || '') + 'A'; subt = d.poles + 'P'; tog = '#d94b3d'; }
-    if (type === 'rcd') { main = (d.In || '') + 'A'; subt = (d.ma || 30) + 'мА' + (d.sel ? ' S' : ''); tog = '#d6d9d5'; }
-    if (type === 'rcbo') { main = (d.curve || 'C') + (d.In || ''); subt = (d.ma || 30) + 'мА'; }
-    if (type === 'rn') { main = 'РН'; subt = (d.In || '') + 'А'; }
-    if (type === 'spd') { main = 'УЗИП'; subt = d.cls || ''; }
-    if (type === 'meter') { main = 'kWh'; subt = ''; }
-    if (type === 'xt') { main = 'XT'; subt = d.poles === 4 ? 'L1 L2 L3 N' : 'L N'; }
-    if (type === 'contactor') { main = 'KM'; subt = d.sub || ''; }
-    if (type === 'timer') { main = d.rating || 'KT'; subt = d.sub || ''; }
-    if (type === 'fuse') { main = d.rating || 'FU'; }
-    if (type === 'nbus' || type === 'cross' || type === 'term' || type === 'ind' || type === 'sock') { main = d.rating || ''; }
-    if (d.rating && !main) main = d.rating;
-    g.push(V.tx(cx, y + 40, esc(main), { a: 'middle', size: small ? 7 : 8.6, fam: M, wt: 700, f: txt }));
-    if (type === 'rn' || type === 'meter') {
-      g.push(V.rc(x + 4, y + 46, wpx - 8, 12, { s: '#2b3a31', f: '#1f2a24', rx: 1.5, w: 0.8 }));
-      g.push(V.tx(cx, y + 55, type === 'rn' ? '230' : '00123,4', { a: 'middle', size: 7, fam: M, f: '#7fe39d' }));
-    } else if (type === 'spd') {
-      for (let i = 0; i < Math.max(1, Math.round(d.w)); i++) g.push(V.rc(x + i * MW + 5, y + 48, 8, 6, { s: '#444', f: '#3cbf60', rx: 1, w: 0.6 }));
-    } else if (type === 'xt') {
-      const bars = d.poles === 4 ? ['L1', 'L2', 'L3', 'N'] : ['L', 'N'];
-      bars.forEach((b, i) => g.push(V.rc(x + 4, y + 46 + i * 6, wpx - 8, 4, { s: null, f: V.wc[b], rx: 1 })));
-    } else if (type === 'nbus' || type === 'term' || type === 'cross') {
-      g.push(V.rc(x + 3, y + 48, wpx - 6, 10, { s: '#7a6a2a', f: '#c9b46a', rx: 1.5, w: 0.7 }));
-    } else if (type === 'ind') {
-      g.push(V.ci(cx, y + 56, 6, { s: '#555', f: '#f2b705' }));
-    } else if (type === 'sock') {
-      g.push(V.ci(cx, y + 58, 11, { s: '#555', f: '#ececec' })); g.push(V.ci(cx - 4, y + 58, 1.6, { f: '#333', s: null })); g.push(V.ci(cx + 4, y + 58, 1.6, { f: '#333', s: null }));
-    } else if (type === 'timer') {
-      g.push(V.ci(cx, y + 56, 9, { s: '#555', f: '#ececec' })); g.push(V.ln(cx, y + 56, cx + 5, y + 52, { s: '#333', w: 1 }));
-    } else if (type === 'fuse') {
-      g.push(V.rc(x + 4, y + 46, wpx - 8, 22, { s: '#555', f: '#e3e3e3', rx: 2 }));
-    } else {
-      const poles = Math.max(1, Math.round(d.type === 'rcbo' ? 1 : (d.w || 1)));
-      if (type === 'mcb' || type === 'sw' || type === 'rcd' || type === 'rcbo' || type === 'contactor') {
-        g.push(TOG(x, y + 48, wpx, tog));
-        if (poles > 1 && wpx > 30) g.push(V.rc(x + 3, y + 51, wpx - 6, 3, { s: null, f: '#9aa09a', rx: 1 }));
-      }
+  /* Общие детали для конструктора и редактора. Все градиенты и винты в одном <defs>
+     на чертёж. У превью, основного окна и печатных листов свои id даже на одной странице. */
+  let drawing = 0;
+  S.panelParts = function (fast = false) {
+    const prefix = 'shk-part-' + (++drawing) + '-';
+    const shades = {
+      frame: ['#ffffff', '#d2dbe1', '#a8b5bc', '#eff3f5'],
+      back: ['#c5ced4', '#e1e7eb', '#d6dfe4'],
+      rail: ['#fbfdff', '#a8b1b8', '#51606d', '#9ca7b1', '#d6dfe5', '#bac4cb', '#78848e', '#e5ecef', '#88939c'],
+      shell: ['#fcfcf9', '#d5dade', '#f7f8f6', '#d7dee1', '#bbc3c9'],
+      face: ['#ffffff', '#fafbf9', '#e6eaec'],
+      alloy: ['#657078', '#edf2f3', '#a8b3bb', '#f9fcff', '#7b8590'],
+      brass: ['#9d692c', '#ffe1a0', '#cca453', '#edcc83', '#9c7139'],
+      black: ['#77858f', '#414d58', '#28303a', '#11161b'],
+      red: ['#fb8167', '#d64836', '#ae3023', '#6b201b'],
+      blue: ['#76acf0', '#3477bb', '#225891', '#173b60'],
+      amber: ['#fff0a1', '#f7c74d', '#dba02f', '#865311'],
+      glass: ['#4c6469', '#223b41', '#142427']
+    };
+    const used = new Set();
+    function paint(key, horizontal = false) {
+      if (fast) return shades[key][Math.floor(shades[key].length / 2)];
+      const name = key + (horizontal ? 'X' : '');
+      used.add(name);
+      return `url(#${prefix}${name})`;
     }
-    if (type === 'rcd' || type === 'rcbo') { g.push(V.rc(x + wpx - (small ? 9 : 11), y + 61, small ? 6 : 8, 6, { s: '#555', f: '#f2b705', rx: 1, w: 0.6 })); g.push(V.tx(x + wpx - (small ? 6 : 7), y + 66, 'T', { a: 'middle', size: 4.5, fam: M, f: '#111', wt: 700 })); }
-    g.push(V.tx(cx, y + 78, esc(subt), { a: 'middle', size: small ? 4.8 : 6, fam: M, f: sub }));
-    return `<g class="dev" data-dev="${esc(idTxt)}">${g.join('')}</g>`;
+    function defs() {
+      if (fast) return '';
+      const stud = used.has('stud') ? `<g id="${prefix}stud">
+        <circle r="3.85" fill="#bcc5c9" stroke="#fefefe" stroke-width=".38"/>
+        <circle r="3.3" fill="#404950" stroke="#fefefe" stroke-width=".34"/>
+        <circle r="2.66" fill="${paint('alloy')}" stroke="#131d24" stroke-width=".32"/>
+        <path d="M-1.98 -1.14L1.98 1.14M.82 -1.42L-.82 1.42" fill="none" stroke="#303b44" stroke-width=".76"/>
+      </g>` : '';
+      const grad = Array.from(used).filter(k => k !== 'stud').map(k => {
+        const hor = k.endsWith('X'), stops = shades[hor ? k.slice(0, -1) : k];
+        return `<linearGradient id="${prefix}${k}" x2="${hor ? 1 : 0}" y2="${hor ? 0 : 1}">${stops.map((color, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${color}"/>`).join('')}</linearGradient>`;
+      }).join('');
+      return `<defs>${grad}${stud}</defs>`;
+    }
+    function screw(x, y, scale = 1) {
+      if (fast) return V.ci(x, y, 2.8 * scale, { s: null, f: '#696f75' });
+      used.add('stud');
+      return `<use href="#${prefix}stud" transform="translate(${x} ${y}) scale(${scale})"/>`;
+    }
+    function rail(x, cy, width) {
+      const out = [V.rc(x, cy - 17.5, width, 35, { s: '#727e8b', f: paint('rail'), w: .5 })];
+      if (!fast) {
+        for (const dir of [-1, 1]) {
+          out.push(V.ln(x, cy + 14 * dir, x + width, cy + 14 * dir, { s: '#616c78', w: .75 }),
+            V.ln(x, cy + 15.5 * dir, x + width, cy + 15.5 * dir, { s: '#f6f7fa', w: .72 }));
+        }
+      }
+      for (let i = 6; i + 11 < width; i += 25) out.push(V.rc(x + i, cy - 2.8, 11, 5.6, { s: '#6e7880', f: '#717d87', rx: 2.8, w: .3 }),
+        V.rc(x + i + .4, cy - 1.7, 10.2, 4.65, { s: null, f: 'var(--enc)', rx: 2.3 }));
+      return out.join('');
+    }
+    function shell(x, y, w, h, poles, edge = '#8b959c') {
+      const body = V.rc(x, y, w, h, { s: edge, f: paint('shell'), rx: 1.65, w: .54 });
+      if (fast) return body;
+      const out = [body, V.rc(x + .65, y + .55, w - 1.3, h - 1.6, { s: '#ffffff', w: .43, rx: 1.1 })];
+      for (let i = 1; i < poles; i++) {
+        const at = x + w * i / poles;
+        out.push(V.ln(at, y + .8, at, y + h - .8, { s: '#adb5ba', w: .46 }));
+      }
+      if (w>=13 && h>=60) {
+        for(const y0 of [y+1.4,y+h-12.4]) {
+          for(const pos of [x+1.2,x+w-2.7]){
+            out.push(V.rc(pos,y0,1.45,11,{s:null,f:'#89949b',rx:.54,o:.63}),
+              V.ln(pos+.38,y0+.65,pos+.38,y0+10.2,{s:'#465661',w:.4}));
+          }
+        }
+        // Скошенные уступы корпуса и нижняя защёлка.
+        out.push(V.rc(x+1.1,y+13,w-2.2,3.8,{s:null,f:paint('frame'),rx:.45}),
+          V.rc(x+1.1,y+h-16.5,w-2.2,3.6,{s:null,f:paint('back'),rx:.45}),
+          V.rc(x+w/2-3.1,y+h-.75,6.2,1.22,{s:'#525c66',w:.24,f:paint('alloy'),rx:.36}));
+      }
+      out.push(V.pa(`M${x + .8} ${y + h - .8}h${w - 1.6}`, { s: '#727d86', w: .8 }));
+      return out.join('');
+    }
+    function face(x, y, w, h) {
+      return (fast ? '' : V.rc(x + .2, y + .9, w, h + .55, { s: null, f: '#1e3347', o: .21, rx: 1.1 })) +
+        V.rc(x, y, w, h, { s: '#aab4ba', f: paint('face'), w: .4, rx: 1 });
+    }
+    // Цельная рукоятка на связанных полюсах. Декоративное положение, состояние сети не моделируется.
+    function handle(cx, cy, w, n, color, test) {
+      const count = Math.max(1, Math.min(n || 1, Math.floor(w / 13)));
+      const span = w - (test && w >= 25 ? 10 : 0);
+      const left = cx - w / 2;
+      const step = span / count;
+      const cap = Math.min(10, step * .56);
+      const start = left + (step - cap) / 2;
+      const width = (count - 1) * step + cap;
+      const g = [];
+      for (let k = 0; k < count; k++) {
+        const x = start + step * k;
+        g.push(V.rc(x - .5, cy - 7.6, cap + 1, 14.7, { s: '#687078', w: .4, f: '#38404a', rx: 1.8 }),
+          V.rc(x + .32, cy - 6.85, cap - .64, 13.2, { s: null, f: paint('black'), rx: 1.3 }));
+      }
+      if (!fast && w>12) g.push(V.rc(start-.45,cy+1.75,width+1.25,7.15,{s:null,f:'#0d1b25',o:.34,rx:1.28}));
+      g.push('<g class="lever">');
+      g.push(V.rc(start - .5, cy + .1, width + 1, 7.7, { s: '#22292e', w: .35, f: paint(color), rx: 1 }));
+      if(!fast) g.push(V.rc(start+.22,cy+.32,width-.44,.6,{s:null,f:'#fff',o:.48,rx:.24}),
+        V.tx(start+width/2,cy+6.65,'O',{size:2.7,wt:700,f:'#fff',a:'middle'}));
+      if (!fast) g.push(V.pa(`M${start + .35} ${cy + 1.25}h${width - .7}m0 1.22h-${width - .7}m0 1.24h${width - .7}`, { s: '#ffffff', o: .46, w: .44 }));
+      g.push('</g>');
+      if (w >= 12) {
+        g.push(V.tx(left + 1.55, cy - 4.2, 'I', { a: 'middle', size: 2.5, wt: 700, f: '#394750' }),
+          V.tx(left + 1.55, cy + 6.4, 'O', { a: 'middle', size: 2.35, wt: 700, f: '#394750' }));
+      }
+      if (test) {
+        const tx = cx + w / 2 - (w >= 25 ? 5.8 : 3.3), ty = cy - (w >= 25 ? 1 : 9.84);
+        if(!fast)g.push(V.ci(tx,ty+.24,3.46,{s:'#fafbf9',w:.35,f:'#515f69'}));
+        g.push(V.ci(tx, ty, 2.85, { s: '#6f562f', w: .38, f: paint('amber') }),
+          V.tx(tx, ty + 1.1, 'T', { a: 'middle', size: 3, wt: 700, f: '#1b2529' }));
+      }
+      return g.join('');
+    }
+    function accessory(type, cx, cy, w) {
+      const g = [], R = Math.min(w * .39, 13.5);
+      if (type === 'sock') {
+        g.push(V.ci(cx, cy, R, { s: '#79848b', f: paint('alloy'), w: .7 }),
+          V.ci(cx, cy + .4, R * .87, { s: '#97a1a5', f: '#e8ebea', w: .4 }));
+        for (const dir of [-1, 1]) g.push(V.ci(cx + dir * R * .45, cy, R * .14, { s: '#9da9b0', f: '#283039', w: .5 }),
+          V.rc(cx - R * .17, cy + (dir < 0 ? -.93 : .63) * R, R * .34, R * .3, { s: '#86785b', f: paint('brass'), w: .35, rx: .6 }));
+      } else if (type === 'ind') {
+        g.push(V.ci(cx, cy, R, { s: '#718085', f: paint('alloy'), w: .6 }),
+          V.ci(cx, cy, R * .81, { s: '#135339', w: .5, f: '#318d61' }),
+          V.el(cx - .12 * R, cy - .35 * R, R * .46, R * .18, { f: '#a2f5c2', o: .62, w: 0 }));
+      } else if (type === 'bell') {
+        for (let i = -3; i <= 3; i++) g.push(V.rc(cx - w * .32, cy + 2.4 * i, w * .64, 1.3, { s: null, f: '#4b5960', rx: .65 }));
+      } else if (type === 'fuse') {
+        g.push(V.rc(cx - w * .36, cy - 11, w * .72, 22, { s: '#626b73', w: .65, f: paint('shell'), rx: 1 }),
+          V.rc(cx - w * .29, cy - 9, w * .58, 4, { s: null, f: paint('black'), rx: 1 }),
+          V.ln(cx, cy - 3, cx, cy + 9, { s: '#555b62', w: .45 }),
+          V.rc(cx - 1.2, cy, 2.4, 6, { s: '#555b62', w: .5 }));
+      }
+      return g.join('');
+    }
+    return { paint, defs, screw, shell, face, rail, handle, accessory };
   };
+
+  /* Статичные подсветки без размытия. Маркировку PE оставляем видимой при любом масштабе. */
+  S.panelCable = function (path, col, width, pe, pen = false) {
+    const common = { w: width, s: col };
+    return V.pa(path, { s: '#23303b', w: width + .85, o: .44 }) + V.pa(path, common) +
+      (pe ? V.pa(path, { s: 'var(--w-pey)', w: width * .81, d: '3 4' }) : '') +
+      (pen ? V.pa(path, { s: 'var(--w-n)', w: width * .72, d: '.8 10' }) : '') +
+      `<path transform="translate(${-width * .17} ${-width * .17})" d="${path}" style="stroke:#fff;stroke-width:${width * .23};opacity:.29;fill:none;stroke-linejoin:round;pointer-events:none"/>`;
+  };
+
+
+  /* ---------- лицевая панель аппарата ---------- */
+  S.devFace = function (d, x, y, o = {}) {
+    const w = (d.w || 1) * MW, cx = x + w / 2;
+    const type = d.type, P = o.parts || S.panelParts();
+    if (type === 'meter' && d.mount === 'panel') return '';
+    const T = S.engine.TERMS(d);
+    const test = type === 'rcbo' || type === 'rcd';
+    const breaker = test || type === 'mcb' || type === 'sw';
+    const count = ['mcb', 'sw'].includes(type) ? d.poles || 1 : 1;
+    const g = [P.shell(x + .35, y, w - .7, DH, count), P.face(x + 1, y + 17, w - 2, 62)];
+    const ink = '#182936', gray = '#485964';
+    const label = (name, dy, size, f = ink, wt = 700, width = w - 3) => {
+      if (!name) return;
+      const fs = Math.min(size, width / (String(name).length * .63));
+      g.push(V.tx(cx, y + dy, esc(String(name)), { a: 'middle', size: fs, fam: M, f, wt }));
+    };
+    [T.top, T.bot].forEach((side, j) => side.forEach((name, i) => {
+      if (!name) return;
+      const tx = x + (i + .5) * w / side.length;
+      const caption = name.replace(/in|out.*|>/gi, '');
+      g.push(P.screw(tx, y + (j ? DH - 8 : 8), Math.min(1.17, w / side.length / 7.3)));
+      if (w / side.length >= 7) g.push(V.tx(tx, y + (j ? DH - 13.2 : 15.4), esc(caption), { a: 'middle', size: 3.2, fam: M, f: gray, wt: 700 }));
+    }));
+    const id = d.id || '';
+    label(id, 25.8, 6.4, gray, 600);
+    const head = id ? 36.3 : 31.7;
+    const amps = d.In ? d.In + ' А' : '';
+    if (breaker) {
+      const main = type === 'mcb' || type === 'rcbo' ? (d.curve || 'C') + (d.In || '') : amps || d.rating;
+      const stripe = type==='sw'?'#ad4437':test?'#2371ae':'#354d65';
+      g.push(V.rc(x+1.4,y+17.6,w-2.8,1.55,{s:null,f:stripe,rx:.3}));
+      label(main, head, 8.6);
+      if(!test && w>=16) {
+        // Условное обозначение механизма и отдельное поле полюсности.
+        for(let i=0;i<count;i++){
+          const mid=x+(i+.5)*w/count;
+          g.push(V.pa(`M${mid} ${y+64}v1.95m0 4.55v2.05m0-2.05l-2.35-4.3`,{s:'#415564',w:.54}),
+            V.ci(mid,y+65.95,.49,{s:'#415564',w:.38,f:'#fff'}),V.ci(mid,y+70.5,.49,{s:'#415564',w:.38,f:'#fff'}));
+        }
+      }
+      g.push(P.handle(cx, y + 52.3, w - 2, count, type === 'sw' ? 'red' : test ? 'blue' : 'black', test));
+      if (test) {
+        label(d.ma ? d.ma + ' мА' : d.sub, 69, 5.2);
+        label([d.rt, d.sel ? 'S' : '', d.sub === 'AFDD' ? 'AFDD' : ''].filter(Boolean).join(' '), 75, 4.2, gray);
+      } else if (d.poles) label(d.poles + 'P', 77, 3.5, gray);
+    } else if (type === 'rn' || type === 'meter') {
+      const rn = type === 'rn';
+      label(rn ? 'РН' : d.rating || 'kWh', head, 6.5);
+      g.push(V.rc(x + 3, y + 40, w - 6, 16, { s: '#5e6f73', f: rn ? P.paint('glass') : '#c9d5bd', rx: 1.65, w: .9 }));
+      label(rn ? '230' : '00123,4', 51.4, 9.2, rn ? '#9aefbc' : '#20362c', 600, w - 8);
+      if (rn) {
+        for (const dir of [-1, 1]) g.push(V.ci(cx + dir * 6, y + 62, 2.64, { s: '#74808c', f: P.paint('alloy'), w: .5 }));
+        for(const dir of [-1,1])g.push(V.tx(cx+dir*6,y+63.2,dir===-1?'−':'+',{a:'middle',size:3.7,f:ink,wt:700}));
+        label(amps || d.sub, 74, 5.6, gray);
+      } else {
+        g.push(V.ci(x + w - 9, y + 64, 1.8, { s: '#8e392d', f: P.paint('red'), w: .4 }));
+        label(d.poles === 3 ? '3~' : '1~', 71, 5.2, gray);
+      }
+    } else if (type === 'spd') {
+      label('УЗИП', head, 6.5);
+      for (let i = 0; i < d.w; i++) {
+        const at = x + i * MW;
+        g.push(P.face(at + 1.9, y + 40, 14.2, 20.5),
+          V.rc(at + 5.3, y + 44, 7.4, 4.8, { s: '#365e50', f: '#43935f', rx: .65, w: .55 }),
+          V.pa(`M${at + 10} ${y + 51}l-2.5 3.2h3l-2.5 3.2`, { s: gray, w: .9 }));
+      }
+      label(d.cls, 70, 5.7);
+      label(d.sub, 76, 4.2, gray);
+    } else if (type === 'xt' || type === 'nbus' || type === 'term' || type === 'cross') {
+      label(d.rating || 'XT', head, 7);
+      if(w>12)g.push(V.rc(x+2.35,y+40,w-4.7,34,{s:'#526b80',w:.42,f:'#427290',o:.14,rx:1}));
+      const bars = type === 'xt' ? T.top.map(n => n.replace(/in$/, '')) : [type === 'nbus' ? 'N' : ''];
+      bars.forEach((b, i) => {
+        const yy = y + 43 + i * 7.6;
+        g.push(V.rc(x + 4, yy, w - 8, 6.2, { s: '#695329', f: P.paint('brass'), rx: 1, w: .45 }),
+          V.rc(x + 4, yy, 3.5, 6.2, { s: null, f: V.wc[b] || gray, rx: .6 }));
+        for (let xx = x + 12; xx < x + w - 7; xx += 8) g.push(P.screw(xx, yy + 3.1, .71));
+      });
+    } else {
+      label(d.rating || (type === 'contactor' ? 'KM' : ''), head, 6.4);
+      if (type === 'timer') {
+        const rad = Math.min(10, w * .36);
+        g.push(V.ci(cx, y + 53, rad, { s: gray, f: P.paint('face'), w: .8 }),
+          V.ln(cx, y + 53, cx + rad * .56, y + 53 - rad * .58, { s: ink, w: 1.05 }));
+      } else if (type === 'contactor') {
+        g.push(V.rc(cx - 4.6, y + 44, 9.2, 10.4, { s: gray, f: P.paint('black'), rx: .75, w: .5 }));
+      } else g.push(P.accessory(type, cx, y + 52.5, w - 2));
+      label(d.sub, 74, 5.3, gray);
+    }
+    if (d.line) g.push(`<g class="load-mark" style="pointer-events:none">
+      <rect x="${x + 1.4}" y="${y + 17.7}" width="${w - 2.8}" height="60.6" rx="1" stroke="#1b769c" stroke-width="1" fill="#389ac2" fill-opacity=".08"/>
+      <path d="M${cx - 3.5} ${y + 38.6}h7" stroke="#176691" stroke-width="1.7" stroke-linecap="round"/>
+    </g>`);
+    const desc = [id, d.line && d.line.name || d.label, d.curve, amps, d.ma ? d.ma + ' мА' : ''].filter(Boolean).join(' ');
+    return (o.parts ? '' : P.defs()) + `<g class="dev" data-dev="${esc(id)}">${g.join('')}<title>${esc(desc || d.rating || '')}</title></g>`;
+  };
+
   // отдельный аппарат для карточки справочника
   S.devCard = function (face) {
     const d = Object.assign({ w: face.w || (face.type === 'rcbo1' ? 1 : face.type === 'rcbo' ? 2 : face.type === 'meter1' ? 6 : face.type === 'meter3' ? 8 : face.poles || 1) }, face);
@@ -95,8 +277,9 @@
     if (d.type === 'spd') d.cls = d.rating;
     d.id = '';
     const wpx = d.w * MW;
-    const pad = 14;
-    return V.svg(wpx + pad * 2, DH + 30, V.rc(4, 18, wpx + pad * 2 - 8, 10, { s: null, f: 'var(--rail)', rx: 2 }) + S.devFace(d, pad, 6), { width: Math.min(260, (wpx + pad * 2) * 2.1), label: 'Внешний вид аппарата' });
+    const pad = 14, P = S.panelParts();
+    const art = P.rail(4, 54, wpx + pad * 2 - 8) + S.devFace(d, pad, 6, { parts: P });
+    return V.svg(wpx + pad * 2, DH + 12, P.defs() + art, { width: Math.min(260, (wpx + pad * 2) * 2.1), height: 194, label: 'Внешний вид аппарата' });
   };
 
   /* ---------- монтажная схема щита ---------- */
@@ -104,7 +287,7 @@
     opts = opts || {};
     const W = R.layout.W, rails = R.layout.rails;
     const GL = 54, GR = 54;
-    const CH = 80, CH0 = 70;
+    const CH = 62, CH0 = 56;
     const meterBand = R.layout.meterPanel ? 190 : 0;
     const railLen = W * MW;
     const yTop = (r) => meterBand + CH0 + r * (DH + CH);
@@ -115,7 +298,7 @@
     // ряды шин N
     const rowsN = [];
     let rowX = GL, row = [];
-    nBuses.forEach((b) => { const w = busW(b); if (rowX + w > GL + railLen && row.length) { rowsN.push(row); row = []; rowX = GL; } row.push({ b, x: rowX, w }); rowX += w + 14; });
+    nBuses.forEach((b) => { const w = busW(b); if (rowX + w > GL + railLen && row.length) { rowsN.push(row); row = []; rowX = GL; } row.push({ b, x: rowX, w }); rowX += w + 9 + b.id.length * 4.48; });
     if (row.length) rowsN.push(row);
     const busPos = {};
     rowsN.forEach((rw, i) => rw.forEach((it) => { busPos[it.b.id] = { x: it.x, y: busY0 + i * 30, w: it.w }; }));
@@ -159,7 +342,11 @@
     const chTop = (c) => c === 0 ? meterBand + 4 : yTop(c - 1) + DH + 4;
     const chBot = (c) => c === 0 ? yTop(0) - 14 : c === rails ? busY0 - 8 : yTop(c) - 14;
     const laneN = {};
-    const lane = (c) => { const k = laneN[c] = (laneN[c] || 0) + 1; const span = Math.max(10, chBot(c) - chTop(c)); return chTop(c) + 3 + ((k * 3.4) % span); };
+    const lane = (c) => {
+      const k = laneN[c] = (laneN[c] || 0) + 1;
+      const start = chTop(c) + (c ? 18 : 3);
+      return start + k * 3.4 % Math.max(10, chBot(c) - start);
+    };
     let gl = 0, gr = 0;
     const gutter = (side) => side === 'L' ? GL - 6 - ((gl++ * 3.4) % (GL - 12)) : GL + railLen + 6 + ((gr++ * 3.4) % (GR - 12));
     const route = (a, b) => {
@@ -171,21 +358,28 @@
     // вход кабеля
     let extK = 0;
     const extIn = (cond) => { const x = 10 + (extK++) * 5; return { x, y: 0, side: 'ext', ch: 0 }; };
-    const g = [];
-    // корпус
-    g.push(V.rc(1, 1, EW - 2, EH - 2, { s: 'var(--enc-line)', f: 'var(--enc)', rx: 8, w: 2 }));
-    for (let r = 0; r < rails; r++) {
-      const y = yTop(r) + DH / 2 - 9;
-      g.push(V.rc(GL - 8, y, railLen + 16, 18, { s: null, f: 'var(--rail)', rx: 2 }));
-      for (let i = 0; i < W + 1; i++) g.push(V.rc(GL - 4 + i * MW, y + 5, 8, 8, { s: null, f: 'var(--enc)', rx: 3, o: 0.6 }));
+    const g = [], parts = S.panelParts();
+    // Габариты и клеммы задаёт расчёт. Рейка центрирована по лицевым панелям.
+    g.push(V.rc(1, 1, EW - 2, EH - 2, { s: 'var(--enc-line)', f: parts.paint('frame'), rx: 8, w: 1.4 }),
+      V.rc(6, 6, EW - 12, EH - 12, { s: 'var(--enc-line)', f: 'var(--enc)', rx: 4, w: .95 }));
+    for(const x of [12,EW-12])for(const y of [14,EH-14])g.push(parts.screw(x,y,1.02));
+    for(let i=0;i<rails;i++){
+      const rowY=yTop(i)+DH/2;
+      for(const x of [GL-9, GL+railLen+2]){
+        g.push(V.rc(x,rowY-21,7,42,{s:'#82909b',f:parts.paint('alloy',true),rx:1.25,w:.45}));
+      }
+      g.push(V.tx(EW-12,rowY+3,String(i+1),{size:7,wt:650,a:'middle',f:'#516775'}));
     }
+    for (let r = 0; r < rails; r++) g.push(parts.rail(GL - 8, yTop(r) + DH / 2, railLen + 16));
     if (meterBox) {
       const m = R.layout.meterPanel;
       const T = S.engine.TERMS(m);
       g.push(`<g class="dev" data-dev="${m.id}">` + V.rc(meterBox.x, meterBox.y, meterBox.w, meterBox.h, { s: '#8E968F', f: '#F4F5F2', rx: 6, w: 1.2 }) + V.rc(meterBox.x + 16, meterBox.y + 14, meterBox.w - 32, 30, { s: '#2b3a31', f: '#cfe3c9', rx: 3 }) + V.tx(meterBox.x + meterBox.w / 2, meterBox.y + 34, '012345,67', { a: 'middle', size: 14, fam: M, f: '#1d2a1d' }) + V.tx(meterBox.x + meterBox.w / 2, meterBox.y + 64, `${m.id} · счётчик ${m.poles === 3 ? '3ф' : '1ф'}`, { a: 'middle', size: 9, fam: M, f: '#333', wt: 700 }) + V.rc(meterBox.x + 8, meterBox.y + meterBox.h - 22, meterBox.w - 16, 22, { s: '#888', f: '#e5e6e1', rx: 2 }) + T.bot.map((t, i) => { const x = meterBox.x + 14 + (i + 0.5) * ((meterBox.w - 28) / T.bot.length); return V.ci(x, meterBox.y + meterBox.h - 8, 3, { s: '#666', f: '#ccc', w: 0.8 }) + V.tx(x, meterBox.y + meterBox.h - 16, t, { a: 'middle', size: 5.5, fam: M, f: '#333' }); }).join('') + '</g>');
     }
+    // Отбрасываемая тень не участвует в выборе и перетаскивании.
+    devs.filter(d=>d.rail!=null && d.w).forEach(d=>g.push(V.rc(GL+d.x*MW+1.15,yTop(d.rail)+2.4,d.w*MW, DH+1,{f:'#243946',s:null,rx:2.3,o:.20})));
     // аппараты
-    devs.forEach((d) => { if (!(d.type === 'meter' && d.mount === 'panel')) g.push(S.devFace(d, GL + d.x * MW, yTop(d.rail))); });
+    devs.forEach((d) => { if (!(d.type === 'meter' && d.mount === 'panel')) g.push(S.devFace(d, GL + d.x * MW, yTop(d.rail), { parts })); });
     // гребёнки
     (R.combs || []).forEach((c) => {
       const ds = c.devs.map((id) => devById[id]);
@@ -213,24 +407,41 @@
     // шины
     R.buses.forEach((b) => {
       const p = busPos[b.id];
-      const col = b.kind === 'PE' ? 'var(--w-pe)' : '#c9b46a';
+      const col = b.kind === 'PE' ? 'var(--w-pe)' : 'var(--w-n)';
       const n = b.terms.length;
       const step = Math.min(7, (p.w - 10) / Math.max(1, n));
-      let s = V.rc(p.x, p.y, p.w, 8, { s: '#6a5c22', f: col, rx: 2, w: 0.8 });
-      for (let i = 0; i < n; i++) s += V.ci(p.x + 6 + (i + 0.5) * step, p.y + 4, 1.7, { s: '#5b4f1c', f: '#e8dca6', w: 0.6 });
-      s += V.tx(p.x + p.w + 4, p.y + 7, esc(b.id), { size: 7, fam: M, wt: 700 });
+      let s = V.rc(p.x, p.y, p.w, 8, { s: '#81643c', f: parts.paint('brass'), rx: 1.4, w: .55 });
+      for (const x of [p.x - .5, p.x + p.w - 3.2]) s += V.rc(x, p.y - 1.3, 3.7, 10.6, { s: null, f: col, rx: .7 });
+      for (let i = 0; i < n; i++) s += parts.screw(p.x + 6 + (i + .5) * step, p.y + 4, Math.min(.81, step / 7.3));
+      s += V.tx(p.x + p.w + 4, p.y + 7, esc(b.id), { size: 7, fam: M, wt: 700, f: 'var(--ink)' });
       g.push(`<g class="bus" data-bus="${esc(b.id)}">${s}</g>`);
     });
     // провода
     const wireEls = [];
     const stubs = [];
+    // Закругляем только сгибы, координаты концов остаются на клеммах.
+    const wirePath = (pts) => {
+      const pair = ([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+      let d = 'M' + pair(pts[0]);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const [x, y] = pts[i], prev = pts[i - 1], next = pts[i + 1];
+        const radius = Math.min(5, Math.hypot(x - prev[0], y - prev[1]) / 2, Math.hypot(x - next[0], y - next[1]) / 2);
+        const corner = ([a, b]) => pair([x + Math.sign(a - x) * radius, y + Math.sign(b - y) * radius]);
+        d += `L${corner(prev)}Q${pair(pts[i])} ${corner(next)}`;
+      }
+      return d + 'L' + pair(pts[pts.length - 1]);
+    };
     R.wires.forEach((w) => {
       let a = w.from.ext ? null : termPos(w.from);
       let b = w.to.ext ? null : termPos(w.to);
       let pts;
       if (w.from.ext === 'input') {
         const e = extIn(w.cond);
-        if (b.ch === rails) { const gx = gutter('L'); const yb = lane(rails); pts = [[e.x, 0], [e.x, chTop(0) - 2], [gx, chTop(0) - 2], [gx, yb], [b.x, yb], [b.x, b.y]]; }
+        if (w.to.bus === 'PE') {
+          // Зайти сбоку в зону PE, чтобы зелёно-жёлтая жила не маскировала зажим N.
+          const gx = GL / 2;
+          pts = [[e.x, e.y], [e.x, 6], [gx, 6], [gx, b.y - 9], [b.x, b.y - 9], [b.x, b.y]];
+        } else if (b.ch === rails) { const gx = gutter('L'); const yb = lane(rails); pts = [[e.x, 0], [e.x, chTop(0) - 2], [gx, chTop(0) - 2], [gx, yb], [b.x, yb], [b.x, b.y]]; }
         else if (b.side === 'top' && b.ch === 0) { const y = lane(0); pts = [[e.x, 0], [e.x, y], [b.x, y], [b.x, b.y]]; }
         else { const gx = gutter('L'); const y = lane(b.ch); pts = [[e.x, 0], [e.x, chTop(0) - 2], [gx, chTop(0) - 2], [gx, y], [b.x, y], [b.x, b.y]]; }
       } else if (w.from.ext === 'ground') {
@@ -241,17 +452,28 @@
         if (a.side === 'bot') pts = [[a.x, a.y], [a.x, a.y + len]];
         else pts = [[a.x, a.y + 8], [a.x, a.y + 8 + len]];
         stubs.push({ w, x: pts[1][0], y: pts[1][1] });
+      } else if (w.from.bus === 'PE' || w.to.bus === 'PE') {
+        const pe = w.from.bus === 'PE' ? a : b, other = pe === a ? b : a;
+        const gx = GL * .62, ly = other.ch === rails ? other.y - 9 : lane(other.ch);
+        pts = [[pe.x, pe.y], [pe.x, pe.y - 9], [gx, pe.y - 9], [gx, ly], [other.x, ly], [other.x, other.y]];
+        if (pe === b) pts.reverse();
       } else {
-        if (b.side === 'top' && w.to.bus) b = Object.assign({}, b);
         pts = route(a, b);
       }
-      wireEls.push(`<g class="wire" data-w="${w.id}">${V.wire(pts, w.cond, { w: Math.max(1.4, Math.min(3.2, Math.sqrt(w.mm2) * 0.95)) })}</g>`);
+      const sleeves=[];
+      for(const end of [a,b]){
+        if(!end || !['top','bot'].includes(end.side) || (end.ch===rails && end.side==='top')) continue;
+        const top=end.side==='top', y=end.y+(top?-11:5);
+        sleeves.push(V.rc(end.x-1.62,y,3.24,6.1,{s:'#46515b',f:parts.paint('alloy',true),rx:.67,w:.24}),
+          V.rc(end.x-1.94,y+(top?0:3.1),3.88,3.1,{s:'#404e5d',f:V.wc[w.cond]||'#525961',w:.32,rx:.45}));
+      }
+      wireEls.push(`<g class="wire" data-w="${esc(w.id)}"><title>${esc(w.text || w.cond)} · ${sec(w.mm2)} мм²</title>${S.panelCable(wirePath(pts), V.wc[w.cond] || '#525961', Math.max(1.4, Math.min(3.2, Math.sqrt(w.mm2) * .95)), w.cond === 'PE' || w.cond === 'PEN', w.cond === 'PEN')}${sleeves.join('')}</g>`);
     });
-    stubs.forEach((s) => wireEls.push(`<g class="wire" data-w="${s.w.id}"><text x="${s.x}" y="${s.y + 7}" text-anchor="middle" style="font-size:5.6px;font-family:${M};fill:var(--ink-2);font-weight:700">${s.w.cable}</text></g>`));
+    stubs.forEach((s) => wireEls.push(`<g class="wire" data-w="${s.w.id}"><text x="${s.x}" y="${s.y + 7}" text-anchor="middle" style="font-size:5.6px;font-family:${M};fill:var(--ink-2);font-weight:700">${esc(s.w.cable)}</text></g>`));
     g.push(wireEls.join(''));
     // подписи кабеля ввода
     g.push(V.tx(10, -4 + 12, '', {}));
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -14 ${EW + 4} ${EH + 16}" width="${EW + 4}" height="${EH + 16}" role="img" aria-label="Монтажная схема щита" class="panel-svg" style="font-family:var(--font-body)">${V.tx(8, -4, 'ввод ↓', { size: 7, fam: M, f: 'var(--ink-2)' })}${g.join('')}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -14 ${EW + 4} ${EH + 16}" width="${EW + 4}" height="${EH + 16}" role="img" aria-label="Монтажная схема щита" class="panel-svg" data-left="${GL}" data-top="${yTop(0)}" data-pitch="${DH + CH}" data-unit="${MW}" data-height="${DH}" style="font-family:var(--font-body)"><style>.panel-svg .load-mark{visibility:hidden}.panel-svg .dev.loaded .load-mark{visibility:visible}</style>${parts.defs()}${V.tx(8, -4, 'ввод ↓', { size: 7, fam: M, f: 'var(--ink-2)' })}${g.join('')}</svg>`;
   };
   S.panelHighlight = function (root, hl) {
     const svg = root.querySelector('.panel-svg');
@@ -365,7 +587,7 @@
       if (!(c.grp && !c.first)) g.push(V.ci(x, top, 2.2, { f: 'var(--ink)' }));
     });
     // таблица
-    const rowsDef = [['Группа', (l) => String(l.num)], ['Аппарат', (l) => l.devId || ''], ['Защита', (l) => l.how === 'rcbo' ? `${l.curve}${l.In} ${l.ma}мА` : (l.ph === 3 && three ? '3P ' : '') + l.curve + l.In], ['Кабель', (l) => `${l.cores}×${sec(l.s)}`], ['Длина, м', (l) => l.len ? String(l.len) : '—'], ['P, кВт', (l) => S.fmt(l.p, 2)], ['I, А', (l) => S.fmt(l.I, 1)], ['Фаза', (l) => l.phase === 'L123' ? 'L1-3' : (three ? l.phase : 'L')], ['ΔU, %', (l) => l.len ? S.fmt(l.du, 1) : '—']];
+    const rowsDef = [['Группа', (l) => String(l.num)], ['Аппарат', (l) => l.devId || ''], ['Защита', (l) => l.how === 'rcbo' ? `${l.curve}${l.In} ${l.ma}мА` : (l.dev?.poles>1 ? l.dev.poles+'P ' : '') + l.curve + l.In], ['Кабель', (l) => `${l.cores}×${sec(l.s)}`], ['Длина, м', (l) => l.len ? String(l.len) : '—'], ['P, кВт', (l) => S.fmt(l.p, 2)], ['I, А', (l) => S.fmt(l.I, 1)], ['Фаза', (l) => l.phase === 'L123' ? 'L1-3' : (three ? l.phase : 'L')], ['ΔU, %', (l) => l.len ? S.fmt(l.du, 1) : '—']];
     const rh = 16;
     rowsDef.forEach((rd, ri) => {
       const yy = yTbl + ri * rh;

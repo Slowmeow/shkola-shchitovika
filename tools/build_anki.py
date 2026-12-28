@@ -108,6 +108,11 @@ def deck(name: str, desc: str = '') -> genanki.Deck:
 
 
 deck(DATA['root'], ROOT_DESC)
+# В исходной версии GUID зависел от текста вопроса. Сохраняем идентификаторы
+# исправленных записей при импорте поверх колоды fd0eb4e. При переформулировке
+# вопроса перенеси его прежний GUID в таблицу под новым ключом из cards.json.
+legacy_guids = json.loads((ROOT / 'tools' / 'anki-guids.json').read_text(encoding='utf-8'))
+used_guids = set()
 total = 0
 for d in DATA['decks']:
     parts = d['name'].split('::')
@@ -116,7 +121,10 @@ for d in DATA['decks']:
     dk = deck(d['name'], d.get('desc', ''))
     for n in d['notes']:
         f = n['fields']
-        guid = genanki.guid_for('shkola', n['guidKey'])
+        guid = legacy_guids.get(n['guidKey']) or genanki.guid_for('shkola', n['guidKey'])
+        if guid in used_guids:
+            raise SystemExit(f'Повтор GUID у записи {n["guidKey"]}')
+        used_guids.add(guid)
         tags = [t.replace(' ', '_') for t in n['tags']]
         if n['model'] == 'cloze':
             note = genanki.Note(model=CLOZE, fields=[f['q'], f.get('why', ''), f.get('src', ''), f['topic'], f['link']], tags=tags, guid=guid)

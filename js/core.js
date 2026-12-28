@@ -633,7 +633,7 @@
     if (f && opts && opts.focus) f.focus();
     return body;
   };
-  S.closeSheet = () => { const b = S.$('#sheetBg'); if (b) b.remove(); };
+  S.closeSheet = () => { const b = S.$('#sheetBg'); if (b) { b._onDismiss?.(); b.remove(); } };
   /* перерисовка по фоновым событиям — не трогает открытое окно */
   S.softRender = () => { if (!S.$('#sheetBg')) S.render(); };
 
@@ -658,7 +658,10 @@
     let k = 1;
     const fit = () => {
       const w = el.clientWidth - 2;
-      const base = Math.max(w, min);
+      const height = parseFloat(getComputedStyle(el).maxHeight) - el.querySelector('.zoombar').offsetHeight - 4;
+      const base = el.closest('.guide-picture') && height>0
+        ? Math.max(50, Math.min(w, height*vb[2]/vb[3]))
+        : Math.max(w, min);
       svg.style.width = Math.round(base * k) + 'px';
       svg.style.height = 'auto';
       svg.style.maxWidth = 'none';
@@ -674,7 +677,7 @@
     });
     fit();
     if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(() => fit());
+      const ro = new ResizeObserver(() => el.isConnected ? fit() : ro.disconnect());
       ro.observe(el);
       S.cleanup.push(() => ro.disconnect());
     }
@@ -866,7 +869,7 @@
     S.applyTheme();
     if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', S.applyTheme); } catch (e) { /* ignore */ } }
     store.load();
-    S.$('#tabs').innerHTML = S.tabsDef.map((t) => `<a class="tab${t.x ? ' x' : ''}${t.sep ? ' sep' : ''}" href="#${t.id}" data-go="${t.id}" data-tab="${t.id}">${S.icon(t.icon)}<span>${t.label}</span>${t.id === 'claude' ? '<b class="cnt" data-rzcnt hidden></b>' : ''}</a>`).join('') + '<div class="side-me" id="sideMe"></div>';
+    S.$('#tabs').innerHTML = S.tabsDef.map((t) => `<a class="tab${t.x ? ' x' : ''}${t.sep ? ' sep' : ''}" href="#${t.id}" data-go="${t.id}" data-tab="${t.id}">${S.icon(t.icon)}<span class="long-label">${t.label}</span><span class="short-label">${({builder:'Щит',ref:'Нормы',editor:'Сборка',practice:'Задачи'})[t.id]||t.label}</span>${t.id === 'claude' ? '<b class="cnt" data-rzcnt hidden></b>' : ''}</a>`).join('') + '<div class="side-me" id="sideMe"></div>';
     const bb = S.$('#backBtn');
     bb.innerHTML = S.icon('back');
     bb.addEventListener('click', () => S.back());

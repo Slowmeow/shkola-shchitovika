@@ -14,13 +14,20 @@
   const PUNCT = '(?=[.,;:!?)]|\\s*$)';
   const WORDS = [
     // составные единицы — раньше простых
-    [/кВт\s?·\s?ч/g, 'киловатт-час'], [/кВ·А|кВА/g, 'киловольт-ампер'], [/квар/g, 'киловар'],
+    [/кВт\s?·\s?ч/g, 'киловатт-час'], [/кВ·А|кВА/g, 'киловольт-ампер'], [/квар(?![А-Яа-яЁё])/g, 'киловар'],
     [/мм²|мм2(?![0-9])/g, 'квадратных миллиметров'], [/м²/g, 'квадратных метров'], [/м³/g, 'кубических метров'],
     U('кВт', 'киловатт'), U('МВт', 'мегаватт'), U('Вт', 'ватт'), U('кВ', 'киловольт'), U('В', 'вольт'),
-    U('мА', 'миллиампер'), U('кА', 'килоампер'), U('А', 'ампер'), U('МОм', 'мегаом'), U('мОм', 'миллиом'), U('Ом', 'ом'), U('Гц', 'герц'),
+    U('мкА', 'микроампер'), U('мА', 'миллиампер'), U('кА', 'килоампер'), U('А', 'ампер'), U('МОм', 'мегаом'), U('мОм', 'миллиом'), U('Ом', 'ом'), U('Гц', 'герц'),
     U('мс', 'миллисекунд'), U('мм', 'миллиметров'), U('см', 'сантиметров'), U('км', 'километров'), U('м', 'метров'),
     [/(\d)\s?°C/g, '$1 градусов Цельсия'], [/(\d)\s?°/g, '$1 градусов'], [/(\d)\s?%/g, '$1 процентов'],
     U('мес\\.?', 'месяцев', ''), U('мин', 'минут'), U('ч', 'часов', PUNCT), U('с', 'секунд', PUNCT),
+    U('кОм','килоом'), U('мкФ','микрофарад'), W('НКУ','эн-ка-у'), W('IPX(\\d+)',n=>'ай-пи икс '+n),
+    W('УЗО','узо'), W('УДТ','у-дэ-тэ'), W('ВДТ','вэ-дэ-тэ'), W('УЗИП','у-зип'), W('УЗДП','у-зэ-дэ-пэ'),
+    W('ГРЩ','гэ-эр-щэ'), W('ПВХ','пэ-вэ-ха'), W('МЭК','эм-э-ка'), W('ЭДС','э-дэ-эс'), W('КПД','ка-пэ-дэ'),
+    W('In','и номинальное'), W('Icn','и цэ эн'), W('Ics','и цэ эс'), W('Icu','и цэ у'), W('Icw','и цэ дубль вэ'),
+    W('III','три'), W('II','два'), W('IV','четыре'),
+    [/²/g,' в квадрате '],[/³/g,' в кубе '],[/\s<\s/g,' меньше '],[/\s>\s/g,' больше '],
+    [/\s\+\s/g,' плюс '],[/\s−\s/g,' минус '],
     // обозначения
     W('TN-C-S', 'тэ-эн-цэ-эс'), W('TN-C>S', 'тэ-эн-цэ с разделением на тэ-эн-цэ-эс'), W('TN-C', 'тэ-эн-цэ'), W('TN-S', 'тэ-эн-эс'), W('TT', 'тэ-тэ'), W('IT', 'ай-ти'),
     W('PEN', 'пэ-е-эн'), W('PE', 'пэ-е'), W('L([123])', (n) => 'эль ' + ['', 'один', 'два', 'три'][n]), W('L', 'эль'), W('N', 'эн'),
@@ -36,6 +43,7 @@
     W('ИБП', 'и-бэ-пэ'), W('НШВИ', 'эн-ша-вэ-и'), W('ПуГВ', 'пэ-у-гэ-вэ'), W('ВВГнг\\(А\\)-LS', 'вэ-вэ-гэ-эн-гэ а-эл-эс'), W('ВВГнг', 'вэ-вэ-гэ-эн-гэ'), W('ВВГ', 'вэ-вэ-гэ'),
     W('FRLS', 'эф-эр-эл-эс'), W('NYM', 'эн-вай-эм'), W('Iн', 'и номинальное'), W('Iк', 'ток короткого замыкания'), W('cos', 'косинус'),
     W('ГОСТ Р', 'гост эр'), W('ГОСТ IEC', 'гост и-е-це'), W('IEC', 'и-е-це'), W('EN', 'е-эн'), W('DIN', 'дин'), W('УГО', 'у-гэ-о'), W('ЕСКД', 'е-эс-ка-дэ'),
+    W('ГОСТ','гост'), W('TN','тэ-эн'), W('IP','ай-пи'), W('I','и'), W('U','у'), W('P','пэ'), W('R','эр'), W('Z','зэт'), W('S','эс'),
     // знаки
     [/≈/g, ' примерно '], [/≤/g, ' не больше '], [/≥/g, ' не меньше '], [/≠/g, ' не равно '], [/±/g, ' плюс-минус '], [/\s=\s/g, ' равно '],
     [/→/g, ', дальше '], [/←/g, ', назад '], [/↔/g, ' и '], [/√\s?3/g, 'корень из трёх'], [/√/g, 'корень из '], [/π/g, 'пи'],
@@ -44,10 +52,29 @@
     [/(\d+(?:,\d+)?)\s?[–—]\s?(\d)/g, 'от $1 до $2'], [/«|»|"|“|”/g, ''], [/—|–/g, ', '], [/…/g, '...'], [/\s\/\s/g, ' делить на '],
     [/\s{2,}/g, ' ']
   ];
+  const unitForms = {
+    'квадратных миллиметров':['квадратный миллиметр','квадратных миллиметра','квадратного миллиметра'],
+    'квадратных метров':['квадратный метр','квадратных метра','квадратного метра'],
+    'кубических метров':['кубический метр','кубических метра','кубического метра'],
+    'миллиметров':['миллиметр','миллиметра'], 'сантиметров':['сантиметр','сантиметра'],
+    'километров':['километр','километра'], 'метров':['метр','метра'],
+    'часов':['час','часа'], 'месяцев':['месяц','месяца'], 'минут':['минута','минуты'],
+    'секунд':['секунда','секунды'], 'миллисекунд':['миллисекунда','миллисекунды'],
+    'процентов':['процент','процента'], 'градусов':['градус','градуса']
+  };
+  const measure = new RegExp('(\\d+(?:[.,]\\d+)?) ('+Object.keys(unitForms).join('|')+')'+NB, 'g');
+  const readUnit = (all,n,u) => {
+    const [one,few,frac=few]=unitForms[u], v=Number(n.replace(',','.'));
+    if(!Number.isInteger(v))return n+' '+frac;
+    const k=v%10;
+    return n+' '+(v%100>=11 && v%100<=14 ? u : k===1 ? one : k>=2 && k<=4 ? few : u);
+  };
   T.speakable = (s) => {
-    let t = String(s || '');
+    let t = String(s || '').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/(220|230)\s*\/\s*(380|400)(?=\s?В)/g,'$1 и $2')
+      .replace(/I\s*Δ\s*n/g,'и дельта эн').replace(/I\s+z\b/g,'и зэт').replace(/I\s+a\b/g,'и а').replace(/R\s+A\b/g,'эр а')
+      .replace(/(\d,\d+) с(?= (?:при|по|для|или|в |и )|[.,)])/g,'$1 секунды');
     for (const [re, to] of WORDS) t = t.replace(re, to);
-    return t.replace(/\s+([,.;:!?])/g, '$1').replace(/,\s*,/g, ',').trim();
+    return t.replace(measure,readUnit).replace(/\s+([,.;:!?])/g, '$1').replace(/,\s*,/g, ',').trim();
   };
   /* формула словами: «I = U / R» → «И равно У делить на Эр» */
   const LETTERS = { I: 'И', U: 'У', R: 'Эр', P: 'Пэ', Q: 'Ку', S: 'Эс', W: 'Вэ', t: 'тэ', L: 'Эль', Z: 'Зэт', k: 'ка', n: 'эн', s: 'эс', l: 'эль', K: 'Ка', C: 'Цэ', X: 'Икс', f: 'эф', E: 'Е' };
@@ -99,7 +126,7 @@
         if (el.classList.contains('box')) {
           flush();
           const lbl = el.querySelector(':scope > .lbl');
-          if (lbl) push(clean(lbl.textContent).replace(/[.:]?$/, ':'));
+          if (lbl) push(clean(lbl.textContent).replace(/·/g, ',').replace(/[.:]?$/, ':'));
           Array.from(el.children).forEach((c) => { if (c !== lbl) { if (c.matches('ul,ol')) walk(c); else push(inline(c)); } });
           return;
         }
@@ -112,6 +139,9 @@
     return out;
   };
   T.fromHTML = (html) => { const d = document.createElement('div'); d.innerHTML = html; return T.fromElement(d); };
+  T.problemsText = problems => (problems || []).flatMap((p,i)=>[
+    `Задача ${i+1}.`,...T.fromHTML(p.q),'Решение.',...T.fromHTML(p.sol),'Ответ. '+T.fromHTML(p.a).join(' ')
+  ]);
   T.quizText = (qs) => {
     const out = ['Проверь себя. Сначала вопросы, ответы — после паузы.'];
     qs.forEach((q, i) => {
@@ -149,7 +179,14 @@
       sents.forEach((s) => { if ((cur + s).length > 220 && cur) { out.push({ t: cur.trim(), p: pi }); cur = ''; } cur += s; });
       if (cur.trim()) out.push({ t: cur.trim(), p: pi });
     });
-    return out;
+    return out.flatMap(x=>{
+      const a=[];let s=x.t;
+      while(s.length>220){
+        let at=s.lastIndexOf(' ',215); if(at<70)at=215;
+        a.push({t:s.slice(0,at),p:x.p}); s=s.slice(at).trim();
+      }
+      if(s)a.push({t:s,p:x.p}); return a;
+    });
   };
   /* место, где остановился, — своё у каждой страницы; ищем по началу фрагмента, чтобы правка урока не сбивала позицию */
   const POS = 'shk:ttsPos';
@@ -184,21 +221,29 @@
 <p><b>Компьютер.</b> В браузере Microsoft Edge есть голоса с пометкой «Online (Natural)»: они звучат естественнее всего, но работают только при подключённом интернете. В Chrome естественнее звучит сетевой голос «Google русский».</p>
 <p>Голоса, которые обычно звучат естественнее, отмечены в списке звёздочкой и стоят первыми.</p></div></details>`;
 
-  T.open = (title, paras, key) => {
+  const ordered=()=>S.course.flatMap(m=>m.lessons);
+  T.open = (title, paras, key, autoplay=false) => {
     T.stop();
+    S.closeSheet();
     const spoken = paras.map(T.speakable);
     const plain = paras.join('\n\n');
     const sy = synth();
     const parts = chunks(spoken);
     const n = parts.length;
-    state = { parts, i: 0, playing: false, gen: 0, key: key || 'title:' + title };
+    const current=key?.startsWith('lesson:') ? key.slice(7) : null;
+    const queue=current?ordered():[];
+    const index=queue.findIndex(l=>l.id===current);
+    const jump=(l,play)=>{if(!l)return; const d=T.handlers.lesson(l.id); if(d) T.open(d.title,d.paras,'lesson:'+l.id,play);};
+    state = { parts, i: 0, playing: false, gen: state.gen+1, key: key || 'title:' + title };
     state.i = posLoad(state.key, parts);
     let rate = Number(lsGet('shk:ttsRate')) || 1;
     let voice = null;
     // текст по абзацам; каждый фрагмент — отдельный span, нажатие на него запускает чтение с этого места
     const textHTML = spoken.map((p, pi) => `<p>${parts.map((x, j) => (x.p === pi ? `<span data-c="${j}">${esc(x.t)}</span> ` : '')).join('')}</p>`).join('');
     const ib = (attr, icon, label) => `<button class="btn" type="button" ${attr} aria-label="${label}" title="${label}">${S.icon(icon)}</button>`;
-    S.sheet(`${S.icon('volume')} Слушать: ${esc(title)}`, `<div class="stack">
+    S.sheet(`${S.icon('volume')} ${esc(title)}`, `<div class="stack voice-sheet">
+      ${current?`<div class="jump"><select class="inp" data-queue aria-label="Выбрать урок">${queue.map((l,i)=>`<option value="${i}" ${index===i?'selected':''}>${i+1}. ${esc(l.title)}</option>`).join('')}</select><button class="btn" aria-label="Следующий урок" data-forward ${queue[index+1]?'':'disabled'}>${S.icon('next')}</button></div>
+        <label class="check"><input type="checkbox" data-loop ${lsGet('shk:ttsContinuous')!=='no'?'checked':''}><span>Слушать уроки подряд</span></label>`:''}
       ${sy && n ? `<div class="tts-bar">${ib('data-tts-pp', 'skipb', 'На абзац назад')}${ib('data-tts-pc', 'prev', 'На фразу назад')}<button class="btn primary" type="button" data-tts-play></button>${ib('data-tts-nc', 'next', 'На фразу вперёд')}${ib('data-tts-np', 'skipf', 'На абзац вперёд')}</div>
         <div><input class="tts-seek" id="ttsPos" type="range" min="0" max="${Math.max(0, n - 1)}" step="1" value="${state.i}" aria-label="Место в тексте">
         <div class="row small muted" style="justify-content:space-between"><span data-tts-where></span><button class="btn sm" type="button" data-tts-restart>${S.icon('refresh')}С начала</button></div></div>
@@ -216,6 +261,13 @@
         const curText = () => (plainChk && plainChk.checked ? plain : spoken.join('\n\n'));
         $('[data-tts-copy]').addEventListener('click', () => S.copy(curText(), 'Текст скопирован — вставь в приложение озвучки'));
         $('[data-tts-save]').addEventListener('click', () => S.saveFile((title.replace(/[^\wА-Яа-яЁё -]+/g, '').trim().replace(/\s+/g, '_') || 'lekciya') + '.txt', curText(), 'text/plain;charset=utf-8'));
+        if(current) {
+          const list=$('[data-queue]');
+          list.onchange=()=>jump(queue[Number(list.value)],state.playing);
+          $('[data-forward]').onclick=()=>jump(queue[index+1],state.playing);
+          $('[data-loop]').onchange=e=>lsSet('shk:ttsContinuous',e.target.checked?'yes':'no');
+          lsSet('shk:lastAudio',current);
+        }
         if (!sy || !n) return;
         const view = $('#ttsView'), playBtn = $('[data-tts-play]'), seek = $('#ttsPos'), where = $('[data-tts-where]'), status = $('[data-tts-status]');
         const starts = parts.reduce((a, x, j) => { if (!j || x.p !== parts[j - 1].p) a.push(j); return a; }, []);
@@ -233,7 +285,9 @@
         };
         const speak = () => {
           const g = state.gen;
-          if (state.i >= n) { state.playing = false; state.i = 0; posSave(state.key, parts, 0); show(true); status.textContent = 'Прочитано до конца. В следующий раз чтение начнётся сначала.'; return; }
+          if (state.i >= n) { state.playing = false; state.i = 0; posSave(state.key, parts, 0);
+            if(current && queue[index+1] && $('[data-loop]').checked) {jump(queue[index+1],true);return;}
+            show(true); status.textContent = 'Прочитано до конца. В следующий раз чтение начнётся сначала.'; return; }
           const u = new SpeechSynthesisUtterance(parts[state.i].t);
           u.lang = 'ru-RU'; u.rate = rate;
           voice = voice || pickVoice(); if (voice) u.voice = voice;
@@ -299,10 +353,11 @@
         if (plainChk) plainChk.addEventListener('change', () => { view.hidden = plainChk.checked; plainBox.hidden = !plainChk.checked; });
         status.textContent = state.i ? 'Продолжу с того места, где ты остановился. Начать заново — кнопка «С начала».' : 'Нажми «Слушать». Перематывать можно ползунком, кнопками или нажатием на фразу в тексте.';
         show('now');
+        if(autoplay)playBtn.click();
       }
     });
     const bg = S.$('#sheetBg');
-    if (bg) bg.addEventListener('click', (e) => { if (e.target === bg || e.target.closest('[data-close]')) T.stop(); });
+    if (bg) bg._onDismiss=()=>{T.stop(); if(sy && onVoices && sy.removeEventListener) sy.removeEventListener('voiceschanged',onVoices);};
   };
   /* кнопка в шапке страницы */
   T.btn = (label) => `<button class="btn sm" type="button" data-tts>${S.icon('volume')}${label || 'Слушать'}</button>`;

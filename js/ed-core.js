@@ -9,7 +9,7 @@
   const G = { MOD: 17.5, ZONE: 92, DUCT: 42, SD: 34, BUSZ: 28, LANES: 11 };
   const PITCHES = [125, 130, 134, 150, 175]; // расстояние между осями реек, мм (130 — у корпусов ЩРн и ЩРв EKF)
   const PRESETS = [[1, 12], [2, 12], [3, 12], [4, 12], [2, 18], [3, 18], [4, 18], [3, 24], [4, 24], [5, 24], [6, 24]];
-  const PREFIX = { tb: 'X', stop: 'ZS', mcb: 'QF', sw: 'QS', rcd: 'QD', rcbo: 'QFD', rn: 'KV', spd: 'FV', meter: 'PI', xt: 'XT', km: 'KM', blank: 'Z', dbus: 'XS' };
+  const PREFIX = { tb: 'X', stop: 'ZS', mcb: 'QF', sw: 'QS', rcd: 'QD', rcbo: 'QFD', rn: 'KV', spd: 'FV', meter: 'PI', xt: 'XT', km: 'KM', ind: 'HL', bell: 'HA', sock: 'XS', fuse: 'FU', blank: 'Z', dbus: 'XS' };
   const COND_COL = { L: 'var(--w-l1)', L1: 'var(--w-l1)', L2: 'var(--w-l2)', L3: 'var(--w-l3)', N: 'var(--w-n)', PE: 'var(--w-pe)', PEN: 'var(--w-pe)' };
   /* цвета наконечников НШВИ по сечению — DIN 46228-4 */
   const FERRULE = { 0.5: '#f4f4f4', 0.75: '#9aa0a6', 1: '#d0312d', 1.5: '#1b1b1b', 2.5: '#2a6cd6', 4: '#9aa0a6', 6: '#e2be14', 10: '#d0312d', 16: '#2a6cd6', 25: '#e2be14', 35: '#d0312d' };
@@ -69,6 +69,9 @@
   const devGeo = (d) => { const h = devH(d); return { x: G.SD + (railOff(d.row) + d.x) * G.MOD + 0.25, y: railY(d.row) - h / 2, w: d.w * G.MOD - 0.5, h }; };
 
   const termNames = (d) => {
+    if (d.type === 'sock') return { top: ['PE'], bot: ['N', 'L'] };
+    if (d.type === 'ind' || d.type === 'bell') return { top: ['L'], bot: ['N'] };
+    if (d.type === 'fuse') return { top: ['L'], bot: ['L>'] };
     if (d.type === 'km') { const p = d.poles; const t = ['1', '3', '5', '7'].slice(0, p), b = ['2', '4', '6', '8'].slice(0, p); return { top: t.concat(['A1']), bot: b.concat(['A2']) }; }
     if (d.type === 'blank' || d.type === 'stop') return { top: [], bot: [] };
     if (d.type === 'tb') return { top: ['1'], bot: ['2'] };
@@ -94,12 +97,22 @@
   const nearDuct = (P, y) => { let best = 0, bd = 1e9; for (let k = 0; k <= P.rows; k++) { const c = ductTop(k) + ductH(k) / 2; if (Math.abs(c - y) < bd) { bd = Math.abs(c - y); best = k; } } return best; };
   const feedCores = (P) => {
     const ph = P.feed.phases === 3 ? ['L1', 'L2', 'L3'] : ['L'];
-    if (P.feed.earthing === 'TN-C>S' || P.feed.earthing === 'TN-C') return ph.concat(['PEN']);
+    // PE в TT и при повторном заземлении PEN — отдельный вывод заземлителя.
+    if (P.feed.earthing === 'TN-C>S') return ph.concat(['PEN', 'PE']);
+    if (P.feed.earthing === 'TN-C') return ph.concat(['PEN']);
     return ph.concat(['N', 'PE']);
   };
-  const feedPt = (P, c) => { const i = feedCores(P).indexOf(c); return { x: 6 + i * 4.5, y: -14 }; };
+  const feedPt = (P, c) => {
+    if (c === 'PE' && ['TT', 'TN-C>S'].includes(P.feed.earthing)) return { x: W(P) - 13, y: -14, electrode: true };
+    return { x: 6 + feedCores(P).indexOf(c) * 4.5, y: -14 };
+  };
   const lineCores = (P, l) => l.cores || (P.feed.phases === 3 && l.ph === 3 ? ['L1', 'L2', 'L3', 'N', 'PE'] : ['L', 'N', 'PE']);
-  const glandX = (P, l) => G.SD + 8 + P.lines.indexOf(l) * 15;
+  const glandX = (P, l) => {
+    // Между пятижильными кабелями оставляем зазор под маркеры. Для длинного
+    // перечня увеличиваем область чертежа, а не сжимаем клеммы до наложения.
+    const step = P.lines.some(x => lineCores(P, x).length > 3) ? 21 : 16;
+    return G.SD + step * (.5 + P.lines.indexOf(l));
+  };
   const linePt = (P, l, core) => { const cs = lineCores(P, l); return { x: glandX(P, l) - (cs.length - 1) * 1.6 + cs.indexOf(core) * 3.2, y: H(P) + 16 }; };
 
   /* координаты конца провода и канал, в который он выходит */
@@ -161,7 +174,8 @@
       const f = a.side === 'feed' ? a : b, t = a.side === 'feed' ? b : a;
       if (t.side === 'feed') return [[f.x, f.y], [t.x, t.y]];
       const ly = laneY(t.duct, lane, w.dy);
-      const sx = Math.max(2, Math.min(G.SD - 4, f.x + (w.dx || 0)));
+      const right = f.x > W(P) / 2;
+      const sx = Math.max(right ? W(P) - G.SD + 4 : 2, Math.min(right ? W(P) - 2 : G.SD - 4, f.x + (w.dx || 0)));
       pts.push([f.x, f.y], [sx, f.y + 4], [sx, ly], [t.x, ly], [t.x, t.y]);
       if (st === 'loop') pts.round = 9;
       return a.side === 'feed' ? pts : pts.reverse();
@@ -206,7 +220,7 @@
   function endName(P, e) {
     if (e.dev) return `${e.dev} : ${e.term}`;
     if (e.bus) return `${e.bus} : отв. ${(e.slot || 0) + 1}`;
-    if (e.feed) return `Ввод : ${e.feed}`;
+    if (e.feed) return feedPt(P, e.feed).electrode ? 'Заземлитель PE' : `Ввод : ${e.feed}`;
     if (e.line) { const l = P.lines.find((x) => x.id === e.line); return `Кабель гр. ${l ? l.num : '?'} : ${e.core}`; }
     return '?';
   }
@@ -230,7 +244,10 @@
     if (d.type === 'rn') return [['Lin', 'Lout']];
     if (d.type === 'km') return T.top.filter((t) => t !== 'A1').map((t, i) => [t, T.bot[i]]);
     if (d.type === 'xt' || d.type === 'dbus' || d.type === 'blank' || d.type === 'tb' || d.type === 'stop') return [];
-    if (d.type === 'meter') return T.top.map((t, i) => [t, T.bot[i]]);
+    if (d.type === 'meter') {
+      if (d.mount === 'panel') return T.bot.filter((_, i) => i % 2 === 0).map((t, i) => [t, T.bot[2 * i + 1]]);
+      return T.top.map((t, i) => [t, T.bot[i]]);
+    }
     return T.top.filter((t, i) => T.bot[i] === t + '>').map((t) => [t, t + '>']);
   }
   /* группы клемм, которые соединяет гребёнка: 1ф — все фазные клеммы; 3ф на однополюсных — каждая третья; 3ф на трёхполюсных — по фазам */
@@ -370,6 +387,19 @@
       const topL = pp.find(([t]) => /^L|^1$|^Lin$/.test(t));
       if (fed.length && botUsed && topL && !reachesFeed(`d:${d.id}:${topL[0]}`)) add('warn', `${d.id} не запитан сверху: к его верхней клемме не приходит фаза с ввода.`);
     });
+    // Встроенные нагрузки щита не входят в P.lines. Проверяем каждую жилу отдельно.
+    const hasAdditional = (ds) => ds.some(x => (x.type === 'rcbo' || x.type === 'rcd') && x.ma > 0 && x.ma <= 30);
+    const residualPath = (ds) => ds.filter(x => x.type === 'rcd' || x.type === 'rcbo').map(x => x.id).sort().join(',');
+    P.devs.filter(d => ['sock', 'ind', 'bell'].includes(d.type)).forEach(d => {
+      const key = t => `d:${d.id}:${t}`;
+      const miss = termNames(d).top.concat(termNames(d).bot).filter(t => !reachesFeed(key(t)));
+      if (miss.length) add(miss.includes('PE') ? 'err' : 'warn', `${d.id} — не прослеживается путь к вводу для ${miss.join(', ')}.`);
+      const phase = upstream(P, U, key('L'));
+      if (residualPath(phase) !== residualPath(upstream(P, U, key('N'))) && !miss.includes('N') && !miss.includes('L'))
+        add('err', `${d.id} — фаза и нейтраль проходят через разные наборы УЗО. Проверь подключение.`);
+      if (d.type === 'sock' && !hasAdditional(phase)) add('warn', `${d.id} — на пути питания розетки нет УЗО или дифавтомата с уставкой до 30 мА включительно. Уточни требования к этой цепи.`, 'ПУЭ п. 7.1.79');
+    });
+    if (P.devs.some(d => d.type === 'fuse')) add('warn', 'В спецификации указан держатель. Отдельно подбери плавкую вставку и проверь защиту цепи по её характеристике.');
     const peBus = P.buses.filter((b) => b.kind === 'PE');
     if (fed.length && peBus.length && P.lines.length && !peBus.some((b) => reachesFeed('b:' + b.id))) add('err', 'Шина PE не соединена с PE (PEN) ввода — защитный проводник линий никуда не ведёт.', 'ПУЭ п. 1.7.135');
     const inp = P.devs.filter((d) => ['mcb', 'sw'].includes(d.type)).find((d) => termNames(d).top.some((t) => P.wires.some((w) => (w.a.feed && keyOf(w.b) === `d:${d.id}:${t}`) || (w.b.feed && keyOf(w.a) === `d:${d.id}:${t}`))));
@@ -384,10 +414,10 @@
       if (!prot) add('err', `Линия ${l.num} «${l.name}» не защищена автоматом.`);
       else if (inp && inp.In && prot.In >= inp.In && prot !== inp) add('warn', `Линия ${l.num}: автомат ${prot.id} ${prot.In} А не меньше вводного ${inp.In} А — нет селективности по перегрузке.`);
       if (cs.includes('N') && conn('N')) {
-        const rcdL = upL.filter((d) => d.type === 'rcd' || d.type === 'rcbo').map((d) => d.id).sort().join(',');
-        const rcdN = upstream(P, U, `l:${l.id}:N`).filter((d) => d.type === 'rcd' || d.type === 'rcbo').map((d) => d.id).sort().join(',');
+        const rcdL = residualPath(upL);
+        const rcdN = residualPath(upstream(P, U, `l:${l.id}:N`));
         if (rcdL !== rcdN) { const via = (x) => (x ? `через ${x}` : 'мимо УЗО'); add('err', `Линия ${l.num} «${l.name}»: фаза идёт ${via(rcdL)}, а нуль — ${via(rcdN)}. УЗО будет ложно срабатывать: нуль линии берут только с шины своего УЗО.`, 'ПУЭ п. 7.1.36'); }
-        if (/розет/i.test(l.name) && !rcdL) add('err', `Линия ${l.num} «${l.name}»: розеточная группа без УЗО 30 мА.`, 'ПУЭ п. 7.1.79');
+        if (/розет/i.test(l.name) && !hasAdditional(upL)) add('err', `Линия ${l.num} «${l.name}» — нет УЗО или дифавтомата с уставкой не более 30 мА для защиты розеточной группы.`, 'ПУЭ п. 7.1.79');
       } else if (cs.includes('N')) add('warn', `Линия ${l.num} «${l.name}»: нуль кабеля не подключён.`);
       if (cs.includes('PE') && !conn('PE')) add('warn', `Линия ${l.num} «${l.name}»: PE кабеля не подключён.`);
     });
@@ -593,15 +623,22 @@
   }
   /* если шины не помещаются в своей зоне — переносим лишние в другую зону */
   function balanceBuses(P) {
-    const room = W(P) - 2 * G.SD;
-    const tot = (z) => P.buses.filter((b) => b.zone === z).reduce((s, b) => s + busW(b) + 6, 0) - 2;
-    for (let guard = 0; guard < 10; guard++) {
-      const over = ['top', 'bottom'].find((z) => tot(z) > room);
+    const zones = ['top', 'bottom', 'left', 'right'];
+    const room = z => vert(z) ? H(P) - 2 * G.BUSZ : W(P) - 2 * G.SD;
+    const total = z => P.buses.filter(b => b.zone === z).reduce((sum, b) => sum + busW(b) + 6, 0) - 2;
+    for (let guard = 0; guard < P.buses.length; guard++) {
+      const over = zones.find(z => total(z) > room(z));
       if (!over) break;
-      const other = over === 'top' ? 'bottom' : 'top';
-      const cand = P.buses.filter((b) => b.zone === over).sort((a, b) => busW(a) - busW(b)).find((b) => tot(other) + busW(b) + 6 <= room);
-      if (!cand) break;
-      cand.zone = other;
+      // При множестве групп сначала ищем место на другой горизонтальной
+      // стенке, потом на боковых. Занятые зажимы остаются со своей шиной.
+      const candidates = P.buses.filter(b => b.zone === over).sort((a, b) => busW(a) - busW(b));
+      const target = zones.find(z => z !== over && candidates.some(b => total(z) + busW(b) + 6 <= room(z)));
+      if (!target) break;
+      const available = room(target) - total(target) - 6;
+      const fits = candidates.filter(b => busW(b) <= available);
+      const excess = total(over) - room(over);
+      const choice = fits.find(b => busW(b) + 6 >= excess) || fits[fits.length - 1];
+      choice.zone = target;
       arrangeBuses(P);
     }
   }
@@ -658,7 +695,8 @@
     // PE
     let pb = P.buses.find((b) => b.kind === 'PE' && busFree(P, b) >= 0);
     if (!pb) { const full = P.buses.find((b) => b.kind === 'PE'); if (full && grow(full)) pb = full; }
-    if (pb) W0({ bus: pb.id, slot: busFree(P, pb) }, { line: l.id, core: 'PE' }, 'PE');
+    if (!pb) { ungrow(); return { err: 'Для автолинии нужен свободный зажим PE. Добавь шину PE или подключи линию вручную по проекту.' }; }
+    W0({ bus: pb.id, slot: busFree(P, pb) }, { line: l.id, core: 'PE' }, 'PE');
     const T2 = JSON.parse(JSON.stringify(P));
     T2.lines.push(l);
     for (const w of ws) {
@@ -743,14 +781,22 @@
     const P = blank();
     sync(P);
     P.name = cfg.name || 'Щит из конструктора';
-    P.rows = R.layout.rails;
-    P.mods = R.layout.W;
+    const panel = R.layout.meterPanel;
+    const plateMeter = panel && lib().make(panel.poles === 3 ? 'gen-meterpl3' : 'gen-meterpl1');
+    P.rows = R.layout.rails + (panel ? 1 : 0);
+    P.mods = Math.max(R.layout.W, plateMeter ? plateMeter.w : 0);
+    if (panel) P.rail = [{ kind: 'plate', h: devH(plateMeter) + 10, label: 'Отсек учёта' }];
+    sync(P);
     P.feed = { phases: R.three ? 3 : 1, earthing: cfg.earthing || 'TN-C-S' };
-    P.devs = R.devices.filter((d) => d.rail != null).map((d) => {
+    P.devs = R.devices.filter((d) => d.rail != null || d === panel).map((d) => {
+      if (d === panel) return { ...plateMeter, id: d.id, x: (P.mods - plateMeter.w) / 2, row: 0, label: d.label || '' };
       const key = d.type === 'rcbo' ? (d.poles > 2 ? 'rcbo4' : 'rcbo2') : d.type;
-      const sid = d.type === 'meter' ? (d.poles === 3 ? 'gen-meter3' : 'gen-meter1') : map[key] || 'gen-blank';
-      const o = { id: d.id, sid, type: d.type, poles: d.poles, w: d.w, row: d.rail, x: d.x, label: d.label || '', brand: (lib().byId(sid) || {}).brand };
-      ['In', 'curve', 'ma', 'rt', 'cls', 'scheme', 'mount', 'compact', 'outs', 'phase'].forEach((k) => { if (d[k] != null) o[k] = d[k]; });
+      let sid = d.type === 'meter' ? (d.poles === 3 ? 'gen-meter3' : 'gen-meter1') : map[key] || 'gen-blank';
+      if (d.type === 'rcbo' && d.compact) sid = 'gen-compact';
+      if (d.type === 'spd' && d.cls !== 'T2') sid = 'gen-spd';
+      if (d.type === 'xt' && d.w !== lib().widthOf(lib().byId(sid), d.poles)) sid = 'gen-xt';
+      const o = { id: d.id, sid, type: d.type, poles: d.type === 'rcbo' && d.poles === 1 ? 2 : d.poles, w: d.w, row: d.rail + (panel ? 1 : 0), x: d.x, label: d.label || (d.line && d.line.name) || '', brand: (lib().byId(sid) || {}).brand };
+      ['In', 'curve', 'ma', 'rt', 'sel', 'cls', 'scheme', 'mount', 'compact', 'outs', 'phase'].forEach((k) => { if (d[k] != null) o[k] = d[k]; });
       return o;
     });
     P.buses = R.buses.map((b) => ({ id: b.id, kind: b.kind, zone: b.kind === 'PE' ? 'bottom' : 'top', x: 0, n: Math.max(b.terms.length + 2, 6) }));
@@ -762,6 +808,7 @@
     const end = (e) => {
       if (e.dev) return { dev: e.dev, term: e.term };
       if (e.bus) return { bus: e.bus, slot: e.slot };
+      if (e.ext === 'ground') return { feed: 'PE' };
       if (e.ext === 'input') return { feed: e.cond === 'L' && R.three ? 'L1' : e.cond };
       if (e.ext === 'line') { const ln = P.lines.find((x) => x.id === e.line); const core = ln && !ln.cores.includes(e.cond) && /^L/.test(e.cond) ? (ln.cores.find((c) => /^L/.test(c)) || e.cond) : e.cond; return { line: e.line, core }; }
       return null;
@@ -784,9 +831,13 @@
     const br = (lib().BRANDS[s.brand] || {}).name || '';
     if (d.type === 'dbus') return `Шина ${d.cond || 'N'} на DIN-рейку ${S.fmt(d.w, 1)} мод.`;
     if (d.type === 'stop') return 'Ограничитель на DIN-рейку';
+    if (d.sid === 'gen-compact') return `АВДТ 1P+N, 1 мод. ${d.curve}${d.In} ${d.ma} мА тип ${d.rt}`;
+    if (d.sid === 'gen-spd') return `УЗИП ${d.cls} · ${d.poles}P`;
+    if (d.sid === 'gen-xt') return `Блок распределительный ${d.poles}P · ${d.w} мод.`;
+    if (['sock', 'ind', 'bell'].includes(d.type)) return [s.brand === 'my' ? '' : br, s.series || d.type, d.In ? d.In + ' А' : ''].filter(Boolean).join(' ');
     /* у серии клемм с выбором цвета (JXB) цвет — в наименовании; у общих клемм он уже в названии серии */
     if (d.type === 'tb') return [br === 'Общие' || br === 'Мои' ? '' : br, s.series || 'Клемма', s.conds ? (d.cond === 'N' ? 'синяя' : 'серая') : ''].filter(Boolean).join(' ');
-    return [br === 'Общие' || br === 'Мои' ? '' : br, s.series || d.type, d.poles ? d.poles + 'P' : '', d.curve ? d.curve + (d.In || '') : d.In ? d.In + ' А' : '', d.ma ? d.ma + ' мА' : '', d.rt ? 'тип ' + d.rt : '', s.icu && (d.type === 'mcb' || d.type === 'rcbo') ? S.fmt(s.icu, 1) + ' кА' : ''].filter(Boolean).join(' ');
+    return [br === 'Общие' || br === 'Мои' ? '' : br, s.series || d.type, d.poles ? d.poles + 'P' : '', d.curve ? d.curve + (d.In || '') : d.In ? d.In + ' А' : '', d.ma ? d.ma + ' мА' : '', d.rt ? 'тип ' + d.rt : '', d.sel || '', s.icu && (d.type === 'mcb' || d.type === 'rcbo') ? S.fmt(s.icu, 1) + ' кА' : ''].filter(Boolean).join(' ');
   }
   /* перечень элементов: одинаковые аппараты — одной строкой, обозначения подряд сжимаются: QF1–QF3 */
   function elements(P) {

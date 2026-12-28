@@ -9,7 +9,7 @@
   const K = () => S.edCore;
   const LB = () => S.edLib;
   const LS = 'shk:ed:cur', LSL = 'shk:ed:list';
-  const E = (S.ed = { P: null, sel: null, tool: 'select', wireStart: null, hist: [], fut: [], zoom: 0, tab: 'panel', brand: 'ekf', q: '', drag: null, ghost: null, busGhost: null, view: null, root: null, myForm: false, newForm: false });
+  const E = (S.ed = { P: null, sel: null, tool: 'select', wireStart: null, hist: [], fut: [], zoom: 0, tab: 'panel', brand: 'all', category: '', q: '', drag: null, ghost: null, busGhost: null, view: null, root: null, myForm: false, newForm: false });
 
   /* ---------- данные ---------- */
   const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -85,10 +85,13 @@
   S.openInEditor = (cfg, brand) => {
     if (!S.engine) return;
     const P = K().fromBuilder(S.engine.build(cfg), brand || (['ekf', 'iek', 'abb', 'se'].includes(E.brand) ? E.brand : 'ekf'));
-    E.P = P; E.sel = null; E.hist = []; E.fut = []; E.tab = 'panel'; E.zoom = 0; E.wireStart = null;
+    load();
+    E.hist.push(JSON.stringify(E.P));
+    if (E.hist.length > 50) E.hist.shift();
+    E.P = norm(P); E.sel = null; E.fut = []; E.tab = 'panel'; E.zoom = 0; E.wireStart = null;
     save();
     S.go('editor');
-    S.toast && S.toast('Щит открыт в редакторе вместе с проводами');
+    S.toast && S.toast('Щит открыт. Предыдущий можно вернуть отменой');
   };
 
   /* ---------- стили ---------- */
@@ -203,38 +206,58 @@ body.ed-full .ed-canvas{max-height:none;min-height:0}
   function css() { if (document.getElementById('ed-css')) document.getElementById('ed-css').remove(); const s = document.createElement('style'); s.id = 'ed-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   /* ---------- библиотека ---------- */
+  // Силуэт соответствует серии. Повторно используем превью при фильтрации.
+  const thumbs=new Map();
+  function previewSeries(s){
+    if(s.brand==='my')return '';
+    if(thumbs.has(s.id))return thumbs.get(s.id);
+    const d=LB().make(s.id); if(!d)return '';
+    Object.assign(d,{id:'',x:0,row:0});
+    const geo=K().devGeo(d);
+    const art=S.edDraw.device(E.P,d).replace(/data-dev=/g,'data-preview-device=');
+    const svg=`<svg class="ed-preview" aria-hidden="true" viewBox="${geo.x-1} ${geo.y-2} ${geo.w+2} ${geo.h+5}">${art}</svg>`;
+    thumbs.set(s.id,svg); return svg;
+  }
   function libHTML() {
     const L = LB();
     const q = E.q.trim().toLowerCase();
-    const list = L.list().filter((s) => (E.brand === 'all' || s.brand === E.brand || (E.brand !== 'my' && s.brand === 'gen')) && (!q || (s.series + ' ' + (L.BRANDS[s.brand] || {}).name + ' ' + L.KIND[s.kind]).toLowerCase().includes(q)));
+    const list = L.list().filter((s) => (!E.category||s.kind===E.category) && (E.brand === 'all' || s.brand === E.brand || (E.brand !== 'my' && s.brand === 'gen')) && (!q || (s.series + ' ' + (L.BRANDS[s.brand] || {}).name + ' ' + L.KIND[s.kind]).toLowerCase().includes(q)));
     const kinds = Object.keys(L.KIND).filter((k) => list.some((s) => s.kind === k));
     const brands = ['ekf', 'iek', 'abb', 'se', 'sys', 'my', 'all'];
-    return `<input class="inp" data-q placeholder="Поиск: АВДТ, ВА47-29, УЗО" value="${esc(E.q)}" aria-label="Поиск по библиотеке">
-<div class="ed-chips">${brands.map((b) => `<button type="button" data-brand="${b}" aria-pressed="${E.brand === b}">${b === 'all' ? 'Все' : esc(L.BRANDS[b].name)}</button>`).join('')}</div>
+    return `<input class="inp" data-q type="search" placeholder="Поиск по каталогу" value="${esc(E.q)}" aria-label="Поиск по библиотеке">
+<div class="ed-filters">
+<select data-vendor aria-label="Марка аппарата">${brands.map(b=>`<option value="${b}"${E.brand===b?' selected':''}>${b==='all'?'Все марки':esc(L.BRANDS[b].name)}</option>`).join('')}</select>
+<select data-category aria-label="Тип аппарата"><option value="">Все типы</option>${Object.entries(L.KIND).map(([k,name])=>`<option value="${k}"${E.category===k?' selected':''}>${esc(name)}</option>`).join('')}</select>
+<button type="button" class="btn" title="Создать свой аппарат" aria-label="Создать свой аппарат" data-act="mydev">${S.icon('plus')}</button>
+</div>
 ${kinds.map((k) => `<div class="ed-kind">${esc(L.KIND[k])}</div>${list.filter((s) => s.kind === k).map((s) => {
       const ws = s.wOpts ? `${s.wOpts.map((x) => String(x).replace('.', ',')).join(' / ')}` : s.poles.map((p) => `${p}P ${String(L.widthOf(s, p)).replace('.', ',')}`).join(' · ');
-      return `<div class="ed-card" data-sid="${esc(s.id)}" title="Перетащи на рейку или нажми, чтобы поставить на свободное место"><b>${esc(s.brand === 'gen' || s.brand === 'my' ? s.series : (L.BRANDS[s.brand].name + ' ' + s.series))}</b><span>${s.In ? `${S.fmt(s.In[0], 1)}–${s.In[s.In.length - 1]} А` : ''}${s.ma ? ` · ${s.ma.join('/')} мА` : ''}${s.curves ? ` · ${s.curves.join(', ')}` : ''}</span><span class="w">${ws} мод.</span>${s.brand === 'my' ? `<span class="ed-myb"><button type="button" data-myedit="${esc(s.id)}" title="Изменить">${S.icon('edit')}</button><button type="button" data-mydel="${esc(s.id)}" title="Удалить из библиотеки">${S.icon('trash')}</button></span>` : ''}</div>`;
+      return `<div class="ed-card" data-sid="${esc(s.id)}" role="button" tabindex="0" title="Перетащи на рейку или нажми, чтобы поставить на свободное место">${previewSeries(s)}<b>${esc(s.brand === 'gen' || s.brand === 'my' ? s.series : (L.BRANDS[s.brand].name + ' ' + s.series))}</b><span>${s.In ? `${S.fmt(s.In[0], 1)}${s.In.length > 1 ? '–' + s.In[s.In.length - 1] : ''} А` : ''}${s.ma ? ` · ${s.ma.join('/')} мА` : ''}${s.curves ? ` · ${s.curves.join(', ')}` : ''}</span><span class="w">${ws} мод.</span>${s.brand === 'my' ? `<span class="ed-myb"><button type="button" data-myedit="${esc(s.id)}" title="Изменить">${S.icon('edit')}</button><button type="button" data-mydel="${esc(s.id)}" title="Удалить из библиотеки">${S.icon('trash')}</button></span>` : ''}</div>`;
     }).join('')}`).join('') || '<p class="small muted">Ничего не найдено.</p>'}
-<div class="row" style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="mydev">${S.icon('plus')}Свой аппарат</button><button class="btn sm" type="button" data-act="mylib-export">${S.icon('download')}Мои — в файл</button><button class="btn sm" type="button" data-act="mylib-import">${S.icon('upload')}Из файла</button></div>
+<div class="row" style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="mylib-export">${S.icon('download')}Мои — в файл</button><button class="btn sm" type="button" data-act="mylib-import">${S.icon('upload')}Из файла</button></div>
 <p class="small muted" style="margin-top:8px">Ширина — в модулях по 17,5 мм. Габариты сверяй с паспортом аппарата перед заказом.</p>`;
   }
 
   /* ---------- лента команд, как в Visio: Главная, Вставка, Провода, Вид, Отчёты ---------- */
-  const RTABS = [['home', 'Главная'], ['insert', 'Вставка'], ['wires', 'Провода'], ['view', 'Вид'], ['reports', 'Отчёты']];
+  const RTABS = [['home', 'Сборка'], ['edit', 'Правка'], ['insert', 'Вставка'], ['wires', 'Провода'], ['view', 'Вид'], ['reports', 'Отчёты']];
   const SHEETS = [['bom', 'Оборудование'], ['pe', 'Перечень элементов'], ['journal', 'Кабельный журнал'], ['groups', 'Группы'], ['scheme', 'Однолинейная схема'], ['checks', 'Проверки']];
   function ribbonHTML() {
     const C = K(), P = E.P, wn = C.WN(P), vw = C.VIEW(P), sh = vw.sheet || {};
-    const rb = (attrs, icon, label, pressed, title) => `<button type="button" class="ed-rb" ${attrs}${pressed != null ? ` aria-pressed="${!!pressed}"` : ''}${title ? ` title="${esc(title)}"` : ''}>${icon ? S.icon(icon) : '<span class="nic"></span>'}<span>${label}</span></button>`;
+    const rb = (attrs, icon, label, pressed, title) => `<button type="button" class="ed-rb" aria-label="${esc(label)}" ${attrs}${pressed != null ? ` aria-pressed="${!!pressed}"` : ''} title="${esc(title?label+' · '+title:label)}" >${icon ? S.icon(icon) : '<span class="nic"></span>'}<span>${label}</span></button>`;
     const grp = (label, inner) => `<div class="ed-grp"><div class="gi">${inner}</div><div class="gl">${label}</div></div>`;
     const ck = (key, on, label) => `<label class="ed-rck"><input type="checkbox" data-pf="${key}"${on ? ' checked' : ''}> ${label}</label>`;
     const tool = (t, icon, label, title) => rb(`data-tool="${t}"`, icon, label, E.tool === t, title);
     const t = E.rtab || 'home';
     const zoom = grp('Масштаб', rb('data-act="zoom-out"', 'minus', 'Мельче') + rb('data-act="zoom-fit"', 'eye', E.fit === 'all' ? 'По ширине' : 'Весь щит') + rb('data-act="zoom-in"', 'plus', 'Крупнее'));
+    const editTools = grp('Правка', rb('data-act="copy"', 'copy', 'Копия', null, 'Копировать · Ctrl+C') + rb('data-act="cut"', 'minus', 'Вырезать', null, 'Ctrl+X') + rb('data-act="paste"', 'doc', 'Вставить', null, 'Ctrl+V') + rb('data-act="del"', 'trash', 'Удалить', null, 'Del'))
+      + grp('Разметка', tool('erase', 'x', 'Ластик', 'Нажми на то, что удалить') + tool('ruler', 'target', 'Линейка', 'Протяни для замера в мм') + tool('note', 'edit', 'Выноска', 'Нажми на щит для подписи'))
+      + grp('Готово', rb('data-act="check"', 'shield', 'Проверить') + rb('data-act="print"', 'doc', 'Печать', null, 'Печать и PDF'));
+    if(t==='edit')return editTools;
     if (t === 'home') return grp('Щит', rb('data-act="menu" aria-haspopup="true"', 'panel', 'Щит ▾') + rb('data-act="save-as"', 'save', 'Сохранить', null, 'Сохранить в «Мои щиты»'))
-      + grp('Правка', rb('data-act="undo"', 'back', 'Отменить', null, 'Ctrl+Z') + rb('data-act="redo"', 'next', 'Вернуть', null, 'Ctrl+Y') + rb('data-act="copy"', 'copy', 'Копировать', null, 'Ctrl+C') + rb('data-act="cut"', 'minus', 'Вырезать', null, 'Ctrl+X') + rb('data-act="paste"', 'doc', 'Вставить', null, 'Ctrl+V') + rb('data-act="del"', 'trash', 'Удалить', null, 'Del'))
-      + grp('Инструменты', tool('select', 'hand', 'Выбор') + tool('wire', 'cable', 'Провод', 'Нажми на клемму, затем на вторую') + tool('erase', 'x', 'Ластик', 'Нажми на то, что удалить') + tool('ruler', 'target', 'Линейка', 'Протяни — покажет расстояние в мм') + tool('note', 'edit', 'Выноска', 'Нажми на щит — появится выноска с текстом'))
+      + grp('История', rb('data-act="undo"', 'back', 'Отменить', null, 'Ctrl+Z') + rb('data-act="redo"', 'next', 'Вернуть', null, 'Ctrl+Y'))
+      + grp('Сборка', tool('select', 'hand', 'Выбор') + tool('wire', 'cable', 'Провод', 'Нажми на две клеммы по очереди'))
       + zoom
-      + grp('Готово', rb('data-act="check"', 'shield', 'Проверить') + rb('data-act="print"', 'doc', 'Печать и PDF'));
+      + editTools;
     if (t === 'insert') return grp('Добавить на щит', rb('data-act="add-line"', 'cable', 'Линия', null, 'Отходящий кабель') + rb('data-act="add-busN"', 'plus', 'Шина N') + rb('data-act="add-busPE"', 'plus', 'Шина PE') + rb('data-act="stops"', 'lock', 'Ограничители', null, 'По краям аппаратов на каждой рейке') + tool('note', 'edit', 'Выноска'))
       + grp('Рейки', rb('data-rail="insert" data-k="' + P.rows + '"', 'plus', 'Рейка снизу') + rb('data-railedit="0"', 'gear', 'Настроить рейки', null, 'Длина, отступ, монтажная панель, высота, подпись отсека') + rb('data-act="arrange"', 'layers', 'Разложить шины') + rb('data-act="renumber"', 'list', 'Перенумеровать', null, 'Аппараты: QF1, QF2… слева направо, сверху вниз'))
       + grp('Свои аппараты', rb('data-act="mydev"', 'plus', 'Свой аппарат') + rb('data-act="mylib-export"', 'download', 'Мои — в файл') + rb('data-act="mylib-import"', 'upload', 'Из файла'));
@@ -266,17 +289,16 @@ ${kinds.map((k) => `<div class="ed-kind">${esc(L.KIND[k])}</div>${list.filter((s
     const o = findSel();
     if (!o) {
       const preset = C.PRESETS.find(([r, m]) => r === P.rows && m === P.mods);
-      return `<h3>Щит</h3>
-<label>Название</label><input class="inp" data-pf="name" value="${esc(P.name)}">
-<h4>Корпус и рейки</h4>
-<label>Готовый размер</label><select data-pf="preset"><option value="">${preset ? '' : 'свой размер'}</option>${C.PRESETS.map(([r, m]) => `<option value="${r}x${m}"${preset && preset[0] === r && preset[1] === m ? ' selected' : ''}>${r} × ${m} = ${r * m} модулей</option>`).join('')}</select>
-<label>Корпус EKF по каталогу</label><select data-pf="enc"><option value="">${P.enc ? 'без корпуса из каталога' : 'не выбран — свой корпус'}</option>${C.ENCLOSURES.map((e) => `<option value="${e.id}"${P.enc && P.enc.id === e.id ? ' selected' : ''}>${esc(e.name)} — ${e.rows} × ${e.mods} мод., ${e.H} × ${e.B} мм</option>`).join('')}</select>
+      return `<h3>Корпус и рейки</h3>
+<label class="ed-mobile-name">Название<input class="inp" data-pf="name" value="${esc(P.name)}"></label>
+<label>Размер щита</label><select data-pf="preset"><option value="">${preset ? '' : 'свой размер'}</option>${C.PRESETS.map(([r, m]) => `<option value="${r}x${m}"${preset && preset[0] === r && preset[1] === m ? ' selected' : ''}>${r} × ${m} = ${r * m} модулей</option>`).join('')}</select>
+<label>Модель корпуса EKF</label><select data-pf="enc"><option value="">${P.enc ? 'без корпуса из каталога' : 'Свой корпус'}</option>${C.ENCLOSURES.map((e) => `<option value="${e.id}"${P.enc && P.enc.id === e.id ? ' selected' : ''}>${esc(e.name)} — ${e.rows} × ${e.mods} мод., ${e.H} × ${e.B} мм</option>`).join('')}</select>
 ${P.enc ? `<p class="small muted" style="margin:2px 0 0">${esc(P.enc.name)}: ${P.enc.H} × ${P.enc.B} × ${P.enc.D} мм (высота × ширина × глубина), ${esc(P.enc.mount)}. Источник: ${esc(P.enc.src)}.</p>` : ''}
 <div class="g2"><div><label>Реек</label><select data-pf="rows">${opt([1, 2, 3, 4, 5, 6, 7, 8], P.rows)}</select></div><div><label>Модулей на рейке</label><select data-pf="mods">${opt([6, 8, 9, 12, 14, 15, 16, 18, 24, 36], P.mods)}</select></div></div>
-<div class="ed-rails">${[...Array(P.rows).keys()].map((k) => { const used = P.devs.filter((d) => d.row === k).reduce((a, d) => a + d.w, 0); return `${k ? `<div class="ed-rail ed-pitch"><span>↕ между ${k} и ${k + 1}</span><select data-pf="rp${k - 1}" title="Расстояние между осями реек, мм">${opt(RPITCH, C.pitchOf(P, k - 1), (v) => `${v} мм`)}</select></div>` : ''}<div class="ed-rail"><span>Рейка ${k + 1} · занято ${S.fmt(used, 1)} из ${P.mods}</span><button type="button" data-rail="insert" data-k="${k}" title="Вставить пустую рейку над этой">+ выше</button>${k + 1 < P.rows ? `<button type="button" data-rail="swap" data-k="${k}" title="Поменять местами с рейкой ниже">⇅</button>` : ''}${used ? '' : `<button type="button" data-rail="remove" data-k="${k}" title="Убрать пустую рейку">×</button>`}<button type="button" data-railedit="${k}" title="Длина, отступ, монтажная панель, высота, подпись">⚙</button></div>`; }).join('')}</div>
-<label>Шаг реек для всех (сверху и снизу — до шин)</label><select data-pf="pitch">${opt(RPITCH, P.pitch || 134, (v) => `${v} мм${v === 134 ? ' (по умолчанию)' : ''}`)}</select>
+<div class="ed-rails">${[...Array(P.rows).keys()].map((k) => { const used = P.devs.filter((d) => d.row === k).reduce((a, d) => a + d.w, 0); return `${k ? `<div class="ed-rail ed-pitch"><span>↕ между ${k} и ${k + 1}</span><select data-pf="rp${k - 1}" title="Расстояние между осями реек, мм">${opt(RPITCH, C.pitchOf(P, k - 1), (v) => `${v} мм`)}</select></div>` : ''}<div class="ed-rail"><span>Рейка ${k + 1} · ${S.fmt(used, 1)} из ${P.mods}</span><button type="button" data-rail="insert" data-k="${k}" title="Вставить пустую рейку над этой">+ выше</button>${k + 1 < P.rows ? `<button type="button" data-rail="swap" data-k="${k}" title="Поменять местами с рейкой ниже">⇅</button>` : ''}${used ? '' : `<button type="button" data-rail="remove" data-k="${k}" title="Убрать пустую рейку">×</button>`}<button type="button" data-railedit="${k}" title="Длина, отступ, монтажная панель, высота, подпись">⚙</button></div>`; }).join('')}</div>
+<label>Общий шаг реек, мм</label><select data-pf="pitch">${opt(RPITCH, P.pitch || 134, (v) => `${v} мм${v === 134 ? ' (по умолчанию)' : ''}`)}</select>
 <div class="row"><button class="btn sm" type="button" data-act="stops">Ограничители по краям реек</button></div>
-<p class="small muted">Провода, маркировка, вид, таблицы и отчёты — на ленте сверху: «Вставка», «Провода», «Вид», «Отчёты».</p>
+<p class="small muted">Шаг задаёт расстояние между рейками и до крайних шин.</p>
 <h4>Ввод</h4>
 <label>Питание</label><select data-pf="phases">${opt([1, 3], P.feed.phases, (v) => (v === 1 ? 'Однофазный 230 В' : 'Трёхфазный 400 В'))}</select>
 <label>Система заземления</label><select data-pf="earthing">${opt(['TN-C-S', 'TN-S', 'TN-C>S', 'TT'], P.feed.earthing, (v) => ({ 'TN-C-S': 'TN-C-S: N и PE приходят раздельно', 'TN-S': 'TN-S', 'TN-C>S': 'PEN делится в этом щите', TT: 'TT: свой заземлитель' }[v]))}</select>
@@ -320,7 +342,7 @@ ${s.ma ? `<div class="g2"><div><label>Утечка, мА</label><select data-df=
 ${s.wOpts ? `<label>Ширина, модулей</label><select data-df="w">${opt(s.wOpts, d.w)}</select>` : ''}
 ${s.conds ? `<label>Проводник (цвет клеммы)</label><select data-df="cond">${opt(s.conds, d.cond || '', (v) => ({ '': 'фаза — серая', N: 'N — синяя', PE: 'PE — жёлто-зелёная' }[v]))}</select>` : ''}
 <div class="ed-kv"><span>Ширина:</span> ${S.fmt(d.w, 1)} мод. (${S.fmt(d.w * C.G.MOD, 1)} мм) · <span>подключено клемм:</span> ${keyed.size + (combed ? 1 : 0)} из ${all.length}</div>
-${s.cable ? `<div class="ed-kv"><span>Клеммы:</span> ${esc(s.cable)}</div>` : ''}${s.torque ? `<div class="ed-kv"><span>Момент затяжки:</span> ${esc(s.torque)}</div>` : ''}${s.strip ? `<div class="ed-kv"><span>Зачистка:</span> ${esc(s.strip)}</div>` : ''}${s.comb ? `<div class="ed-kv"><span>Гребёнка:</span> ${esc(s.comb)}</div>` : ''}${s.note ? `<div class="ed-kv"><span>Примечание:</span> ${esc(s.note)}</div>` : ''}${s.src ? `<div class="ed-kv"><span>Источник:</span> ${esc(s.src)}</div>` : ''}
+${s.cable ? `<div class="ed-kv"><span>Клеммы:</span> ${esc(s.cable)}</div>` : ''}${s.torque ? `<div class="ed-kv"><span>Момент затяжки:</span> ${esc(s.torque)}</div>` : ''}${s.strip ? `<div class="ed-kv"><span>Зачистка:</span> ${esc(s.strip)}</div>` : ''}${s.comb ? `<div class="ed-kv"><span>Гребёнка:</span> ${esc(s.comb)}</div>` : ''}${s.note ? `<div class="ed-kv"><span>Примечание:</span> ${esc(s.note)}</div>` : ''}${s.src ? `<div class="ed-kv"><span>Источник:</span> ${s.brand !== 'my' && /^https:\/\//.test(s.sourceUrl || '') ? `<a href="${esc(s.sourceUrl)}" rel="noopener noreferrer" target="_blank">${esc(s.src)}</a>` : esc(s.src)}</div>` : ''}
 <div class="arrows"><button class="btn sm" type="button" data-move="L" title="Влево на полмодуля">◀</button><button class="btn sm" type="button" data-move="R" title="Вправо на полмодуля">▶</button><button class="btn sm" type="button" data-move="U" title="На рейку выше">▲</button><button class="btn sm" type="button" data-move="D" title="На рейку ниже">▼</button></div>
 <div class="row">${canLine ? `<button class="btn sm primary" type="button" data-act="autoline">${S.icon('cable')}Вывести линию</button>` : ''}${(d.type === 'mcb' || d.type === 'rcbo') && !combed ? `<button class="btn sm" type="button" data-act="comb1">Гребёнка вправо</button>${one && E.P.feed.phases === 3 ? '<button class="btn sm" type="button" data-act="comb3">Гребёнка 3ф вправо</button>' : ''}` : ''}<button class="btn sm" type="button" data-act="dup">${S.icon('copy')}Копия</button><button class="btn sm" type="button" data-act="del">${S.icon('trash')}Удалить</button></div>
 ${canLine ? '<p class="small muted">«Вывести линию» добавит кабель и сам подключит фазу к этому аппарату, нуль — к шине его УЗО (или к своему зажиму N), PE — к шине PE.</p>' : ''}`;
@@ -488,8 +510,8 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
 
 
   /* ---------- рисование холста ---------- */
-  /* при перетаскивании: на небольшом щите перерисовываем всё (провода идут следом),
-     на большом — только сдвигаем готовые аппараты и шины, а щит целиком рисуем после отпускания */
+  /* Во время жеста сдвигаем готовые SVG-группы и пересчитываем затронутые
+     провода. При отпускании собираем весь щит с клеммами, маркерами и таблицами. */
   let raf = 0;
   const schedule = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (E.drag && E.drag.light) frame(); else drawCanvas(true); }); };
   function frame() {
@@ -497,22 +519,43 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
     if (!svg) return;
     const C = K(), dr = E.drag, V = E.view;
     svg.parentNode.classList.toggle('moving', !!(dr && dr.moved && ['new', 'move', 'group', 'bus'].includes(dr.kind)));
+    const moving = !!(dr && ['move', 'new', 'group', 'bus'].includes(dr.kind));
+    const displaced = new Set();
     const now = new Map(E.P.devs.map((d) => [d.id, d])), fut = V ? new Map(V.devs.map((d) => [d.id, d])) : null;
-    svg.querySelectorAll('g[data-dev]').forEach((g) => {
+    svg.querySelectorAll(':scope > g[data-dev]').forEach((g) => {
       const d0 = now.get(g.dataset.dev), d1 = fut && fut.get(g.dataset.dev);
-      if (d0 && d1 && (d0.x !== d1.x || d0.row !== d1.row)) { const a = C.devGeo(d0), b = C.devGeo(d1); g.setAttribute('transform', `translate(${b.x - a.x} ${b.y - a.y})`); } else g.removeAttribute('transform');
+      if (d0 && d1 && (d0.x !== d1.x || d0.row !== d1.row)) { displaced.add(d0.id); const a = C.devGeo(d0), b = C.devGeo(d1); g.setAttribute('transform', `translate(${b.x - a.x} ${b.y - a.y})`); } else g.removeAttribute('transform');
     });
-    svg.querySelectorAll('g[data-bus]').forEach((g) => {
+    let extra = '';
+    svg.querySelectorAll(':scope > g[data-bus]').forEach((g) => {
       const b0 = E.P.buses.find((b) => b.id === g.dataset.bus), b1 = V && V.buses.find((b) => b.id === g.dataset.bus);
-      if (b0 && b1 && (b0.x !== b1.x || b0.zone !== b1.zone)) { const a = C.busGeo(E.P, b0), b = C.busGeo(V, b1); g.setAttribute('transform', `translate(${b.x - a.x} ${b.y - a.y})`); } else g.removeAttribute('transform');
+      g.style.visibility = '';
+      if (b0 && b1 && (b0.x !== b1.x || b0.zone !== b1.zone)) {
+        const a = C.busGeo(E.P, b0), b = C.busGeo(V, b1);
+        if (a.vertical !== b.vertical) {
+          g.style.visibility = 'hidden';
+          extra += S.edDraw.bus(V, b1);
+        } else g.setAttribute('transform', `translate(${b.x - a.x} ${b.y - a.y})`);
+      } else g.removeAttribute('transform');
     });
+    if (moving) {
+      // Перестраиваем только провода, концы которых действительно переместились.
+      const wires = [...svg.querySelectorAll(':scope > g[data-wire]')];
+      const affected = e => displaced.has(e.dev) || dr.kind === 'bus' && e.bus === dr.id;
+      E.P.wires.forEach((w, i) => {
+        const g = wires[i];
+        if (!g || g.dataset.wire !== w.id) return;
+        const changed = V && (affected(w.a) || affected(w.b));
+        g.style.visibility = changed ? 'hidden' : '';
+        if (changed) extra += S.edDraw.wire(V, w, i, { fast: true });
+      });
+    }
     if (dr && dr.kind === 'seg') {
       const i = E.P.wires.findIndex((w) => w.id === dr.id);
-      const g = [...svg.querySelectorAll('g[data-wire]')].find((x) => x.dataset.wire === dr.id);
-      if (i >= 0 && g) g.outerHTML = S.edDraw.wire(E.P, E.P.wires[i], i, { sel: E.sel });
+      const g = [...svg.querySelectorAll(':scope > g[data-wire]')].find((x) => x.dataset.wire === dr.id);
+      if (i >= 0 && g) g.outerHTML = S.edDraw.wire(V || E.P, (V || E.P).wires[i], i, { sel: E.sel });
     }
-    let extra = '';
-    if (V && dr && dr.kind === 'new') { const nd = V.devs.find((d) => d.id === '…'); if (nd) extra = S.edDraw.device(V, nd, {}); }
+    if (V && dr && dr.kind === 'new') { const nd = V.devs.find((d) => d.id === '…'); if (nd) extra += S.edDraw.device(V, nd, {}); }
     const ov = svg.querySelector('[data-overlay]');
     if (ov) ov.innerHTML = extra + S.edDraw.overlay(E.P, { ghost: E.ghost, busGhost: E.busGhost, band: E.band, preview: E.preview, ruler: E.ruler });
     status();
@@ -560,9 +603,9 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
     if (X) { D.svg += X.svg; w += X.w + 24; h = Math.max(h, X.h + 8); }
     /* 0 — по ширине окна, -1 — весь щит целиком */
     const fitW = ((cv.clientWidth || 900) - 24) / w, fitH = ((cv.clientHeight || 600) - 24) / h;
-    if (E.zoom === -1) E.zoom = Math.max(0.6, Math.min(4, fitW, fitH));
-    if (!E.zoom) E.zoom = Math.max(0.8, Math.min(4, fitW));
-    const html = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w * E.zoom)}" height="${Math.round(h * E.zoom)}">${D.svg}${E.wireStart ? '<line data-prev x1="0" y1="0" x2="0" y2="0" style="stroke:var(--accent);stroke-width:1.2;stroke-dasharray:3 2;pointer-events:none;opacity:0"/>' : ''}</svg>`;
+    if (E.zoom === -1) E.zoom = Math.max(.18, Math.min(4, fitW, fitH));
+    if (!E.zoom) E.zoom = Math.max(.25, Math.min(4, fitW));
+    const html = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w * E.zoom)}" height="${Math.round(h * E.zoom)}" style="touch-action:none">${D.svg}${E.wireStart ? '<line data-prev x1="0" y1="0" x2="0" y2="0" style="stroke:var(--accent);stroke-width:1.2;stroke-dasharray:3 2;pointer-events:none;opacity:0"/>' : ''}</svg>`;
     const svg = cv.querySelector('svg');
     if (svg) svg.outerHTML = html; else cv.insertAdjacentHTML('beforeend', html);
     status();
@@ -580,7 +623,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
       if (E.tab === 'panel' && pane.querySelector('[data-canvas]')) drawCanvas();
       else { pane.innerHTML = tabHTML(); if (E.tab === 'panel') drawCanvas(); }
     }
-    if (part === 'lib') root.querySelector('[data-lib]').innerHTML = libHTML();
+    if (part === 'lib') {const lib=root.querySelector('[data-lib]');lib.innerHTML=libHTML();lib.scrollTop=0;}
     const rbn = root.querySelector('[data-ribbon]');
     if (rbn && !part && !rbn.contains(document.activeElement)) rbn.innerHTML = ribbonHTML();
     const u = root.querySelector('[data-act="undo"]'), r = root.querySelector('[data-act="redo"]');
@@ -595,8 +638,8 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
     const el = E.root && E.root.querySelector('[data-hint]');
     if (!el) return;
     const dr = E.drag && E.drag.moved;
-    const hov = E.wireStart || (E.drag && E.drag.kind === 'wend') || (E.tool === 'ruler' && E.ruler) ? E.hover : null;
-    const text = msg ? msg.text : hov || (dr ? (E.drag.kind === 'band' ? 'Отпусти — выделятся аппараты внутри рамки (с Shift — добавятся к выделенным)' : E.drag.kind === 'seg' ? 'Двигай провод в канале · отпусти, чтобы оставить' : E.ghost && !E.ghost.ok ? 'Сюда не помещается: на рейке не хватает места' : E.busGhost ? (E.busGhost.ok ? 'Отпусти, чтобы поставить шину' : 'Здесь шина наезжает на соседнюю') : E.ghost ? (E.ghost.snap ? 'Прилипнет вплотную к соседу · отпусти, чтобы поставить' : 'Отпусти, чтобы поставить · соседи раздвинутся сами') : 'Наведи на рейку') : E.wireStart ? 'Провод: нажми на вторую клемму, отверстие шины или жилу кабеля · Esc — отмена' : E.tool === 'ruler' ? 'Линейка: зажми и протяни — покажу расстояние в миллиметрах; к клеммам прилипает' : E.tool === 'note' ? 'Выноска: нажми на место щита, на которое она будет показывать' : E.tool === 'erase' ? 'Ластик: нажми на аппарат, провод, шину, гребёнку или линию — удалится. Esc — обычный режим' : E.tool === 'wire' ? 'Режим проводов: нажми на клемму, с которой начать' : 'Перетащи аппарат из библиотеки на рейку или нажми на него · нажми на клемму, чтобы вести провод · Ctrl+колесо — масштаб');
+    const hov = E.wireStart || (E.drag && ['wend', 'connect'].includes(E.drag.kind)) || (E.tool === 'ruler' && E.ruler) ? E.hover : null;
+    const text = dr && E.ghost ? dropHint(E.ghost, E.drag.touch) : msg ? msg.text : hov || (dr ? (E.drag.kind === 'band' ? 'Отпусти — выделятся аппараты внутри рамки (с Shift — добавятся к выделенным)' : E.drag.kind === 'seg' ? 'Двигай провод в канале · отпусти, чтобы оставить' : E.ghost && !E.ghost.ok ? 'Сюда не помещается: на рейке не хватает места' : E.busGhost ? (E.busGhost.ok ? 'Отпусти, чтобы поставить шину' : 'Здесь шина наезжает на соседнюю') : E.ghost ? (E.ghost.snap ? 'Прилипнет вплотную к соседу · отпусти, чтобы поставить' : 'Отпусти, чтобы поставить · соседи раздвинутся сами') : 'Наведи на рейку') : E.wireStart ? 'Провод: нажми на вторую клемму, отверстие шины или жилу кабеля · Esc — отмена' : E.tool === 'ruler' ? 'Линейка: зажми и протяни — покажу расстояние в миллиметрах; к клеммам прилипает' : E.tool === 'note' ? 'Выноска: нажми на место щита, на которое она будет показывать' : E.tool === 'erase' ? 'Ластик: нажми на аппарат, провод, шину, гребёнку или линию — удалится. Esc — обычный режим' : E.tool === 'wire' ? 'Режим проводов: нажми на клемму, с которой начать' : 'Перетащи аппарат из библиотеки на рейку или нажми на него · нажми на клемму, чтобы вести провод · Ctrl+колесо — масштаб');
     el.className = 'ed-status' + (msg ? ' ' + msg.kind : '');
     el.innerHTML = `<span>${esc(text)}</span><span class="z">${Math.round((E.zoom || 1) / 3.78 * 100)} %</span>`;
   }
@@ -613,7 +656,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
     document.body.classList.toggle('ed-full', !!on);
     try { localStorage.setItem('shk:ed:full', on ? '1' : ''); } catch (er) { /* без памяти */ }
     if (E.root) E.root.querySelectorAll('[data-act="full"]').forEach((x) => x.setAttribute('aria-pressed', String(!!on)));
-    if (E.fit !== 'all') E.zoom = 0; else E.zoom = -1;
+    if (E.fit !== 'all') { E.fit='width'; E.zoom = 0; } else E.zoom = -1;
     requestAnimationFrame(() => drawCanvas());
   }
 
@@ -627,17 +670,82 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
     const p = pt.matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
   }
-  /* рейка и место под указателем; grab — где взят аппарат, в модулях от его левого края */
-  function slotAt(p, w, grab) {
-    const C = K(), G = C.G;
-    C.sync(E.P);
-    let row = -1, best = 1e9;
-    for (let i = 0; i < E.P.rows; i++) { const dy = Math.abs(p.y - C.railY(i)); if (dy < best) { best = dy; row = i; } }
-    if (row < 0 || best > C.zoneH(row) / 2 + G.DUCT / 2 + 4) return null;
-    if (p.x < -10 || p.x > C.W(E.P) + 10) return null;
-    const x = Math.round(((p.x - G.SD) / G.MOD - C.railOff(row) - (grab == null ? w / 2 : grab)) * 2) / 2;
-    return { row, x: Math.max(0, Math.min(C.cap(E.P, row) - w, x)) };
+  // Меняем только размер готового SVG. И при увеличении, и при уменьшении
+  // фиксируем точку чертежа под курсором, в том числе у центрированного щита.
+  function zoomCanvas(factor, ev) {
+    const cv = E.root && E.root.querySelector('[data-canvas]');
+    const svg = cv && cv.querySelector('svg');
+    if (!svg || E.drag) return;
+    const rect = cv.getBoundingClientRect(), old = svg.getBoundingClientRect();
+    if (!old.width || !old.height) return;
+    const x = ev ? ev.clientX : rect.left + cv.clientWidth / 2;
+    const y = ev ? ev.clientY : rect.top + cv.clientHeight / 2;
+    const u = (x - old.left) / old.width, v = (y - old.top) / old.height;
+    const vb = svg.viewBox.baseVal;
+    E.zoom = Math.max(.25, Math.min(9, (E.zoom || 1) * factor));
+    E.fit = 'manual';
+    const caption = E.root.querySelector('[data-act="zoom-fit"] span:last-child');
+    if (caption) caption.textContent = 'Весь щит';
+    svg.setAttribute('width', Math.round(vb.width * E.zoom));
+    svg.setAttribute('height', Math.round(vb.height * E.zoom));
+    const next = svg.getBoundingClientRect();
+    cv.scrollLeft += next.left + u * next.width - x;
+    cv.scrollTop += next.top + v * next.height - y;
+    status();
   }
+
+  // Полшага по горизонтали. Небольшой гистерезис на границе реек устраняет
+  // дрожание при движении пальца. Высота монтажной панели бывает больше шага реек.
+  function slotAt(p, w, grab, previous) {
+    const C = K(), G = C.G, P = E.P;
+    C.sync(P);
+    if (!p || p.x < -5 || p.x > C.W(P) + 5 || p.y < G.BUSZ || p.y > C.ductTop(P.rows) + C.ductH(P.rows)) return null;
+    let row = P.rows - 1;
+    const pad = Math.min(4, 3 / (E.zoom || 1));
+    for (let i = 1; i < P.rows; i++) {
+      const cut = C.ductTop(i) + C.ductH(i) / 2;
+      const bias = previous && previous.row === i - 1 ? pad : previous && previous.row === i ? -pad : 0;
+      if (p.y < cut + bias) { row = i - 1; break; }
+    }
+    const raw = (p.x - G.SD) / G.MOD - C.railOff(row) - (grab == null ? w / 2 : grab);
+    const hold = previous && previous.row === row && Math.abs(raw - previous.x) <= .25 + Math.min(.09, pad / G.MOD);
+    const x = hold ? previous.x : Math.round(raw * 2) / 2;
+    return { row, x: Math.max(0, Math.min(C.cap(P, row) - w, x)) };
+  }
+
+  // Копируем только перемещаемые объекты. Провода, заметки и параметры
+  // проекта не сериализуются на каждом движении. Исходная модель не меняется.
+  function previewDrop(P, dr, slot, snap) {
+    if (!slot) return { view: null, ghost: null };
+    const C = K(), { row, x } = slot;
+    const view = { ...P, devs: P.devs.map(d => ({ ...d })) };
+    const ghost = { row, x, raw: x, w: dr.w, ok: false, snap: false, free: !snap };
+    const result = dr.kind === 'group'
+      ? C.placeBlock(view, row, x, dr.ids, { snap })
+      : C.placeInsert(view, row, x, dr.w, dr.kind === 'move' ? dr.id : null, { snap });
+    if (!result) return { view: null, ghost };
+    if (dr.kind === 'move') {
+      const item = view.devs.find(d => d.id === dr.id);
+      if (!item) return { view: null, ghost };
+      item.row = row; item.x = result.x;
+    } else if (dr.kind === 'new') {
+      view.devs.push({ ...dr.dev, id: '…', row, x: result.x });
+    }
+    ghost.ok = true;
+    ghost.x = result.x;
+    ghost.snap = Math.abs(result.x - x) > 1e-6;
+    ghost.count = P.devs.filter((d, i) => d.id !== dr.id && !(dr.ids || []).includes(d.id) && d.x !== view.devs[i].x).length;
+    ghost.comb = C.fixCombs(view).length > 0;
+    return { view, ghost };
+  }
+
+  function dropHint(gh, touch) {
+    if (!gh.ok) return `Рейка ${gh.row + 1} · не хватает места`;
+    const label = gh.w > 1 ? `места ${S.fmt(gh.x + 1, 1)}–${S.fmt(gh.x + gh.w, 1)}` : `место ${S.fmt(gh.x + 1, 1)}`;
+    return [`Рейка ${gh.row + 1}`, label, gh.comb ? 'изменится гребёнка' : gh.count ? `сдвиг соседей: ${gh.count}` : '',
+      gh.free ? 'без привязки' : gh.snap && !touch ? 'Alt — без привязки' : ''].filter(Boolean).join(' · ');
+  }
+
 
   /* ---------- действия ---------- */
   function addDevice(sid, at, params) {
@@ -655,7 +763,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
       if (!place) { flash('Свободного места нет: добавь рейку или увеличь число модулей в свойствах щита.'); return; }
     }
     commit(() => {
-      const r = C.placeInsert(P, place.row, place.x, d.w, null);
+      const r = C.placeInsert(P, place.row, place.x, d.w, null, { snap: place.snap !== false });
       if (!r) return 'Здесь не помещается: на рейке не хватает места.';
       d.id = C.nextId(P, d.type, d.cond); d.row = place.row; d.x = r.x; d.label = d.label || '';
       P.devs.push(d);
@@ -755,17 +863,17 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
     return null;
   }
   /* ближайшая к точке клемма, отверстие шины, жила ввода или кабеля (в пределах 5 мм) */
-  function endAt(p) {
+  function endAt(p, radius = 5, ignoreWire) {
     const C = K(), P = E.P;
     C.sync(P);
-    let best = null, bd = 5;
+    let best = null, bd = radius;
     const consider = (x, y, e) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = e; } };
     P.devs.forEach((d) => C.terms(d).forEach((t) => consider(t.x, t.y, { dev: d.id, term: t.t })));
     P.buses.forEach((b) => { for (let k = 0; k < b.n; k++) { const q = C.busSlot(P, b, k); consider(q.x, q.y, { bus: b.id, slot: k }); } });
     C.feedCores(P).forEach((c) => { const q = C.feedPt(P, c); consider(q.x, q.y, { feed: c }); });
     P.lines.forEach((l) => C.lineCores(P, l).forEach((c) => { const q = C.linePt(P, l, c); consider(q.x, q.y, { line: l.id, core: c }); }));
     if (best && best.bus) {
-      const busy = (k) => P.wires.some((w) => (w.a.bus === best.bus && w.a.slot === k) || (w.b.bus === best.bus && w.b.slot === k));
+      const busy = (k) => P.wires.some((w) => w.id !== ignoreWire && ((w.a.bus === best.bus && w.a.slot === k) || (w.b.bus === best.bus && w.b.slot === k)));
       if (busy(best.slot)) { const b = P.buses.find((x) => x.id === best.bus); const free = [...Array(b.n).keys()].sort((m, n) => Math.abs(m - best.slot) - Math.abs(n - best.slot)).find((k) => !busy(k)); best = free === undefined ? { full: true } : { bus: best.bus, slot: free }; }
     }
     return best;
@@ -1060,7 +1168,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
 
   E.sheetSVG = sheetSVG;
   E.schemeSVG = schemeSVG;
-  E.api = { ribbonHTML, sheetExtras, copySel, paste, ctxHTML, endAt, moveWireEnd, setSel, moveGroup, packGroup, setProp, addDevice, moveDev, moveBus, delSel, wireClick, makeComb, commit, undo, redo };
+  E.api = { slotAt, previewDrop, zoomCanvas, ribbonHTML, sheetExtras, copySel, paste, ctxHTML, endAt, moveWireEnd, setSel, moveGroup, packGroup, setProp, addDevice, moveDev, moveBus, delSel, wireClick, makeComb, commit, undo, redo };
 
   /* ---------- экран ---------- */
   S.view('editor', {
@@ -1069,23 +1177,42 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
       load(); css();
       return `<div class="wrap ed-wrap">
 <div class="ed-rib">
-<div class="ed-rib-tabs"><input class="inp" data-name value="${esc(E.P.name)}" aria-label="Название щита">${RTABS.map(([k, l]) => `<button type="button" data-rtab="${k}" aria-selected="${(E.rtab || 'home') === k}">${l}</button>`).join('')}<span class="sp"></span><button type="button" class="ed-rb sm" data-act="full" aria-pressed="false" title="Весь экран: только щит, как в Visio (Esc — выход)">⛶ Весь экран</button></div>
+<div class="ed-rib-tabs"><input class="inp" data-name value="${esc(E.P.name)}" aria-label="Название щита">${RTABS.map(([k, l]) => `<button type="button" data-rtab="${k}" aria-selected="${(E.rtab || 'home') === k}">${l}</button>`).join('')}<span class="sp"></span><button type="button" class="ed-rb sm" data-act="full" aria-pressed="false" aria-label="Весь экран" title="Весь экран · Esc для выхода">⛶<span>Весь экран</span></button></div>
 <div class="ed-rib-body" data-ribbon>${ribbonHTML()}</div>
 </div>
 <div class="ed-main">
 <aside class="ed-side" data-lib>${libHTML()}</aside>
-<section class="ed-center"><div class="ed-tabs" role="tablist">${[['panel', 'Вид щита'], ['scheme', 'Однолинейная схема'], ['groups', 'Группы'], ['bom', 'Спецификация'], ['pe', 'Перечень элементов'], ['journal', 'Кабельный журнал'], ['checks', 'Проверки']].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${E.tab === k}">${l}</button>`).join('')}</div><div data-pane style="flex:1;display:flex;flex-direction:column;min-height:420px">${tabHTML()}</div></section>
+<section class="ed-center"><div class="ed-tabs" role="tablist">${[['panel', 'Щит'], ['scheme', 'Схема'], ['groups', 'Группы'], ['checks', 'Проверки'], ['bom', 'Материалы'], ['pe', 'Элементы'], ['journal', 'Журнал']].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${E.tab === k}">${l}</button>`).join('')}</div><div data-pane style="flex:1;display:flex;flex-direction:column;min-height:420px">${tabHTML()}</div></section>
 <aside class="ed-side ed-props" data-props>${propsHTML()}</aside>
 </div>
 <input type="file" accept=".json,application/json" data-file hidden><input type="file" accept=".json,application/json" data-libfile hidden>
 </div>`;
     },
     mount(root) {
+      E.cancelGesture?.();
       E.root = root;
+      root.addEventListener('keydown',e=>{
+        if(e.target.matches('.ed-card[data-sid]')&&['Enter',' '].includes(e.key)) {
+          e.preventDefault();e.stopPropagation(); addDevice(e.target.dataset.sid);
+        }
+      });
       E.drag = null; E.view = null; E.ghost = null; E.busGhost = null;
       let full = false;
       try { full = localStorage.getItem('shk:ed:full') === '1'; } catch (er) { full = false; }
       setFull(full);
+      // В режиме подгонки ширина холста меняется вместе с окном.
+      // Ручное приближение и текущий жест сохраняют выбранный масштаб.
+      let resizeFrame=0;
+      const resize=()=>{
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame=requestAnimationFrame(()=>{
+          if(E.drag||E.fit==='manual'||!root.isConnected)return;
+          E.zoom=E.fit==='all'?-1:0;
+          drawCanvas();
+        });
+      };
+      window.addEventListener('resize',resize);
+      S.cleanup.push(()=>{window.removeEventListener('resize',resize);cancelAnimationFrame(resizeFrame);});
       if (!S.edHooks) {
         S.edHooks = true;
         window.addEventListener('hashchange', () => { if (!/^#editor/.test(location.hash)) document.body.classList.remove('ed-full'); });
@@ -1107,6 +1234,14 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
         const val = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value;
         const g = ['pf', 'mf', 'df', 'wf', 'bf', 'lf', 'cf', 'nf', 'rf'].find((x) => el.dataset[x]);
         if (g) setProp(g, el.dataset[g], val);
+        if (el.matches('[data-vendor],[data-category]')) {
+          if(el.matches('[data-vendor]')) E.brand=val; else E.category=val;
+          refresh('lib');
+          const lib=root.querySelector('[data-lib]');
+          lib.scrollTop=0;
+          lib.querySelector(el.matches('[data-vendor]')?'[data-vendor]':'[data-category]').focus({preventScroll:true});
+          return;
+        }
         if (el.matches('[data-file]') && el.files[0]) {
           const f = el.files[0]; el.value = '';
           f.text().then((t) => {
@@ -1120,7 +1255,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
         }
         if (el.matches('[data-libfile]') && el.files[0]) {
           const f = el.files[0]; el.value = '';
-          f.text().then((t) => { try { const arr = JSON.parse(t); if (!Array.isArray(arr)) throw new Error('fmt'); const mine = LB().loadMine(); arr.forEach((x) => { if (x && x.id && x.kind && x.series && !mine.some((m) => m.id === x.id)) mine.push(x); }); LB().saveMine(mine); E.brand = 'my'; refresh('lib'); S.toast && S.toast('Библиотека пополнена'); } catch (er) { flash('Это не файл библиотеки аппаратов.'); } });
+          f.text().then((t) => { try { const arr = JSON.parse(t); if (!Array.isArray(arr)) throw new Error('fmt'); const mine = LB().loadMine(); arr.forEach((x) => { if (x && x.id && x.kind && x.series && !mine.some((m) => m.id === x.id)) mine.push(x); }); LB().saveMine(mine); E.brand = 'my'; E.q=''; E.category=''; refresh('lib'); S.toast && S.toast('Библиотека пополнена'); } catch (er) { flash('Это не файл библиотеки аппаратов.'); } });
         }
       });
 
@@ -1147,8 +1282,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
         const b = e.target.closest('button');
         if (!b) return;
         const C = K();
-        if (b.dataset.brand) { E.brand = b.dataset.brand; refresh('lib'); return; }
-        if (b.dataset.rtab) { E.rtab = b.dataset.rtab; root.querySelectorAll('[data-rtab]').forEach((x) => x.setAttribute('aria-selected', String(x === b))); root.querySelector('[data-ribbon]').innerHTML = ribbonHTML(); return; }
+        if (b.dataset.rtab) { E.rtab = b.dataset.rtab; root.querySelector('[data-ribbon]').scrollLeft=0; root.querySelectorAll('[data-rtab]').forEach((x) => x.setAttribute('aria-selected', String(x === b))); root.querySelector('[data-ribbon]').innerHTML = ribbonHTML(); return; }
         if (b.dataset.tab) { E.tab = b.dataset.tab; E.wireStart = null; root.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b))); root.querySelector('[data-pane]').innerHTML = tabHTML(); if (E.tab === 'panel') drawCanvas(); return; }
         if (b.dataset.tool) { E.tool = b.dataset.tool; E.wireStart = null; if (E.tool !== 'ruler') { E.ruler = null; E.hover = null; } root.querySelectorAll('[data-tool]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawCanvas(); return; }
         if (b.dataset.move) { const d = findSel(); if (d) moveDev(d, b.dataset.move); return; }
@@ -1185,12 +1319,12 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
           try { if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (er) { /* окно браузера не дало */ }
           return;
         }
-        if (act === 'full-old') { const on = document.body.classList.toggle('ed-full'); b.setAttribute('aria-pressed', String(on)); try { localStorage.setItem('shk:ed:full', on ? '1' : ''); } catch (er) { /* без памяти */ } if (E.fit !== 'all') E.zoom = 0; else E.zoom = -1; drawCanvas(); return; }
+        if (act === 'full-old') { const on = document.body.classList.toggle('ed-full'); b.setAttribute('aria-pressed', String(on)); try { localStorage.setItem('shk:ed:full', on ? '1' : ''); } catch (er) { /* без памяти */ } if (E.fit !== 'all') { E.fit='width'; E.zoom = 0; } else E.zoom = -1; drawCanvas(); return; }
         if (act === 'undo') undo();
         else if (act === 'redo') redo();
-        else if (act === 'zoom-in') { E.zoom = Math.min(8, (E.zoom || 1) * 1.25); drawCanvas(); }
-        else if (act === 'zoom-out') { E.zoom = Math.max(0.6, (E.zoom || 1) / 1.25); drawCanvas(); }
-        else if (act === 'zoom-fit') { E.zoom = E.fit === 'all' ? 0 : -1; E.fit = E.fit === 'all' ? 'width' : 'all'; drawCanvas(); }
+        else if (act === 'zoom-in') zoomCanvas(1.25);
+        else if (act === 'zoom-out') zoomCanvas(1 / 1.25);
+        else if (act === 'zoom-fit') { E.zoom = E.fit === 'all' ? 0 : -1; E.fit = E.fit === 'all' ? 'width' : 'all'; drawCanvas(); const caption = b.querySelector('span:last-child'); if (caption) { caption.textContent = E.fit === 'all' ? 'По ширине' : 'Весь щит'; b.title=caption.textContent; b.setAttribute('aria-label',caption.textContent); } }
         else if (act === 'del') delSel();
         else if (act === 'g-pack') packGroup(selIds());
         else if (act === 'new') { E.newForm = true; E.myForm = false; E.sel = null; refresh('props'); }
@@ -1281,40 +1415,96 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
           if (item.kind === 'mcb' || item.kind === 'rcbo') item.curves = ['B', 'C', 'D'];
           if (item.kind === 'rcd' || item.kind === 'rcbo') { item.ma = [10, 30, 100, 300]; item.rt = ['AC', 'A']; }
           const mine = LB().loadMine(); const at = mine.findIndex((x) => x.id === item.id); if (at >= 0) mine[at] = item; else mine.push(item); LB().saveMine(mine);
-          const was = E.myEdit; E.myForm = false; E.myEdit = null; E.brand = 'my'; refresh('lib'); refresh('props'); drawCanvas();
+          const was = E.myEdit; E.myForm = false; E.myEdit = null; E.brand = 'my'; E.q=''; E.category=''; refresh('lib'); refresh('props'); drawCanvas();
           S.toast && S.toast(was ? 'Аппарат изменён' : 'Аппарат добавлен в «Мои»');
         } else if (act === 'mylib-export') S.saveFile('moi-apparaty.json', JSON.stringify(LB().loadMine(), null, 1), 'application/json');
         else if (act === 'mylib-import') root.querySelector('[data-libfile]').click();
       });
 
       /* перетаскивание: из библиотеки, аппаратов, шин, участков проводов */
-      let ghostEl = null, asTimer = 0, lastEv = null;
-      /* у края холста он сам прокручивается, чтобы дотянуть аппарат до дальней рейки */
+      let ghostEl = null, asTimer = 0, lastEv = null, queued = 0;
+      const insideCanvas = (ev) => {
+        const cv = root.querySelector('[data-canvas]');
+        if (!cv) return false;
+        const r = cv.getBoundingClientRect();
+        return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      };
+      // Скорость растёт по мере приближения к краю. Шаг не зависит от частоты экрана.
+      const scrollFrame = (now) => {
+        asTimer = 0;
+        const dr = E.drag, cv = root.querySelector('[data-canvas]'), a = E.as;
+        if (!dr || !cv || !a || !lastEv) return;
+        const dt = Math.min(42, Math.max(8, now - (dr.tick || now - 16)));
+        dr.tick = now;
+        const top = cv.scrollTop, left = cv.scrollLeft;
+        cv.scrollLeft += a.dx * dt; cv.scrollTop += a.dy * dt;
+        if (top !== cv.scrollTop || left !== cv.scrollLeft) {
+          moveTo(lastEv, true);
+          asTimer = requestAnimationFrame(scrollFrame);
+        }
+      };
       const autoScroll = (ev) => {
         const cv = root.querySelector('[data-canvas]');
-        if (!cv) return;
-        const r = cv.getBoundingClientRect();
-        const inside = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top - 20 && ev.clientY <= r.bottom + 20;
-        const edge = (v, a, b) => (v < a + 36 ? -Math.ceil((a + 36 - v) / 3) : v > b - 36 ? Math.ceil((v - b + 36) / 3) : 0);
-        E.as = inside ? { dx: edge(ev.clientX, r.left, r.right), dy: edge(ev.clientY, r.top, r.bottom) } : null;
-        if (E.as && (E.as.dx || E.as.dy) && !asTimer) asTimer = setInterval(() => {
-          if (!E.drag || !E.as || (!E.as.dx && !E.as.dy)) { clearInterval(asTimer); asTimer = 0; return; }
-          const c2 = root.querySelector('[data-canvas]');
-          if (!c2) return;
-          const t = c2.scrollTop, l = c2.scrollLeft;
-          c2.scrollTop += Math.max(-24, Math.min(24, E.as.dy)); c2.scrollLeft += Math.max(-24, Math.min(24, E.as.dx));
-          if (c2.scrollTop !== t || c2.scrollLeft !== l) onMove(lastEv, true);
-        }, 30);
+        if (!cv || !insideCanvas(ev)) { E.as = null; return; }
+        const rect = cv.getBoundingClientRect();
+        const edge = (v, a, b) => {
+          const zone = Math.min(46, (b - a) * .17);
+          const delta = v < a + zone ? (v - a - zone) / zone : v > b - zone ? (v - b + zone) / zone : 0;
+          return Math.sign(delta) * delta * delta * .74;
+        };
+        const dx = edge(ev.clientX, rect.left, rect.right), dy = edge(ev.clientY, rect.top, rect.bottom);
+        E.as = dx || dy ? { dx, dy } : null;
+        if (E.as && !asTimer) asTimer = requestAnimationFrame(scrollFrame);
       };
-      const onMove = (ev, fromTimer) => {
+      const onMove = (ev) => {
+        const dr = E.drag;
+        if (!dr || ev.pointerId !== dr.pointerId) return;
+        lastEv = ev;
+        if (!queued) queued = requestAnimationFrame(() => { queued = 0; if (E.drag === dr) moveTo(lastEv); });
+      };
+      const moveTo = (ev, fromTimer = false) => {
         const dr = E.drag;
         if (!dr || !ev) return;
-        lastEv = ev;
-        if (!dr.moved && Math.hypot(ev.clientX - dr.cx, ev.clientY - dr.cy) > 4) dr.moved = true;
+        const dx = ev.clientX - dr.cx, dy = ev.clientY - dr.cy;
+        if (!dr.moved && Math.hypot(dx, dy) > (dr.touch ? 8 : 4)) {
+          dr.moved = true;
+          // Вертикальный свайп в каталоге листает список. После удержания
+          // тот же жест переносит аппарат, в том числе из каталога над щитом.
+          const lib = dr.lib;
+          if (lib && dr.touch && lib.scrollHeight > lib.clientHeight && performance.now() - dr.since < 280 && Math.abs(dy) > Math.abs(dx) * 1.6 && !insideCanvas(ev)) {
+            dr.scrolling = true;
+          }
+          if (!dr.scrolling) { E.wireStart = null; msg = null; root.classList.add('ed-moving'); }
+        }
         if (!dr.moved) return;
+        if (dr.scrolling) {
+          dr.lib.scrollTop = dr.top - dy;
+          return;
+        }
+        // На некоторых сенсорных браузерах touch-action у <g> игнорируется.
+        // Поэтому блокируем нативный захват только в SVG и двигаем пустое поле сами.
+        if (dr.kind === 'pan') {
+          const cv = dr.canvas;
+          cv.scrollLeft = dr.left - dx;
+          cv.scrollTop = dr.top - dy;
+          const rest = dr.top - dy - cv.scrollTop;
+          if (Math.abs(rest) > .9 || dr.pageMoved) {
+            dr.pageMoved = true;
+            window.scrollTo(window.scrollX, dr.pageY + rest);
+          }
+          return;
+        }
         if (!fromTimer) autoScroll(ev);
-        const p = svgPt(ev);
-        const C = K();
+        const inside = insideCanvas(ev);
+        const p = inside && svgPt(ev), C = K();
+        if (!p) {
+          E.view = null; E.ghost = null; E.busGhost = null; E.preview = null;
+          dr.slot = null; dr.slotKey = ''; dr.key = null; dr.target = null; E.hover = null;
+          if (ghostEl) ghostEl.hidden = true;
+          schedule();
+          return;
+        }
+
         if (dr.kind === 'band' && p) {
           E.band = { x: Math.min(p.x, dr.p0.x), y: Math.min(p.y, dr.p0.y), w: Math.abs(p.x - dr.p0.x), h: Math.abs(p.y - dr.p0.y) };
           schedule();
@@ -1329,62 +1519,75 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
           return;
         }
         if (dr.kind === 'note' && p) {
-          const n = (E.P.notes || []).find((x) => x.id === dr.id);
+          E.view = { ...E.P, notes: (E.P.notes || []).map(x => x.id === dr.id ? { ...x } : x) };
+          const n = E.view.notes.find(x => x.id === dr.id);
           if (!n) return;
           const dx = p.x - dr.p0.x, dy = p.y - dr.p0.y;
           if (dr.mode === 'box') { n.x = dr.v0.x + dx; n.y = dr.v0.y + dy; } else { n.ax = dr.v0.ax + dx; n.ay = dr.v0.ay + dy; }
           schedule();
           return;
         }
-        if (dr.kind === 'wend' && p) {
-          const w = E.P.wires.find((x) => x.id === dr.id);
-          const other = w && C.endInfo(E.P, dr.side === 'a' ? w.b : w.a);
-          if (!other) return;
-          const e = endAt(p);
-          const T = clone(E.P);
-          T.wires = T.wires.filter((x) => x.id !== dr.id);
-          const err = e && !e.full ? C.canWire(T, Object.assign(clone(w), { [dr.side]: e })) : 'Отпусти конец на клемме, отверстии шины или жиле кабеля';
-          E.preview = { x1: other.x, y1: other.y, x2: p.x, y2: p.y, ok: !err };
-          E.hover = err || 'Можно подключить сюда — отпусти';
+        if (dr.kind === 'wend' || dr.kind === 'connect') {
+          const wire = dr.kind === 'wend' && E.P.wires.find(x => x.id === dr.id);
+          const base = wire ? (dr.side === 'a' ? wire.b : wire.a) : dr.first;
+          const source = base && C.endInfo(E.P, base);
+          if (!source) return;
+          const e = endAt(p, dr.touch ? Math.min(10, Math.max(5, 14 / E.zoom)) : 5, wire && wire.id);
+          const target = e && !e.full && C.endInfo(E.P, e);
+          const key = e && !e.full ? C.keyOf(e) + ':' + (e.slot ?? '') : '';
+          if (key !== dr.key || !target) {
+            dr.key = key;
+            const candidate = wire ? { ...wire, [dr.side]: e } : { a: base, b: e };
+            const model = wire ? { ...E.P, wires: E.P.wires.filter(x => x.id !== dr.id) } : E.P;
+            dr.err = target ? C.canWire(model, candidate) : e?.full ? 'На шине нет свободных отверстий' : 'Подведи провод к клемме';
+            dr.target = target ? e : null;
+          }
+          E.preview = { x1: source.x, y1: source.y, x2: target ? target.x : p.x, y2: target ? target.y : p.y, ok: target ? !dr.err : undefined };
+          E.hover = dr.err || `${C.endName(E.P, base)} → ${C.endName(E.P, e)} · отпусти`;
           schedule();
           return;
         }
-        if (dr.kind === 'group') {
-          const sl = p && slotAt(p, dr.w, dr.grab);
-          if (sl) {
-            const tmp = clone(E.P);
-            const r = C.placeBlock(tmp, sl.row, sl.x, dr.ids);
-            if (r) { C.fixCombs(tmp); E.view = tmp; E.ghost = { row: sl.row, x: r.x, raw: sl.x, w: dr.w, ok: true, snap: Math.abs(r.x - sl.x) > 1e-6 }; } else { E.view = null; E.ghost = { row: sl.row, x: sl.x, w: dr.w, ok: false }; }
-          } else { E.view = null; E.ghost = null; }
-          schedule();
-          return;
-        }
-        if (dr.kind === 'new' || dr.kind === 'move') {
-          if (dr.kind === 'new') { if (!ghostEl) { ghostEl = document.createElement('div'); ghostEl.className = 'ed-ghost'; ghostEl.textContent = dr.title; document.body.appendChild(ghostEl); } ghostEl.style.left = ev.clientX + 14 + 'px'; ghostEl.style.top = ev.clientY + 14 + 'px'; }
-          const sl = p && E.tab === 'panel' && slotAt(p, dr.w, dr.grab);
-          if (sl) {
-            const tmp = clone(E.P);
-            const r = C.placeInsert(tmp, sl.row, sl.x, dr.w, dr.kind === 'move' ? dr.id : null);
-            if (r) {
-              if (dr.kind === 'move') { const t = tmp.devs.find((x) => x.id === dr.id); t.row = sl.row; t.x = r.x; }
-              else tmp.devs.push(Object.assign(clone(dr.dev), { id: '…', row: sl.row, x: r.x }));
-              C.fixCombs(tmp);
-              E.view = tmp; E.ghost = { row: sl.row, x: r.x, raw: sl.x, w: dr.w, ok: true, snap: Math.abs(r.x - sl.x) > 1e-6 };
-            } else { E.view = null; E.ghost = { row: sl.row, x: sl.x, w: dr.w, ok: false }; }
-          } else { E.view = null; E.ghost = null; }
-          schedule();
+
+        if (dr.kind === 'group' || dr.kind === 'new' || dr.kind === 'move') {
+          const slot = slotAt(p, dr.w, dr.grab, dr.slot);
+          dr.slot = slot;
+          const key = slot ? `${slot.row}-${slot.x}-${ev.altKey}` : '';
+          if (dr.slotKey !== key) {
+            dr.slotKey = key;
+            const next = previewDrop(E.P, dr, slot, !ev.altKey);
+            E.view = next.view; E.ghost = next.ghost;
+            schedule();
+          }
+          if (!ghostEl) {
+            ghostEl = document.createElement('div');
+            ghostEl.className = 'ed-ghost';
+            ghostEl.style.cssText = 'left:0;top:0;max-width:min(310px,80vw);will-change:transform;pointer-events:none;z-index:9999';
+            document.body.appendChild(ghostEl);
+          }
+          ghostEl.hidden = false;
+          const hint = E.ghost ? dropHint(E.ghost, dr.touch) : 'Наведи на рейку';
+          if (hint !== ghostEl.textContent) {
+            ghostEl.textContent = hint;
+            ghostEl.style.borderColor = E.ghost && !E.ghost.ok ? 'var(--danger)' : 'var(--accent)';
+            dr.hintW = ghostEl.offsetWidth; dr.hintH = ghostEl.offsetHeight;
+          }
+          const left = Math.max(6, Math.min(innerWidth - dr.hintW - 8, ev.clientX + (dr.touch ? -dr.hintW / 2 : 17)));
+          const y = ev.clientY - dr.hintH - (dr.touch ? 46 : 20);
+          ghostEl.style.transform = `translate3d(${Math.round(left)}px,${Math.round(y < 6 ? ev.clientY + 24 : y)}px,0)`;
+
         } else if (dr.kind === 'bus' && p) {
           const b = E.P.buses.find((x) => x.id === dr.id);
           /* у боковой стенки — вертикально, иначе сверху или снизу */
           const zone = p.x < C.G.SD ? 'left' : p.x > C.W(E.P) - C.G.SD ? 'right' : p.y < C.H(E.P) / 2 ? 'top' : 'bottom';
           const x = C.vert(zone) ? p.y - C.G.BUSZ - (C.vert(b.zone) ? dr.grab : 10) : p.x - C.G.SD - (C.vert(b.zone) ? 10 : dr.grab);
-          const tmp = clone(E.P), tb = tmp.buses.find((x2) => x2.id === dr.id);
+          const tmp = { ...E.P, buses: E.P.buses.map(x2 => ({ ...x2 })) }, tb = tmp.buses.find((x2) => x2.id === dr.id);
           const nx = C.busPlace(tmp, tb, zone, x);
           if (nx != null) { tb.zone = zone; tb.x = nx; E.view = tmp; } else E.view = null;
           E.busGhost = { zone, x: nx != null ? nx : Math.max(0, x), w: C.busW(b), ok: nx != null };
           schedule();
         } else if (dr.kind === 'seg' && p) {
-          const w = E.P.wires.find((x) => x.id === dr.id);
+          E.view = { ...E.P, wires: E.P.wires.map(x => x.id === dr.id ? { ...x } : x) };
+          const w = E.view.wires.find(x => x.id === dr.id);
           if (!w) return;
           if (dr.seg === 'c') { if (C.styleOf(E.P, w) === 'loop') w.dy = Math.max(-10, Math.min(80, dr.v0 + (p.y - dr.p0.y) * dr.sgn)); }
           else if (dr.seg === 'h') w.dy = Math.max(-(C.G.DUCT / 2), Math.min(C.G.DUCT / 2, dr.v0 + (p.y - dr.p0.y)));
@@ -1392,38 +1595,69 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
           schedule();
         }
       };
-      const endDrag = () => {
-        if (asTimer) { clearInterval(asTimer); asTimer = 0; }
+      const endDrag = (dr) => {
+        if (raf) cancelAnimationFrame(raf);
+        if (queued) cancelAnimationFrame(queued);
+        if (asTimer) cancelAnimationFrame(asTimer);
+        raf = queued = asTimer = 0;
         E.as = null;
+        E.cancelGesture = null;
+        root.classList.remove('ed-moving');
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onCancel);
+        window.removeEventListener('blur', onCancel);
+        window.removeEventListener('hashchange', onCancel);
+        document.removeEventListener('visibilitychange', hidden);
+        root.removeEventListener('lostpointercapture', onCancel);
+        if (dr && root.hasPointerCapture?.(dr.pointerId)) root.releasePointerCapture(dr.pointerId);
         if (ghostEl) { ghostEl.remove(); ghostEl = null; }
       };
-      const onCancel = () => { const dr = E.drag; E.drag = null; endDrag(); if (dr && dr.kind === 'seg') { const w = E.P.wires.find((x) => x.id === dr.id); if (w) { if (dr.seg !== 'v') w.dy = dr.v0; else w.dx = dr.v0; } } E.view = null; E.ghost = null; E.busGhost = null; E.band = null; E.preview = null; E.hover = null; drawCanvas(); };
-      const onUp = () => {
+      const hidden = () => { if (document.hidden) onCancel(); };
+      const onCancel = (ev) => {
         const dr = E.drag;
-        E.drag = null;
-        endDrag();
-        const gh = E.ghost, bg = E.busGhost, band = E.band;
+        if (!dr || (ev && ev.pointerId != null && ev.pointerId !== dr.pointerId)) return;
+        // Не принимаем потерю неявного захвата дочерним элементом за отмену захвата корня.
+        if (ev?.type === 'lostpointercapture' && ev.target !== root) return;
+        E.drag = null; endDrag(dr);
         E.view = null; E.ghost = null; E.busGhost = null; E.band = null;
-        if (!dr) return;
+        E.preview = null; E.hover = null; E.ruler = dr.ruler;
+        E.wireStart = dr.wireStart;
+        lastEv = null;
+        if (root.isConnected && !dr.scrolling) drawCanvas();
+      };
+      const onUp = (ev) => {
+        const dr = E.drag;
+        if (!dr || ev.pointerId !== dr.pointerId) return;
+        // Финальная точка может прийти без pointermove или раньше следующего кадра.
+        lastEv = ev;
+        moveTo(ev, true);
+        if (dr.kind === 'pan') { E.drag = null; endDrag(dr); if (!dr.moved) { setSel([]); refresh(); } return; }
+        if (dr.scrolling || dr.moved && !insideCanvas(ev)) { onCancel(); return; }
+        E.drag = null;
+        endDrag(dr);
+        const gh = E.ghost, bg = E.busGhost, band = E.band, view = E.view;
+        E.view = null; E.ghost = null; E.busGhost = null; E.band = null;
+        lastEv = null;
         const C = K();
+
         if (dr.kind === 'ruler') { if (!dr.moved) { E.ruler = null; E.hover = null; } drawCanvas(); return; }
         if (dr.kind === 'note') {
           const n = (E.P.notes || []).find((x) => x.id === dr.id);
           if (!n) return;
           if (!dr.moved) { E.sel = { kind: 'note', id: n.id }; E.myForm = false; E.newForm = false; refresh(); return; }
-          const v = { x: n.x, y: n.y, ax: n.ax, ay: n.ay };
-          Object.assign(n, dr.v0);
+          const v = view && view.notes.find(x => x.id === dr.id);
+          if (!v) { drawCanvas(); return; }
           commit(() => { Object.assign(n, { x: Math.round(v.x * 10) / 10, y: Math.round(v.y * 10) / 10, ax: Math.round(v.ax * 10) / 10, ay: Math.round(v.ay * 10) / 10 }); E.sel = { kind: 'note', id: n.id }; return ''; }, true);
           return;
         }
-        if (dr.kind === 'wend') {
+        if (dr.kind === 'wend' || dr.kind === 'connect') {
           E.preview = null; E.hover = null;
+          if (dr.kind === 'connect' && !dr.moved) { wireClick(dr.first); return; }
           if (!dr.moved) { E.sel = { kind: 'wire', id: dr.id }; refresh(); return; }
-          const p = lastEv && svgPt(lastEv);
-          moveWireEnd(dr.id, dr.side, p && endAt(p));
+          if (dr.err || !dr.target) { flash(dr.err || 'Укажи свободную клемму'); drawCanvas(); return; }
+          if (dr.kind === 'wend') moveWireEnd(dr.id, dr.side, dr.target);
+          else { E.wireStart = dr.first; wireClick(dr.target); }
           return;
         }
         if (dr.kind === 'band') {
@@ -1436,18 +1670,18 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
         }
         if (dr.kind === 'group') {
           if (!dr.moved) { setSel([dr.id]); refresh(); return; }
-          if (gh && gh.ok) commit(() => { const r = C.placeBlock(E.P, gh.row, gh.raw, dr.ids); if (!r) return 'Здесь не помещается.'; E.sel = { kind: 'devs', ids: dr.ids.slice() }; return ''; });
+          if (gh && gh.ok) commit(() => { const r = C.placeBlock(E.P, gh.row, gh.raw, dr.ids, { snap: !gh.free }); if (!r) return 'Здесь не помещается.'; E.sel = { kind: 'devs', ids: dr.ids.slice() }; return ''; });
           else { if (gh) flash('Здесь не помещается: на рейке не хватает места.'); drawCanvas(); }
           return;
         }
         if (dr.kind === 'new') {
           if (!dr.moved) { addDevice(dr.sid); return; }
-          if (gh && gh.ok) addDevice(dr.sid, { row: gh.row, x: gh.raw }); else { if (gh) flash('Здесь не помещается: на рейке не хватает места.'); drawCanvas(); }
+          if (gh && gh.ok) addDevice(dr.sid, { row: gh.row, x: gh.raw, snap: !gh.free }); else { if (gh) flash('Здесь не помещается: на рейке не хватает места.'); drawCanvas(); }
           return;
         }
         if (dr.kind === 'move') {
           if (!dr.moved) { E.sel = { kind: 'dev', id: dr.id }; E.myForm = false; E.newForm = false; refresh(); return; }
-          if (gh && gh.ok) commit(() => { const d = E.P.devs.find((x) => x.id === dr.id); const r = C.placeInsert(E.P, gh.row, gh.raw, d.w, d.id); if (!r) return 'Здесь не помещается.'; d.row = gh.row; d.x = r.x; E.sel = { kind: 'dev', id: d.id }; return ''; });
+          if (gh && gh.ok) commit(() => { const d = E.P.devs.find((x) => x.id === dr.id); const r = C.placeInsert(E.P, gh.row, gh.raw, d.w, d.id, { snap: !gh.free }); if (!r) return 'Здесь не помещается.'; d.row = gh.row; d.x = r.x; E.sel = { kind: 'dev', id: d.id }; return ''; });
           else { if (gh) flash('Здесь не помещается: на рейке не хватает места.'); drawCanvas(); }
           return;
         }
@@ -1461,15 +1695,36 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
           const w = E.P.wires.find((x) => x.id === dr.id);
           if (!w) return;
           if (!dr.moved) { E.sel = { kind: 'wire', id: dr.id }; E.myForm = false; E.newForm = false; refresh(); return; }
-          const v = dr.seg !== 'v' ? w.dy : w.dx;
-          if (dr.seg !== 'v') w.dy = dr.v0; else w.dx = dr.v0;
-          commit(() => { if (dr.seg !== 'v') w.dy = Math.round((v || 0) * 10) / 10; else w.dx = Math.round(v * 10) / 10; E.sel = { kind: 'wire', id: w.id }; return ''; }, true);
+          const key = dr.seg !== 'v' ? 'dy' : 'dx';
+          const value = view?.wires.find(x => x.id === dr.id)?.[key];
+          if (value == null || value === dr.v0) { drawCanvas(); return; }
+          commit(() => { w[key] = Math.round(value * 10) / 10; E.sel = { kind: 'wire', id: w.id }; return ''; }, true);
         }
       };
-      const startDrag = (dr, ev) => { E.drag = Object.assign(dr, { cx: ev.clientX, cy: ev.clientY, moved: false, light: (E.drawMs || 0) > 9 }); window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onCancel); };
+      const startDrag = (dr, ev) => {
+        const lib = dr.kind === 'new' ? ev.target.closest('[data-lib]') : null;
+        E.drag = Object.assign(dr, {
+          cx: ev.clientX, cy: ev.clientY, moved: false, pointerId: ev.pointerId,
+          touch: ev.pointerType === 'touch', since: performance.now(), lib, top: lib?.scrollTop || 0,
+          ruler: E.ruler, wireStart: E.wireStart, light: dr.kind !== 'note'
+        });
+        lastEv = ev;
+        E.cancelGesture = onCancel;
+        // Сам svg заменяется после изменения модели. Захват на стабильном родителе
+        // позволяет пересекать края холста и ребра соседних панелей без потери жеста.
+        try { root.setPointerCapture?.(ev.pointerId); } catch { /* остаются обработчики окна */ }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
+        window.addEventListener('blur', onCancel);
+        window.addEventListener('hashchange', onCancel);
+        document.addEventListener('visibilitychange', hidden);
+        root.addEventListener('lostpointercapture', onCancel);
+      };
+
 
       root.addEventListener('pointerdown', (ev) => {
-        if (ev.button !== 0 || E.drag) return;
+        if (ev.button !== 0 || E.drag || ev.isPrimary === false) return;
         const card = ev.target.closest('.ed-card[data-sid]');
         if (card && ev.target.closest('.ed-myb')) return;
         if (card) {
@@ -1502,7 +1757,16 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
           return;
         }
         const term = ev.target.closest('[data-tdev],[data-tbus],[data-feed],[data-core]');
-        if (term) { ev.preventDefault(); const en = endFromEl(term); if (en) wireClick(en); return; }
+        if (term || E.tool === 'wire' || E.wireStart) {
+          const pt = svgPt(ev);
+          const en = term ? endFromEl(term) : pt && endAt(pt, ev.pointerType === 'touch' ? Math.min(10, Math.max(5, 14 / E.zoom)) : 5);
+          if (en) {
+            ev.preventDefault();
+            if (en.full || E.wireStart) wireClick(en);
+            else startDrag({ kind: 'connect', first: en }, ev);
+            return;
+          }
+        }
         if (E.wireStart) { E.wireStart = null; drawCanvas(); return; }
         const we = ev.target.closest('[data-wend]');
         if (we) {
@@ -1534,7 +1798,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
             const ds = ids.map((id) => E.P.devs.find((x) => x.id === id)).filter(Boolean);
             if (new Set(ds.map((x) => x.row)).size === 1) {
               const x0 = Math.min(...ds.map((x) => x.x)), span = Math.max(...ds.map((x) => x.x + x.w)) - x0;
-              startDrag({ kind: 'group', id: d.id, ids: ds.map((x) => x.id), w: span, grab: p ? Math.max(0, Math.min(span, (p.x - K().G.SD) / K().G.MOD - x0)) : span / 2 }, ev);
+              startDrag({ kind: 'group', id: d.id, ids: ds.map((x) => x.id), w: span, grab: p ? Math.max(0, Math.min(span, (p.x - K().G.SD) / K().G.MOD - K().railOff(d.row) - x0)) : span / 2 }, ev);
               return;
             }
             flash('Вместе переносятся только аппараты одной рейки — переношу один.', 'note');
@@ -1558,7 +1822,12 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
         if (cb) { E.sel = { kind: 'comb', id: cb.dataset.comb }; E.myForm = false; E.newForm = false; refresh(); return; }
         /* пустое место: рамка выделения; щелчок без движения снимает выделение */
         ev.preventDefault();
-        startDrag({ kind: 'band', p0: svgPt(ev), shift: ev.shiftKey }, ev);
+        const p0 = svgPt(ev);
+        if (ev.pointerType === 'touch') {
+          startDrag({ kind: 'pan', canvas: cv, left: cv.scrollLeft, top: cv.scrollTop, pageY: window.scrollY }, ev);
+          return;
+        }
+        if (p0) startDrag({ kind: 'band', p0, shift: ev.shiftKey }, ev);
       });
 
       /* что под указателем: аппарат (и по его клемме), провод, шина, гребёнка, линия или пустое место */
@@ -1614,23 +1883,28 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
         const cv = ev.target.closest && ev.target.closest('[data-canvas]');
         if (!cv || !(ev.ctrlKey || ev.metaKey)) return;
         ev.preventDefault();
-        const rect = cv.getBoundingClientRect();
-        const ox = ev.clientX - rect.left, oy = ev.clientY - rect.top;
-        const px = ox + cv.scrollLeft, py = oy + cv.scrollTop;
-        const z0 = E.zoom || 1;
-        const z1 = Math.max(0.6, Math.min(8, z0 * (ev.deltaY < 0 ? 1.15 : 1 / 1.15)));
-        E.zoom = z1;
-        drawCanvas();
-        cv.scrollLeft = px * z1 / z0 - ox; cv.scrollTop = py * z1 / z0 - oy;
+        if (!ev.deltaY) return;
+        const dy = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaMode === 2 ? ev.deltaY * cv.clientHeight : ev.deltaY;
+        zoomCanvas(Math.exp(-Math.max(-120, Math.min(120, dy)) * .0017), ev);
       }, { passive: false });
 
       const onKey = (ev) => {
         if (!document.body.contains(root)) { window.removeEventListener('keydown', onKey); return; }
+        if (E.drag) {
+          if (ev.key === 'Escape' || ((ev.ctrlKey || ev.metaKey) && ev.code === 'KeyZ')) { ev.preventDefault(); onCancel(); }
+          return;
+        }
         if (ev.target.closest && ev.target.closest('input,select,textarea')) return;
         if (E.tab !== 'panel') return;
         const mod = ev.ctrlKey || ev.metaKey;
         const k = ev.key;
         const o = findSel();
+        if (!mod && !ev.altKey && ['+', '=', '-', '0'].includes(k)) {
+          ev.preventDefault();
+          if (k === '0') root.querySelector('[data-act="zoom-fit"]')?.click();
+          else zoomCanvas(k === '-' ? 1 / 1.25 : 1.25);
+          return;
+        }
         if (mod && (k === 'z' || k === 'я' || k === 'Z' || k === 'Я') && !ev.shiftKey) { ev.preventDefault(); undo(); }
         else if (mod && (k === 'y' || k === 'н' || ((k === 'z' || k === 'Z' || k === 'я' || k === 'Я') && ev.shiftKey))) { ev.preventDefault(); redo(); }
         else if (mod && (k === 'd' || k === 'в') && o && E.sel.kind === 'dev') { ev.preventDefault(); addDevice(o.sid, { row: o.row, x: o.x + o.w }, { poles: o.poles, In: o.In, curve: o.curve, ma: o.ma, rt: o.rt, w: o.w }); }

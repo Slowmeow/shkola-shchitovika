@@ -24,7 +24,7 @@
 
   const KIND = {
     mcb: 'Автоматы', rcbo: 'Дифавтоматы', rcd: 'УЗО', sw: 'Выключатели нагрузки', spd: 'УЗИП', rn: 'Реле напряжения',
-    km: 'Контакторы', meter: 'Счётчики', dbus: 'Шины N и PE на DIN-рейку', xt: 'Кросс-модули', blank: 'Заглушки', stop: 'Ограничители на DIN-рейку', tb: 'Клеммы на DIN-рейку'
+    km: 'Контакторы', fuse: 'Держатели предохранителей', ind: 'Сигнальные лампы', bell: 'Звонки', sock: 'Розетки на DIN-рейку', meter: 'Счётчики', dbus: 'Шины N и PE на DIN-рейку', xt: 'Кросс-модули', blank: 'Заглушки', stop: 'Ограничители на DIN-рейку', tb: 'Клеммы на DIN-рейку'
   };
 
   /* артикулы по шаблонам каталогов производителей (проверены на примерах: MVA20-1-016-C, mcb6-2-16B-av, mcb4763-1-16C-pro,
@@ -84,6 +84,17 @@
     { id: 'ekf-jxb10', brand: 'ekf', series: 'Клемма JXB-10/35 PROxima', kind: 'tb', conds: ['', 'N'], poles: [1], w: 0.5, wOpts: [0.5, 1], h: 60, cable: JXB[10].cable + ', зачистка ' + JXB[10].strip + ', до ' + JXB[10].amp + ' А', torque: JXB[10].torque, note: 'цвета серый, синий, жёлтый, зелёный, красный; ширины в каталоге нет — в редакторе условная', src: 'каталог EKF для проектировщиков, стр. 92–93' },
     { id: 'ekf-jxb16', brand: 'ekf', series: 'Клемма JXB-16/35 PROxima', kind: 'tb', conds: ['', 'N'], poles: [1], w: 0.5, wOpts: [0.5, 1], h: 60, cable: JXB[16].cable + ', зачистка ' + JXB[16].strip + ', до ' + JXB[16].amp + ' А', torque: JXB[16].torque, note: 'цвета серый, синий, жёлтый, зелёный, красный; ширины в каталоге нет — в редакторе условная', src: 'каталог EKF для проектировщиков, стр. 92–93' },
     { id: 'ekf-jxb35', brand: 'ekf', series: 'Клемма JXB-35/35 PROxima', kind: 'tb', conds: ['', 'N'], poles: [1], w: 1, wOpts: [0.5, 1], h: 60, cable: JXB[35].cable + ', зачистка ' + JXB[35].strip + ', до ' + JXB[35].amp + ' А', torque: JXB[35].torque, note: 'цвета серый, синий, жёлтый, зелёный, красный; ширины в каталоге нет — в редакторе условная', src: 'каталог EKF для проектировщиков, стр. 92–93' },
+    // Дополнительные аппараты. Ширина, наименование и артикул по карточкам изготовителей.
+    // Расположение зажимов условное, не является распиновкой конкретной серии.
+    { id: 'iek-ls47m', brand: 'iek', series: 'Лампа ЛС-47М, зелёная, 230 В', face: 'ЛС-47М', kind: 'ind', poles: [1], w: 1, voltage: '230 В', art: 'MLS20-230-K06',
+      note: 'Расположение клемм условное. Цвет линзы на рисунке не показывает наличие напряжения.',
+      src: 'IEK · MLS20-230-K06', sourceUrl: 'https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/dopolnitelnye_ustroystva_karat/signalnye_lampy/lampa_signalnaya_ls_47m_matritsa_zelenaya_iek' },
+    { id: 'iek-zd47', brand: 'iek', series: 'Звонок ЗД-47, 230 В', face: 'ЗД-47', kind: 'bell', poles: [1], w: 1, voltage: '230 В', art: 'MZD10-230',
+      note: 'Расположение клемм условное. Режим работы и схему управления сверь с паспортом.',
+      src: 'IEK · MZD10-230', sourceUrl: 'https://www.iek.ru/products/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/dopolnitelnye_ustroystva_karat/prochie_dopolnitelnye_ustroystva/zvonok_zd_47_na_din_reyku_iek' },
+    { id: 'iek-rar10', brand: 'iek', series: 'Розетка РАр10-3-ОП с заземлением', face: 'РАр10-3-ОП', kind: 'sock', poles: [2], w: 2.5, In: [16], art: 'MRD10-16',
+      note: 'Условные точки L, N и PE. Фактическое положение зажимов сверь с паспортом.',
+      src: 'IEK · MRD10-16', sourceUrl: 'https://shop.iek.ru/catalog/modulnoe_oborudovanie/modulnoe_oborudovanie_karat/dopolnitelnye_ustroystva_karat/prochie_dopolnitelnye_ustroystva/rozetka_rar10_3_ops_zazemleniem_na_din_reyku_iek' },
     // IEK
     { id: 'iek-va4729', brand: 'iek', series: 'ВА47-29 KARAT', kind: 'mcb', poles: [1, 2, 3, 4], w: perPole, In: range(1, 63), curves: ['B', 'C', 'D'], icu: 4.5, cable: 'до 25 мм²' },
     { id: 'iek-m06n', brand: 'iek', series: 'ARMAT M06N', kind: 'mcb', poles: [1, 2, 3, 4], w: perPole, In: range(0.5, 63), curves: ['B', 'C', 'D'], icu: 6 },
@@ -103,12 +114,18 @@
     { id: 'abb-sd200', brand: 'abb', series: 'SD200', kind: 'sw', poles: [1, 2, 3, 4], w: perPole, In: range(32, 63) },
     { id: 'abb-ovr', brand: 'abb', series: 'OVR', kind: 'spd', poles: [2, 4], w: perPole, cls: 'T2' },
     // Schneider Electric
+    { id: 'se-sti', brand: 'se', series: 'Acti9 STI под вставку 10,3 × 38 мм', face: 'Acti9 STI', kind: 'fuse', poles: [1], w: 1, art: 'A9N15636',
+      note: 'Ширина по паспорту 18 мм. Номинал держателя 25 А. Вставку выбирают и заказывают отдельно. На схеме условно показана проводящая цепь.',
+      src: 'Schneider Electric · A9N15636', sourceUrl: 'https://eshop.se.com/sa/acti9-sti-1p-25a-fuse-10-3-x-38-mm-fuse-a9n15636.html' },
     { id: 'se-ez9f', brand: 'se', series: 'Easy9 EZ9F', kind: 'mcb', poles: [1, 2, 3, 4], w: perPole, In: range(6, 63), curves: ['B', 'C'], icu: 4.5 },
     { id: 'se-ez9r', brand: 'se', series: 'Easy9 EZ9R', kind: 'rcd', poles: [2, 4], w: perPole, In: range(25, 63), ma: [30, 100, 300], rt: ['AC', 'A'], cable: '1–25 мм² (гибкий), 1–35 мм² (жёсткий)' },
     { id: 'se-ez9s', brand: 'se', series: 'Easy9 EZ9S', kind: 'sw', poles: [1, 2, 3, 4], w: perPole, In: range(40, 100) },
     // Systeme Electric (бывший Schneider Electric в России)
     { id: 'sys-c9f', brand: 'sys', series: 'City9 Set', kind: 'mcb', poles: [1, 2, 3, 4], w: perPole, In: [6, 10, 16, 20, 25, 32, 40, 50, 63], curves: ['B', 'C'], icu: 4.5, elc: 3 },
     // общие
+    { id: 'gen-compact', brand: 'gen', series: 'Компактный АВДТ 1P+N', kind: 'rcbo', poles: [2], w: 1, compact: true, In: range(6, 63), curves: ['B', 'C', 'D'], ma: [10, 30, 100, 300], rt: ['AC', 'A'], note: 'Учебная модель. Номинал, тип и положение нейтрали сверь с паспортом конкретного аппарата.' },
+    { id: 'gen-spd', brand: 'gen', series: 'УЗИП T1+T2', kind: 'spd', poles: [1, 2, 3, 4], w: perPole, cls: 'T1+T2', note: 'Модель для компоновки. Ширину, схему включения и защиту уточни по паспорту.' },
+    { id: 'gen-xt', brand: 'gen', series: 'Распределительный блок', kind: 'xt', poles: [2, 4], w: p => p === 4 ? 6 : 4, note: 'Условная ширина и расположение зажимов из конструктора.' },
     { id: 'gen-meter1', brand: 'gen', series: 'Счётчик 1ф на DIN', kind: 'meter', poles: [1], w: 4, wOpts: [4, 5, 6, 7], note: 'ширину и клеммы — по паспорту счётчика' },
     { id: 'gen-meter3', brand: 'gen', series: 'Счётчик 3ф на DIN', kind: 'meter', poles: [3], w: 7, wOpts: [6, 7, 8, 9] },
     { id: 'gen-meterpl1', brand: 'gen', series: 'Счётчик 1ф на панель (на винтах)', kind: 'meter', mount: 'panel', poles: [1], w: 7, wOpts: [6, 7, 8], h: 200, note: 'ставится на монтажную панель; габариты — по паспорту счётчика' },
@@ -141,6 +158,7 @@
     if (s.curves) d.curve = opt.curve || (s.curves.includes('C') ? 'C' : s.curves[0]);
     if (s.ma) { d.ma = opt.ma || (s.ma.includes(30) ? 30 : s.ma[0]); d.rt = opt.rt || (s.rt ? s.rt[0] : 'AC'); }
     if (s.cls) { d.cls = s.cls; d.scheme = poles === 4 ? '3+1' : poles === 2 ? '1+1' : String(poles); }
+    if (s.kind === 'rcbo') d.compact = !!s.compact;
     if (s.kind === 'meter') d.mount = s.mount || 'din';
     if (s.kind === 'dbus' || s.kind === 'tb') d.cond = s.cond || (s.kind === 'dbus' ? 'N' : '');
     if (s.kind === 'xt') d.outs = (poles === 4 ? ['L1', 'L2', 'L3', 'N', 'L1', 'L2', 'L3', 'N'] : ['L', 'N', 'L', 'N', 'L', 'N', 'L', 'N']).map((c, i) => c + 'out' + i);

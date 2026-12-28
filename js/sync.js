@@ -25,10 +25,11 @@
     ['object', 'phases', 'kw', 'earthing', 'overhead', 'meter', 'rn', 'spd', 'fire', 'scheme', 'compact', 'wide', 'reserve', 'zext'].forEach((k) => { if (k in c && JSON.stringify(c[k]) === JSON.stringify(d[k])) delete c[k]; });
     if (c.input && JSON.stringify(c.input) === JSON.stringify(d.input)) delete c.input;
     delete c.v;
+    delete c.prices; // Смета не нужна для проверки электрической схемы.
     c.lines = (c.lines || []).map((l) => {
       const base = E.newLine(E.KINDS[l.kind] ? l.kind : 'custom');
       const o = { kind: l.kind };
-      ['name', 'p', 'ph', 'len', 'room', 'rcd', 'phase'].forEach((k) => { if (l[k] !== undefined && l[k] !== base[k]) o[k] = l[k]; });
+      ['name', 'p', 'ph', 'len', 'room', 'rcd', 'phase', 'sec', 'method', 'factor'].forEach((k) => { if (l[k] !== undefined && l[k] !== base[k]) o[k] = l[k]; });
       const dv = {};
       ['type', 'in', 'curve', 'ma', 'rt'].forEach((k) => { if (l.dev && l.dev[k] !== undefined && l.dev[k] !== 'auto') dv[k] = l.dev[k]; });
       if (Object.keys(dv).length) o.dev = dv;

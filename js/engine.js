@@ -29,15 +29,16 @@
     dryer: { name: 'Сушильная машина', icon: 'washer', p: 2.5, ph: 1, cos: 0.95, sec: 2.5, brk: 16, rcd: 'must', rt: 'A', ded: true, kc: 0.5, len: 12 },
     boiler: { name: 'Водонагреватель (бойлер)', icon: 'boiler', p: 2, ph: 1, cos: 1, sec: 2.5, brk: 16, rcd: 'must', ded: true, kc: 0.8, len: 12 },
     'flow-heater': { name: 'Проточный водонагреватель', icon: 'flow', p: 7, ph: 1, cos: 1, sec: 6, brk: 32, rcd: 'must', ded: true, kc: 0.8, len: 10 },
+    jacuzzi: { name: 'Джакузи / общая ванна', icon: 'boiler', p: 1, ph: 1, cos: 0.9, sec: 2.5, brk: 16, rcd: 'must', rt: 'A', room: 'bath', ded: true, kc: 1, len: 12, note: 'Выбор типа УДТ и размещение оборудования проверь по паспорту и зонам ванной.' },
     floor: { name: 'Тёплый пол', icon: 'floor', p: 1.5, ph: 1, cos: 1, sec: 2.5, brk: 16, rcd: 'must', kc: 0.7, len: 15 },
     ac: { name: 'Кондиционер', icon: 'snow', p: 1.5, ph: 1, cos: 0.9, sec: 2.5, brk: 16, rcd: 'rec', rt: 'A', kc: 0.7, len: 15 },
     'boiler-el': { name: 'Электрокотёл (3 фазы)', icon: 'flame', p: 9, ph: 3, cos: 1, sec: 2.5, brk: 16, rcd: 'rec', rt: 'A', ded: true, kc: 1, len: 10 },
     pump: { name: 'Насос / скважина', icon: 'pump', p: 1.1, ph: 1, cos: 0.8, sec: 2.5, brk: 16, rcd: 'must', ded: true, kc: 0.8, len: 30 },
     sauna: { name: 'Электрокаменка (3 фазы)', icon: 'flame', p: 9, ph: 3, cos: 1, sec: 2.5, brk: 16, rcd: 'rec', ded: true, kc: 1, len: 15, note: 'К каменке — термостойкий кабель (РКГМ, ПРКА и т.п.) по паспорту печи.' },
-    garage: { name: 'Гараж / мастерская', icon: 'garage', p: 3.5, ph: 1, cos: 0.9, sec: 2.5, brk: 16, rcd: 'must', room: 'wet', kc: 0.4, len: 30 },
+    garage: { name: 'Гараж / мастерская', icon: 'garage', p: 3, ph: 1, cos: 0.9, sec: 2.5, brk: 16, rcd: 'must', room: 'wet', kc: 0.4, len: 30 },
     ev: { name: 'Зарядка электромобиля', icon: 'car', p: 7.4, ph: 1, cos: 1, sec: 10, brk: 40, rcd: 'must', rt: 'A', ded: true, kc: 1, len: 20, note: 'Нужна защита от постоянного тока утечки 6 мА: УЗО тип B или тип A + встроенная защита зарядной станции (RDC-DD). Смотри паспорт станции.' },
     gate: { name: 'Ворота / автоматика', icon: 'gate', p: 0.5, ph: 1, cos: 0.85, sec: 2.5, brk: 10, rcd: 'must', room: 'out', kc: 0.3, len: 30 },
-    fire: { name: 'Пожарная / охранная сигнализация', icon: 'bell', p: 0.1, ph: 1, cos: 1, sec: 1.5, brk: 6, rcd: 'forbid', kc: 1, len: 20, cable: 'ВВГнг(А)-FRLS', note: 'Без УЗО и до реле напряжения (ПУЭ 7.1.81). Кабель огнестойкий FRLS (СП 6.13130).' },
+    fire: { name: 'Пожарная сигнализация', icon: 'bell', p: 0.1, ph: 1, cos: 1, sec: 1.5, brk: 6, rcd: 'forbid', kc: 1, len: 20, cable: 'ВВГнг(А)-FRLS', note: 'Отдельный проект питания и резервирования по СП 6.13130. Одна маркировка FRLS не подтверждает огнестойкость линии.' },
     server: { name: 'Серверная / ИБП', icon: 'server', p: 1, ph: 1, cos: 0.95, sec: 2.5, brk: 16, rcd: 'rec', rt: 'A', ded: true, kc: 1, len: 15 },
     fridge: { name: 'Холодильник', icon: 'fridge', p: 0.3, ph: 1, cos: 0.85, sec: 2.5, brk: 16, rcd: 'must', kc: 1, len: 10 },
     motor3: { name: 'Двигатель / станок (3 фазы)', icon: 'motor', p: 4, ph: 3, cos: 0.82, eff: 0.85, sec: 2.5, brk: 16, curve: 'D', rcd: 'no', noN: true, kc: 0.7, len: 20 },
@@ -50,7 +51,7 @@
     ['Свет', ['light', 'light-out']],
     ['Розетки', ['sockets', 'sockets-kitchen', 'sockets-work', 'sockets-out', 'garage']],
     ['Кухня', ['stove1', 'stove3', 'hob', 'oven', 'dishwasher', 'fridge']],
-    ['Вода, тепло, климат', ['washer', 'dryer', 'boiler', 'flow-heater', 'floor', 'ac', 'boiler-el', 'sauna', 'pump']],
+    ['Вода, тепло, климат', ['washer', 'dryer', 'boiler', 'flow-heater', 'jacuzzi', 'floor', 'ac', 'boiler-el', 'sauna', 'pump']],
     ['Прочее', ['ev', 'gate', 'fire', 'server', 'motor3', 'feeder1', 'feeder3', 'spare', 'custom']]
   ];
   const ROOMS = { dry: 'обычное помещение', kitchen: 'кухня', bath: 'ванная / душ', out: 'улица', wet: 'сырое (гараж, подвал)' };
@@ -69,7 +70,7 @@
     switch (d.type) {
       case 'mcb': case 'sw': { const t = pp(d.poles); return { top: t, bot: t.map((x) => x + '>') }; }
       case 'rcd': { const t = d.poles === 4 ? ['L1', 'L2', 'L3', 'N'] : ['L', 'N']; return { top: t, bot: t.map((x) => x + '>') }; }
-      case 'rcbo': { const t = d.compact ? ['N', 'L'] : ['L', 'N']; return { top: t, bot: t.map((x) => x + '>') }; }
+      case 'rcbo': { const t = d.poles === 4 ? pp(4) : d.compact ? ['N', 'L'] : ['L', 'N']; return { top: t, bot: t.map((x) => x + '>') }; }
       case 'rn': return { top: ['N', 'Lin'], bot: ['', 'Lout'] };
       case 'spd': return { top: d.poles === 1 ? ['L'] : d.poles === 2 ? ['L', 'N'] : d.poles === 3 ? ['L1', 'L2', 'L3'] : ['L1', 'L2', 'L3', 'N'], bot: ['PE'] };
       case 'meter': if (d.mount === 'panel') return { top: [], bot: d.poles === 3 ? ['1', '3', '4', '6', '7', '9', '10', '12'] : ['1', '2', '3', '4'] };
@@ -83,10 +84,10 @@
   const uid = () => Math.random().toString(36).slice(2, 8);
   const L = (kind, name, extra) => Object.assign({ id: uid(), kind, name: name || KINDS[kind].name, p: KINDS[kind].p, ph: KINDS[kind].ph, len: KINDS[kind].len, room: KINDS[kind].room || 'dry', rcd: 'auto', dev: { type: 'auto', in: 'auto', curve: 'auto', ma: 'auto', rt: 'auto' }, phase: 'auto' }, extra || {});
   const defaultCfg = () => ({
-    v: 1, name: 'Двухкомнатная квартира', object: 'flat', phases: 1, kw: 10, earthing: 'TN-C-S', overhead: false,
+    v: 1, name: 'Двухкомнатная квартира', railWidth:24, object: 'flat', phases: 1, kw: 10, earthing: 'TN-C-S', overhead: false,
     meter: 'none', input: { kind: 'auto', rating: 'auto' }, rn: 'auto', spd: 'auto', fire: 'auto', scheme: 'auto', compact: false, wide: false, reserve: 25, zext: 0.4,
     lines: [
-      L('light', 'Свет: комнаты'), L('light', 'Свет: кухня, коридор, ванная'),
+      L('light', 'Свет: комнаты'), L('light', 'Свет: кухня, коридор, ванная', { room: 'bath' }),
       L('sockets', 'Розетки: комната 1'), L('sockets', 'Розетки: комната 2'),
       L('sockets-kitchen', 'Розетки: кухня, стол'), L('sockets-kitchen', 'Розетки: кухня, техника'),
       L('stove1'), L('washer', 'Стиральная машина', { room: 'bath' }), L('boiler', 'Бойлер и розетка ванной', { room: 'bath' }), L('ac', 'Кондиционеры')
@@ -102,13 +103,14 @@
   function normalize(c) {
     const d = defaultCfg();
     const cfg = Object.assign({}, d, c || {});
+    if (c && !Object.hasOwn(c, 'railWidth')) cfg.railWidth = 'auto';
     cfg.input = Object.assign({}, d.input, (c && c.input) || {});
     cfg.phases = Number(cfg.phases) === 3 ? 3 : 1;
     cfg.kw = Math.max(1, Number(cfg.kw) || 10);
     cfg.reserve = S.clamp(Number(cfg.reserve) || 0, 0, 60);
-    cfg.zext = Number(cfg.zext) || (cfg.overhead ? 0.8 : 0.4);
+    cfg.zext = cfg.zext == null ? (cfg.overhead ? 0.8 : 0.4) : Number(cfg.zext);
     cfg.lines = ((c && c.lines) || d.lines).map((l) => {
-      const k = KINDS[l.kind] ? l.kind : 'custom';
+      const k = Object.hasOwn(KINDS, l.kind) ? l.kind : 'custom';
       const out = Object.assign(L(k), l, { kind: k });
       out.dev = Object.assign({ type: 'auto', in: 'auto', curve: 'auto', ma: 'auto', rt: 'auto' }, l.dev || {});
       out.p = Math.max(0, Number(out.p) || 0);
@@ -126,6 +128,17 @@
     const three = cfg.phases === 3;
     const E = cfg.earthing;
     const obj = cfg.object;
+    const residential = ['flat', 'house', 'dacha'].includes(obj);
+    const legacy = E === 'TN-C';
+    if (!Object.hasOwn(EARTH, E)) chk('err', 'Укажи систему заземления. Неизвестная система не поддерживается.');
+    if (legacy) chk('err', 'TN-C. Здесь показана только оценка нагрузок. Разрывать PEN, ставить УДТ в участке TN-C и соединять N с корпусами нельзя. Для новой разводки нужен проект перехода на систему с отдельным PE.', 'ПУЭ 1.7.132, 1.7.145 · ГОСТ Р 50571.4.41-2022, 411.4.5');
+    if (E === 'TN-C>S' && (!three && !cfg.overhead || obj === 'flat')) chk('err', 'Проверь место разделения PEN. В квартирном щите переход самостоятельно не выполняют. Совмещённый PEN на однофазном ответвлении допускается от ВЛ при выполнении условий проекта.', 'ПУЭ 1.7.132, 1.7.135, 1.7.145');
+    if (!(cfg.zext > 0 && Number.isFinite(cfg.zext))) { cfg.zext = 0.4; chk('err', 'Задай положительное сопротивление внешней петли в омах.'); }
+    if (!Number.isFinite(cfg.kw)) { cfg.kw = 10; chk('err', 'Проверь выделенную мощность.'); }
+    if (!cfg.lines.length) chk('warn', 'Добавь потребителей, чтобы проверить загрузку и защиту линий.');
+    R.notes.push('Учебный расчёт при 230/400 В. Для монтажа нужны проект, характеристики аппаратов, токи КЗ, проверка отключения и измерения. Коэффициенты спроса в примерах ориентировочные.');
+    R.notes.push('Защита от дугового пробоя не моделируется. Проверь применение УЗДП по СП 256, п. 15.3 и приложению В.');
+    R.notes.push('Кабель линий — медь, ПВХ 70 °C, воздух 30 °C, 2 или 3 нагруженные жилы. Уточни способ монтажа и коэффициенты для температуры и группировки. Потеря напряжения посчитана только от этого щита.');
     const cond = (p) => (three ? p : 'L');
 
     /* 1. линии */
@@ -133,44 +146,80 @@
       const k = KINDS[l.kind];
       let ph = l.ph;
       if (ph === 3 && !three) { ph = 1; chk('err', `«${l.name}»: трёхфазный потребитель, а ввод однофазный. Посчитал как однофазный — уточни подключение по паспорту.`); }
+      if (![l.len, l.p].every(Number.isFinite)) { l.len = l.p = 0; chk('err', 'Проверь длину и мощность линии.'); }
+      const invalid = (what) => chk('err', `«${l.name}». Проверь ${what}. До исправления показана оценка по шаблону.`);
+      if (l.phase !== 'auto' && !PH.includes(l.phase)) { invalid('фазу'); l.phase = 'auto'; }
+      if (l.kind === 'motor3' && ph !== 3) invalid('подключение трёхфазного двигателя');
+      if (l.kind === 'fire' && ph === 3) { invalid('фазность цепи сигнализации'); ph = 1; }
       const I = curOf(l.p, ph, k.cos, k.eff);
-      const userIn = l.dev.in !== 'auto';
-      let In = userIn ? Number(l.dev.in) : Math.max(k.brk, nextStd(K.mcb, Math.max(I, 1)) || 125);
+      const socket = l.kind.startsWith('sockets') || l.kind === 'garage';
+      const userIn = l.dev.in !== 'auto' && K.mcb.includes(Number(l.dev.in));
+      if (!userIn && l.dev.in !== 'auto') invalid('номинал автомата');
+      const In = userIn ? Number(l.dev.in) : socket ? 16 : Math.max(k.brk, nextStd(K.mcb, Math.max(I, 1)) || 125);
       let curve = l.dev.curve !== 'auto' ? l.dev.curve : (k.curve || 'C');
-      let s = l.sec && l.sec !== 'auto' ? Number(l.sec) : Math.max(k.sec, K.secFor(In) || 50);
+      if (!Object.hasOwn(K.kMag, curve)) { invalid('характеристику автомата'); curve = 'C'; }
+      const method = Object.hasOwn(K.methods, l.method ?? 'B2') ? (l.method ?? 'B2') : null;
+      const factor = Number(l.factor ?? 1);
+      const manual = l.sec != null && l.sec !== 'auto';
+      if (!method || !(factor >= 0.01 && factor <= 1)) invalid('способ прокладки и коэффициент снижения тока (от 0,01 до 1)');
+      const izOf = (s) => K.ampacity(s, ph, method, factor) ?? 0;
+      const minSec = Math.max(k.sec, K.cableFor(In, ph, method, factor) || 50);
+      let s = manual ? Number(l.sec) : minSec;
+      if (!K.sections.includes(s)) { invalid('сечение кабеля'); s = minSec; }
       const notes = [];
-      const lim = (l.kind === 'light' || l.kind === 'light-out') ? 3 : 4;
-      let du = l.len ? vdropPct(I, l.len, s, ph) : 0;
-      while (du > lim && s < 50 && l.len) { s = K.sections.find((x) => x > s); du = vdropPct(I, l.len, s, ph); notes.push('сечение увеличено из-за длины линии (потеря напряжения)'); }
-      let ik = 230 / (cfg.zext + 2 * RHO * l.len / s);
-      if (l.kind !== 'spare' && l.len && ik < K.kMag[curve] * In) {
-        if (l.dev.curve === 'auto' && curve === 'C' && ik >= K.kMag.B * In) { curve = 'B'; notes.push('характеристика B: на длинной линии мал ток КЗ'); }
-        let guard = 0;
-        while (ik < K.kMag[curve] * In && s < 16 && guard++ < 6) { s = K.sections.find((x) => x > s); ik = 230 / (cfg.zext + 2 * RHO * l.len / s); notes.push('сечение увеличено: ток КЗ должен отключаться мгновенно'); }
+      const light = l.kind === 'light' || l.kind === 'light-out';
+      const lim = light ? 3 : 4;
+      const drop = () => vdropPct(I, l.len, s, ph);
+      const fault = (section = s) => 230 / (cfg.zext + 2 * RHO * l.len / section);
+      if (!manual && drop() > lim && s < 50) {
+        while (drop() > lim && s < 50) s = K.sections.find((x) => x > s);
+        notes.push('сечение увеличено из-за потери напряжения');
       }
-      const maxIn = K.maxFor(s) || 125;
+      if (l.kind !== 'spare' && l.len && fault() < K.kMag[curve] * In) {
+        if (l.dev.curve === 'auto' && curve === 'C' && fault() >= K.kMag.B * In) {
+          curve = 'B';
+          notes.push('выбрана B по оценке тока КЗ, проверь пусковой ток');
+        }
+        // При ручном выборе не подменяем реальный кабель расчётным.
+        if (!manual && fault() < K.kMag[curve] * In && s < 16 && fault(16) >= K.kMag[curve] * In) {
+          while (fault() < K.kMag[curve] * In && s < 16) s = K.sections.find((x) => x > s);
+          notes.push('сечение увеличено для достижения порога мгновенного расцепления');
+        }
+      }
+      const du = drop(), ik = fault(), iz = izOf(s);
+      const maxIn = K.mcb.filter((n) => n <= iz).pop() || 0;
       const room = l.room || k.room || 'dry';
-      let needRcd;
-      if (l.rcd === 'yes') needRcd = true;
-      else if (l.rcd === 'no') needRcd = false;
-      else needRcd = k.rcd === 'must' || k.rcd === 'rec' || room === 'bath' || room === 'out' || room === 'wet';
-      if (k.rcd === 'forbid' && l.rcd !== 'yes') needRcd = false;
-      if (E === 'TT' && k.rcd !== 'forbid' && l.kind !== 'spare') needRcd = true;
-      if ((l.kind === 'spare' || l.kind === 'feeder1' || l.kind === 'feeder3') && l.rcd !== 'yes') needRcd = false;
-      const ma = l.dev.ma !== 'auto' ? Number(l.dev.ma) : (room === 'bath' ? 10 : 30);
-      const rt = l.dev.rt !== 'auto' ? l.dev.rt : (k.rt || 'AC');
+      const target = l.kind === 'jacuzzi' ? 10 : 30;
+      const mustProtect = k.rcd !== 'forbid' && (k.rcd === 'must' || room === 'bath' || room === 'out' || (light && residential));
+      const feeder = ['feeder1', 'feeder3'].includes(l.kind);
+      const automatic = mustProtect || k.rcd === 'rec' || room === 'wet' || l.dev.type === 'rcbo' || (E === 'TT' && !feeder && l.kind !== 'spare');
+      const needRcd = !legacy && k.rcd !== 'forbid' && (l.rcd === 'yes' || (l.rcd !== 'no' && automatic));
+      if (l.dev.type === 'rcbo' && !needRcd) invalid('выбор дифавтомата при отключённой дифзащите');
+      if (l.dev.ma !== 'auto' && ![10, 30, 100, 300].includes(Number(l.dev.ma))) invalid('уставку УДТ');
+      const ma = [10, 30, 100, 300].includes(Number(l.dev.ma)) ? Number(l.dev.ma) : target;
+      const rt = ['AC', 'A', 'F', 'B'].includes(l.dev.rt) ? l.dev.rt : (k.rt || 'A');
+      const leak = leakOf(I, ph * l.len);
       const line = {
         id: l.id, idx, kind: l.kind, k, name: l.name || k.name, p: l.p, ph, I, In, curve, s, len: l.len, du, ik, need: K.kMag[curve] * In,
-        room, rcd: needRcd, ma, rt, notes: Array.from(new Set(notes)), userDev: l.dev, userPhase: l.phase, maxIn,
-        cableMark: k.cable || 'ВВГнг(А)-LS', cores: ph === 3 ? (k.noN ? 4 : 5) : 3, noN: !!k.noN, num: idx + 1
+        room, rcd: needRcd, ma, rt, notes: Array.from(new Set(notes)), userDev: l.dev, userPhase: l.phase, maxIn, iz, method, factor, leak, mustProtect, target,
+        cableMark: k.cable || 'ВВГнг(А)-LS', cores: ph === 3 ? (k.noN ? 4 : 5) : 3, noN: ph === 3 && !!k.noN, num: idx + 1
       };
-      if (In > maxIn) chk('err', `«${line.name}»: автомат ${curve}${In} больше, чем выдерживает кабель ${sec(s)} мм² (до ${maxIn} А). Сначала кабель — потом автомат.`, 'ПУЭ 3.1, табл. 1.3.4');
-      if (I > In && l.kind !== 'spare') chk('warn', `«${line.name}»: расчётный ток ${fmt(I)} А больше номинала автомата ${In} А — линия будет отключаться. Раздели нагрузку или проверь мощность.`);
-      if (du > lim) chk('warn', `«${line.name}»: потеря напряжения ${fmt(du)} % (норма до ${lim} %). Увеличь сечение или сократи длину.`, 'СП 256 8.23');
-      if (l.len && ik < K.kMag[curve] * In && l.kind !== 'spare') chk('warn', `«${line.name}»: ток КЗ в конце линии ≈ ${fmt(ik, 0)} А, а для мгновенного отключения ${curve}${In} нужно ≥ ${fmt(K.kMag[curve] * In, 0)} А. Нужно больше сечение, характеристика B или защита УЗО.`, 'ПУЭ 1.7.79');
-      if (k.rcd === 'forbid' && needRcd) chk('err', `«${line.name}»: на пожарную сигнализацию УЗО ставить нельзя.`, 'ПУЭ 7.1.81');
-      if ((k.rcd === 'must' || room === 'bath' || room === 'out') && !needRcd && k.rcd !== 'forbid') chk('err', `«${line.name}»: розеточные, уличные и «мокрые» линии защищают УЗО не более 30 мА.`, 'ПУЭ 7.1.79, 7.1.82');
-      if (l.kind === 'stove1' && s < 6) chk('warn', `«${line.name}»: для однофазной электроплиты по СП 256 — медь не менее 6 мм².`, 'СП 256 10.2');
+      if (In > iz) chk('err', `«${line.name}». Автомат ${curve}${In} превышает длительный ток кабеля ${sec(s)} мм² (${fmt(iz, 2)} А). Проверь способ монтажа, коэффициент, нагрузку и сечение.`, 'ГОСТ Р 50571.5.52-2011, В.52.2 и В.52.4 · ГОСТ Р 50571.4.43-2012, 433.1');
+      if (I > In + 1e-9 && l.kind !== 'spare') chk('err', `«${line.name}». Ток нагрузки ${fmt(I)} А выше номинала ${In} А. Раздели нагрузку или уточни мощность.`, 'ГОСТ Р 50571.4.43-2012, 433.1');
+      if (socket && In > 16) chk('err', `«${line.name}». Шаблон рассчитан на обычную розетку 16 А. Защита ${In} А не согласована с её номиналом.`);
+      if (socket && s < 2.5) chk('err', `«${line.name}». Для групповой розеточной сети в здании нужно не менее 2,5 мм² меди.`, 'СП 256, табл. 15.3');
+      if (du > lim) chk('warn', `«${line.name}». Потеря напряжения ${fmt(du)} % уже на этой линии. Базовый предел от ВРУ ${lim} %. Учти питающую сеть и поправку для трасс свыше 100 м.`, 'СП 256, 8.23');
+      if (l.len && ik < line.need && l.kind !== 'spare') chk('warn', `«${line.name}». Оценка тока КЗ ${fmt(ik, 0)} А ниже порога ${fmt(line.need, 0)} А для ${curve}${In}. Проверь петлю и время отключения по кривой. Обычное УЗО не защищает от КЗ между рабочими проводниками.`, 'ГОСТ IEC 60898-1 · ГОСТ Р 50571.4.43-2012, 434.5');
+      if (k.rcd === 'forbid' && (l.rcd === 'yes' || E === 'TT')) chk('err', `«${line.name}». Защита цепей пожарной сигнализации требует отдельного проекта. Нельзя отключать их УДТ при угрозе опасных последствий.`, 'ПУЭ 7.1.81, 1.7.59');
+      if (mustProtect && (!needRcd || ma > target) && !legacy) {
+        const ref = l.kind === 'jacuzzi' ? 'СП 256, изм. 9, А.4.15' : light && residential ? 'ГОСТ Р 50571.4.41-2022, 411.3.4' : socket ? 'ПУЭ 7.1.79, 7.1.82' : 'Учебное условие для этой линии. Уточни проект и паспорт.';
+        chk('err', `«${line.name}». По условиям этой линии нужна дополнительная защита УДТ до ${target} мА. Сейчас ${needRcd ? ma + ' мА' : 'она отключена'}.`, ref);
+      }
+      if (k.rt === 'A' && needRcd && rt === 'AC') chk('warn', `«${line.name}». Тип AC не охватывает пульсирующий постоянный ток. Проверь форму утечки и требования изготовителя.`);
+      if (room === 'bath' && ph === 3 && !line.noN) chk('err', `«${line.name}». Для цепи ванной требуется отключение фаз и нейтрали аппаратом защиты от сверхтоков. Модель трёхполюсного автомата это не обеспечивает.`, 'ГОСТ Р 50571.7.701-2024, 701.4');
+      if (l.kind === 'ev') chk('err', `«${line.name}». Модель не подтверждает защиту от постоянного тока утечки. Для зарядной станции нужен отдельный расчёт с паспортом оборудования.`);
+      if (l.kind === 'motor3') chk('warn', `«${line.name}». Указана мощность на валу. Пуск, защита двигателя от перегрузки и потери фазы требуют отдельной проверки.`);
+      if (l.kind === 'stove1' && s < 6) chk('err', `«${line.name}». Для однофазной электроплиты в квартире нужна отдельная линия с медными жилами не меньше 6 мм².`, 'СП 256, 10.2');
       if (l.kind === 'stove1' && l.p > 7.5) chk('warn', `«${line.name}»: ${fmt(l.p)} кВт на одной фазе — ${fmt(I, 0)} А. Плиту такой мощности обычно подключают на 2–3 фазы.`);
       if (k.note) R.notes.push(`${line.name}: ${k.note}`);
       R.lines.push(line);
@@ -179,23 +228,24 @@
     /* 2. ввод */
     const Iallow = three ? cfg.kw * 1000 / (SQ3 * 400) : cfg.kw * 1000 / 230;
     const inKind = cfg.input.kind === 'sw' ? 'sw' : 'mcb';
-    const inRating = cfg.input.rating !== 'auto' ? Number(cfg.input.rating) : nextStd(K.mcb, Iallow * 0.97) || 125;
-    const inPoles = three ? (E === 'TT' ? 4 : 3) : 2;
-    const inCurve = cfg.input.curve || 'C';
-    const inSec = K.secFor(inRating) || 50;
+    const inputValid = K.mcb.includes(Number(cfg.input.rating));
+    if (cfg.input.rating !== 'auto' && !inputValid) chk('err', 'Вводной номинал вне ряда 6–125 А. Нужен отдельный расчёт.');
+    const inRating = inputValid ? Number(cfg.input.rating) : nextStd(K.mcb, Iallow) || 125;
+    const inPoles = three ? (E === 'TT' ? 4 : 3) : (legacy ? 1 : 2);
+    const inCurve = Object.hasOwn(K.kMag, cfg.input.curve) ? cfg.input.curve : 'C';
+    const inSec = Math.max(obj === 'flat' ? 2.5 : 1.5, K.cableFor(inRating, cfg.phases) || 50);
+    if (inRating > K.ampacity(inSec, cfg.phases)) chk('err', 'Ток вводного аппарата выше длительного тока в пределах таблицы вводного кабеля B2 до 50 мм².');
+    if (Iallow > 125 && !inputValid) chk('err', 'Выделенная мощность выходит за пределы автоподбора ввода до 125 А. Показан граничный вариант.');
+    if (inKind === 'sw') chk('warn', 'Выключатель нагрузки не защищает от сверхтока. Проверь вышестоящий автомат и согласование с оборудованием щита.');
+    if (!inputValid) R.notes.push('Вводной номинал округлён вверх по току при единичном коэффициенте мощности. Допустимую мощность и фактическую защиту уточни по ТУ.');
     const jSec = inSec;
-    // расчётная мощность: установленная × Кс (грубая оценка по установленной мощности), не меньше самого мощного потребителя
-    let Pinst = 0, Pmax = 0;
-    R.lines.forEach((l) => { Pinst += l.p; Pmax = Math.max(Pmax, l.p); });
-    const kcOf = (p) => p <= 5 ? 0.8 : p <= 10 ? 0.65 : p <= 15 ? 0.55 : p <= 25 ? 0.45 : p <= 40 ? 0.4 : 0.35;
-    const kc = kcOf(Pinst);
-    const Pcalc = Math.max(Pinst * kc, Math.min(Pinst, Pmax));
-    const Icalc = three ? Pcalc * 1000 / (SQ3 * 400 * 0.95) : Pcalc * 1000 / (230 * 0.95);
-    R.totals = { Pinst, Pcalc, Icalc, Iallow, inRating, kc };
-    const wantRN = cfg.rn === 'yes' || (cfg.rn === 'auto' && obj !== 'office' && obj !== 'shop' && obj !== 'other');
-    const wantSPD = cfg.spd === 'yes' || (cfg.spd === 'auto' && (cfg.overhead || obj === 'house' || obj === 'dacha'));
-    const wantFire = cfg.fire === 'yes' || (cfg.fire === 'auto' && (obj === 'house' || obj === 'dacha' || E === 'TT'));
-    const meterMode = cfg.meter || 'none';
+    const kwOf = (l) => l.p / (l.k.eff || 1);
+    const Pinst = R.lines.reduce((sum, l) => sum + kwOf(l), 0);
+    const kc = Pinst <= 5 ? 0.8 : Pinst <= 10 ? 0.65 : Pinst <= 15 ? 0.55 : Pinst <= 25 ? 0.45 : Pinst <= 40 ? 0.4 : 0.35;
+    const wantRN = !legacy && (cfg.rn === 'yes' || (cfg.rn === 'auto' && obj !== 'office' && obj !== 'shop' && obj !== 'other'));
+    const wantSPD = !legacy && (cfg.spd === 'yes' || (cfg.spd === 'auto' && (cfg.overhead || obj === 'house' || obj === 'dacha')));
+    const wantFire = !legacy && (cfg.fire === 'yes' || (cfg.fire === 'auto' && (obj === 'house' || obj === 'dacha' || E === 'TT')));
+    const meterMode = legacy ? 'none' : cfg.meter || 'none';
 
     /* 3. как защищать линии */
     R.lines.forEach((l) => {
@@ -221,12 +271,12 @@
       const nk = byKey[key].length;
       const maxPer = three ? Math.min(4, Math.max(2, Math.ceil(nk / 3))) : 4; // в 3ф — делим на группы, чтобы разнести по фазам
       byKey[key].forEach((l) => {
-        const leak = leakOf(l.I * Math.max(l.k.kc, 0.3), l.len);
+        const leak = l.leak;
         if (!cur || cur.lines.length >= maxPer || cur.leak + leak > l.ma / 3) { cur = { lines: [], leak: 0, ma: l.ma, rt: l.rt, forced: key.split('|')[2] || null }; groups.push(cur); }
         cur.lines.push(l); cur.leak += leak;
       });
     });
-    groups.forEach((g) => { if (g.lines.length === 1 && cfg.scheme === 'auto') { g.lines[0].how = 'rcbo'; g.dissolved = true; } });
+    groups.forEach((g) => { if (g.lines.length === 1 && g.lines[0].userDev.type === 'auto' && cfg.scheme === 'auto') { g.lines[0].how = 'rcbo'; g.dissolved = true; } });
     const rGroups = groups.filter((g) => !g.dissolved);
 
     /* 5. единицы и фазы */
@@ -234,7 +284,13 @@
     const load = { L1: 0, L2: 0, L3: 0 };
     const addLoad = (ph, kw) => { if (ph === 'L123') PH.forEach((p) => { load[p] += kw / 3; }); else load[ph] += kw; };
     const least = () => PH.slice().sort((a, b) => load[a] - load[b])[0];
-    const lkw = (l) => l.p * l.k.kc;
+    const lkw = (l) => kwOf(l) * l.k.kc;
+    // Сначала резервируем фазы, которые задал пользователь. Для гребёнки
+    // сохраняем циклическую последовательность, подбирая нагрузку для каждого зуба.
+    if (three) R.lines.filter((l) => l.ph === 1).forEach((l) => {
+      if (l.how === 'forbid') addLoad('L1', lkw(l));
+      else if (l.userPhase !== 'auto') addLoad(l.userPhase, lkw(l));
+    });
     R.lines.filter((l) => l.how === 'grp4').forEach((l) => { l.phase = three ? 'L123' : 'L'; units.push({ type: 'grp4', lines: [l], phases: three ? PH : ['L'] }); addLoad(three ? 'L123' : 'L1', lkw(l)); });
     const m3 = R.lines.filter((l) => l.how === 'mcb3');
     if (m3.length) { m3.forEach((l) => { l.phase = 'L123'; addLoad('L123', lkw(l)); }); units.push({ type: 'mcb3', lines: m3, phases: PH }); }
@@ -242,26 +298,54 @@
       const ph = three ? (g.forced || least()) : 'L1';
       g.lines.forEach((l) => { l.phase = ph; });
       units.push({ type: 'grp', g, lines: g.lines, phases: [ph] });
-      addLoad(ph, g.lines.reduce((s, l) => s + lkw(l), 0));
+      if (!g.forced) addLoad(ph, g.lines.reduce((s, l) => s + lkw(l), 0));
     });
     const makeBlocks = (lines, type) => {
       if (!lines.length) return;
       if (!three) { lines.forEach((l) => { l.phase = 'L1'; }); units.push({ type, lines, phases: ['L1'] }); addLoad('L1', lines.reduce((s, l) => s + lkw(l), 0)); return; }
       const fixed = lines.filter((l) => l.userPhase !== 'auto');
       const free = lines.filter((l) => l.userPhase === 'auto').sort((a, b) => lkw(b) - lkw(a));
-      fixed.forEach((l) => { l.phase = l.userPhase; addLoad(l.phase, lkw(l)); units.push({ type, lines: [l], phases: [l.phase] }); });
+      fixed.forEach((l) => { l.phase = l.userPhase; units.push({ type, lines: [l], phases: [l.phase] }); });
       if (free.length >= 3) {
         const order = PH.slice().sort((a, b) => load[a] - load[b]);
-        free.forEach((l, i) => { l.phase = order[i % 3]; addLoad(l.phase, lkw(l)); });
-        units.push({ type, lines: free, phases: order, cyclic: true });
+        const bins = Object.fromEntries(order.map((p) => [p, []]));
+        const slots = (p) => Math.ceil((free.length - order.indexOf(p)) / 3);
+        free.forEach((l) => {
+          l.phase = order.filter((p) => bins[p].length < slots(p)).sort((a, b) => load[a] - load[b])[0];
+          bins[l.phase].push(l);
+          addLoad(l.phase, lkw(l));
+        });
+        const sorted = free.map((_, i) => bins[order[i % 3]][Math.floor(i / 3)]);
+        units.push({ type, lines: sorted, phases: order, cyclic: true });
       } else free.forEach((l) => { l.phase = least(); addLoad(l.phase, lkw(l)); units.push({ type, lines: [l], phases: [l.phase] }); });
     };
     makeBlocks(R.lines.filter((l) => l.how === 'rcbo'), 'rcbo');
     makeBlocks(R.lines.filter((l) => l.how === 'mcb'), 'mcb');
     const forbid = R.lines.filter((l) => l.how === 'forbid');
-    forbid.forEach((l) => { l.phase = three ? 'L1' : 'L1'; addLoad('L1', lkw(l)); });
-    if (!three) { load.L1 = R.lines.reduce((s, l) => s + lkw(l), 0); load.L2 = 0; load.L3 = 0; }
-    R.phaseLoad = load;
+    forbid.forEach((l) => { l.phase = 'L1'; });
+    // Средняя мощность трёх фаз не выявляет перегруженную одну фазу.
+    // На каждой фазе берём максимум трёх оценок: общий Кс, Кс по видам и
+    // одиночная максимальная нагрузка. Токи складываются арифметически.
+    R.phaseLoad = {};
+    R.phaseCurrent = {};
+    R.phaseFull = {};
+    PH.forEach((p) => {
+      const connected = R.lines.filter((l) => l.phase === p || l.phase === 'L123');
+      const estimate = (value) => {
+        let total = 0, weighted = 0, single = 0;
+        connected.forEach((l) => {
+          const v = value(l);
+          total += v; weighted += v * l.k.kc; single = Math.max(single, v);
+        });
+        return Math.max(total * kc, weighted, single);
+      };
+      R.phaseLoad[p] = estimate((l) => kwOf(l) / l.ph);
+      R.phaseCurrent[p] = estimate((l) => l.I);
+      R.phaseFull[p] = connected.reduce((sum, l) => sum + l.I, 0);
+    });
+    const Pcalc = PH.reduce((sum, p) => sum + R.phaseLoad[p], 0);
+    const Icalc = Math.max(...PH.map((p) => R.phaseCurrent[p]));
+    R.totals = { Pinst, Pcalc, Icalc, Iallow, inRating, kc };
 
     /* 6. аппараты */
     const D = [];
@@ -285,6 +369,7 @@
       spd = mk({ role: 'spd', type: 'spd', poles, cls: t1 ? 'T1+T2' : 'T2', scheme: E === 'TN-C' ? 'L–PEN' : (three ? '3+1' : '1+1'), w: wOf('spd', poles), label: 'УЗИП' });
     }
     const fire = wantFire ? mk({ role: 'fire', type: 'rcd', poles: three ? 4 : 2, In: nextStd(K.rcd, inRating) || 100, ma: 100, rt: 'A', sel: 'S', w: wOf('rcd', three ? 4 : 2), label: 'УЗО противопожарное (S)' }) : null;
+    if (fire && fire.In < inRating) chk('err', 'Вводное УЗО рассчитано на меньший ток, чем аппарат перед ним. Проверь защиту от перегрузки.', 'ПУЭ 7.1.76');
     const rns = [];
     if (wantRN) {
       const r = nextStd(K.rn, inRating);
@@ -297,14 +382,15 @@
     units.forEach((u) => {
       if (u.type === 'grp') {
         const sumIn = u.lines.reduce((a, l) => a + l.In, 0);
-        const upIn = fire ? fire.In : inRating;
-        u.rcd = mk({ role: 'rcd', type: 'rcd', poles: 2, In: nextStd(K.rcd, Math.max(25, Math.min(upIn, sumIn))) || 63, ma: u.g.ma, rt: u.g.rt, w: 2, phase: u.phases[0], unit: u });
-        u.devs = [u.rcd].concat(u.lines.map((l) => (l.dev = mk({ role: 'line', type: 'mcb', poles: 1, In: l.In, curve: l.curve, line: l, phase: l.phase }))));
-        if (u.rcd.In < Math.min(upIn, sumIn)) chk('warn', `УЗО ${u.rcd.In} А: аппарат выше ${upIn} А и сумма автоматов под ним ${sumIn} А — УЗО может перегрузиться.`, 'ПУЭ 7.1.76');
+        const upIn = inKind === 'mcb' ? inRating : sumIn;
+        u.rcd = mk({ role: 'rcd', type: 'rcd', poles: 2, In: nextStd(K.rcd, Math.max(25, Math.min(upIn, sumIn))) || 100, ma: u.g.ma, rt: u.g.rt, w: 2, phase: u.phases[0], unit: u });
+        u.devs = [u.rcd].concat(u.lines.map((l) => (l.dev = mk({ role: 'line', type: 'mcb', poles: 2, w: 2, In: l.In, curve: l.curve, line: l, phase: l.phase }))));
+        if (u.rcd.In < Math.min(upIn, sumIn)) chk('err', `УЗО ${u.rcd.In} А: аппарат выше ${upIn} А и сумма автоматов под ним ${sumIn} А — УЗО может перегрузиться.`, 'ПУЭ 7.1.76');
       } else if (u.type === 'grp4') {
         const l = u.lines[0];
         l.dev = mk({ role: 'line', type: 'mcb', poles: 3, In: l.In, curve: l.curve, line: l, phase: l.phase, w: wOf('mcb', 3) });
-        u.rcd = mk({ role: 'rcd', type: 'rcd', poles: 4, In: nextStd(K.rcd, Math.max(25, l.In)) || 63, ma: l.ma, rt: l.rt, w: 4, unit: u });
+        u.rcd = mk({ role: 'rcd', type: 'rcd', poles: 4, In: nextStd(K.rcd, Math.max(25, l.In)) || 100, ma: l.ma, rt: l.rt, w: 4, unit: u });
+        if (u.rcd.In < l.In) chk('err', `«${l.name}». Ток автомата выше доступного номинала УЗО 100 А.`, 'ПУЭ 7.1.76');
         u.devs = [u.rcd, l.dev];
       } else if (u.type === 'mcb3') {
         u.devs = u.lines.map((l) => (l.dev = mk({ role: 'line', type: 'mcb', poles: 3, In: l.In, curve: l.curve, line: l, phase: 'L123', w: wOf('mcb', 3) })));
@@ -318,9 +404,10 @@
 
     /* 7. узлы и распределительные блоки */
     const nodeA = meter || inp;
-    const wiresAt = {}; // планирование
+    // При двух независимых ответвлениях до вводного УДТ нужен отдельный узел.
+    // Клемма УЗИП не используется как распределительная.
+    const xtA = spd && forbid.length ? mk({ role: 'xt', type: 'xt', poles: three ? 4 : 2, In: inRating, w: wOf('xt', three ? 4 : 2), label: 'Блок ответвлений ввода' }) : null;
     const extrasPerPhase = (p) => (spd ? 1 : 0) + (forbid.length && !spd && (three ? p === 'L1' : true) ? 1 : 0);
-    const unitTouches = (u, p) => u.phases.includes(p) || (u.phases.includes('L1') && !three);
     let H, xtH = null, xtB = null;
     if (!three) {
       const series = [rns[0], fire].filter(Boolean);
@@ -339,11 +426,11 @@
       }
       R.plan = { nodeA, H };
     }
-    void wiresAt; void unitTouches;
 
     /* 8. раскладка */
     const head = [inp];
     if (meter && meter.mount === 'din') head.push(meter);
+    if (xtA) head.push(xtA);
     if (spd) head.push(spd);
     if (!three) { rns.forEach((r) => head.push(r)); if (fire) head.push(fire); if (xtB) head.push(xtB); }
     else { if (fire) head.push(fire); if (xtH) head.push(xtH); rns.forEach((r) => head.push(r)); if (xtB) head.push(xtB); }
@@ -367,7 +454,9 @@
       return { rails: rail + 1, pos };
     };
     let Wsel = 12, packed = null, rails = 1;
-    for (const Wd of [12, 18, 24]) {
+    const width = Number(cfg.railWidth);
+    const sizes = [12, 18, 24].includes(width) ? [width] : [12,18,24];
+    for (const Wd of sizes) {
       const p = pack(Wd);
       let r = p.rails;
       while ((r * Wd - totalW) / (r * Wd) < cfg.reserve / 100 - 1e-9) r++;
@@ -388,7 +477,7 @@
     /* 10. шины */
     const buses = [];
     const mkBus = (id, kind, label) => { const b = { id, kind, label, terms: [] }; buses.push(b); return b; };
-    const PEb = mkBus('PE', 'PE', E === 'TN-C' ? 'PE (на будущее, к N не подключать)' : 'PE — на корпусе');
+    const PEb = mkBus('PE', 'PE', legacy ? 'PE отсутствует' : 'PE — защитная шина');
     const N0 = mkBus('N0', 'N', 'N0 — общая после ввода');
     const Nf = fire ? mkBus('N' + fire.id, 'N', 'N после ' + fire.id) : null;
     const Nv = (E === 'TN-C>S' && ((inp.poles === 2) || meter)) ? mkBus('Nв', 'N', 'N ввода (разделение PEN)') : null;
@@ -412,6 +501,7 @@
     const xtOut = (xt, c) => { xt.outs = xt.outs || []; const name = c + 'out' + xt.outs.length; xt.outs.push(name); return T(xt, name); };
     const outT = (d, p) => { // нижняя клемма полюса p ('L','L1'..,'N')
       if (d.type === 'meter') return T(d, three ? { L1: '3', L2: '6', L3: '9', N: '12' }[p] : { L: '2', N: '4' }[p]);
+      if (d.type === 'xt') return xtOut(d, p);
       if (d.type === 'rn') return T(d, 'Lout');
       return T(d, p + '>');
     };
@@ -427,7 +517,8 @@
     const inMark = E === 'TN-C' || E === 'TN-C>S' ? (three ? `4×${sec(Math.max(inSec, 10))}` : `2×${sec(Math.max(inSec, 10))}`) : (three ? `5×${sec(inSec)}` : `3×${sec(inSec)}`);
     R.input = { sec: inSec, jSec, mark: inMark };
 
-    step('Корпус, рейки и шины', `Корпус на ${R.enclosure.modules} модулей. Установи DIN-рейки, шину PE — прямо на металл корпуса, шины N (${buses.filter((b) => b.kind === 'N').map((b) => b.id).join(', ')}) — на изоляторах. Дверь соедини с шиной PE гибким жёлто-зелёным проводом 6 мм².`, { buses: buses.map((b) => b.id) }, 'Металлический корпус и дверь — открытые проводящие части, их присоединяют к PE.');
+    step('Перед началом', 'Это учебная модель. На реальном объекте допущенный специалист должен исключить все источники питания, предотвратить повторное включение и проверить отсутствие напряжения. Схему, клеммы, сечения и моменты затяжки сверяют с проектом и паспортами.', {});
+    step('Корпус, рейки и шины', `Корпус на ${R.enclosure.modules} модулей. Установи DIN-рейки, шину PE — прямо на металл корпуса, шины N (${buses.filter((b) => b.kind === 'N').map((b) => b.id).join(', ')}) — на изоляторах. Соединение двери с защитной цепью — по конструкции корпуса и проекту.`, { buses: buses.map((b) => b.id) }, 'Металлический корпус и дверь — открытые проводящие части, их присоединяют к PE.');
     step('Аппараты на рейки', `Защёлкни аппараты по раскладке слева направо: ${R.devices.filter((d) => !(d.type === 'meter' && d.mount === 'panel')).map((d) => d.id).join(', ')}. Все рычаги — «выкл».`, { devs: R.devices.map((d) => d.id) }, 'Аппараты стоят в порядке пути тока: ввод → защита → группы. Так короче провода и понятнее щит.');
 
     // PE и PEN ввода
@@ -438,9 +529,7 @@
       const w2 = wire(slot(PEb), slot(tgt), 'PEN', s, `Перемычка: шина PE → шина ${tgt.id}`);
       const w3 = wire({ ext: 'ground', cond: 'PE' }, slot(PEb), 'PE', 16, 'Повторное заземление (контур) → шина PE');
       step('Разделение PEN', `Жилу PEN ввода (${sec(s)} мм²) заведи на шину PE. С шины PE поставь перемычку того же сечения на шину ${tgt.id}. Провод от контура заземления (повторное заземление) — тоже на шину PE. Дальше N и PE нигде не соединяются.`, { wires: [w1.id, w2.id, w3.id], buses: ['PE', tgt.id] }, 'ПУЭ 1.7.135: в точке разделения — отдельные шины N и PE с перемычкой, PEN подключается к шине PE.');
-    } else if (E === 'TN-C') {
-      step('Ввод PEN (TN-C)', 'Отдельного PE в доме нет. Жилу PEN ввода подключай как ноль. Шина PE остаётся «на будущее» и с нулём не соединяется. «Зануление» в розетках запрещено.', { buses: ['PE'] }, 'Разделение PEN в квартирном щите многоэтажки опасно: переход на TN-C-S делают во ВРУ с согласия управляющей компании.');
-    } else {
+    } else if (!legacy) {
       const w = wire(E === 'TT' ? { ext: 'ground', cond: 'PE' } : EXT('PE'), slot(PEb), 'PE', E === 'TT' ? 10 : inSec, E === 'TT' ? 'Провод от своего заземлителя → шина PE' : 'PE ввода → шина PE');
       step('PE ввода', `${E === 'TT' ? 'Провод от своего заземлителя' : 'Жёлто-зелёную жилу вводного кабеля'} заведи на шину PE.`, { wires: [w.id], buses: ['PE'] }, 'Защитный проводник никогда не идёт через автоматы и УЗО (ПУЭ 1.7.145).');
     }
@@ -454,7 +543,7 @@
     const nC = E === 'TN-C' ? 'PEN' : 'N';
     const inHasN = inp.poles === 2 || inp.poles === 4;
     if (inHasN) { wIn.push(wire(toEnd(nCur), inT(inp, 'N'), nC, inSec, `N → ${inp.id} N (верх)`)); nCur = { dev: inp, term: 'N>' }; }
-    step('Вводной кабель', `Кабель ввода ${R.input.mark}: ${three ? 'фазы L1, L2, L3 (коричневая, чёрная, серая)' : 'фазу'} — на верхние клеммы ${inp.id}${inHasN ? `, ноль — на верхнюю клемму N ${inp.id}` : ''}. Гибкие жилы — в НШВИ, однопроволочные — без.`, { wires: wIn.map((w) => w.id), devs: [inp.id] }, 'Питание подают сверху: при выключенном аппарате нижние клеммы и всё после них обесточены.');
+    step('Вводной кабель', `Кабель ввода ${R.input.mark}: ${three ? 'фазы L1, L2, L3 (коричневая, чёрная, серая)' : 'фазу'} — на верхние клеммы ${inp.id}${inHasN ? `, ноль — на верхнюю клемму N ${inp.id}` : ''}. Гибкие жилы — в НШВИ, однопроволочные — без.`, { wires: wIn.map((w) => w.id), devs: [inp.id] }, 'Направление питания задаёт изготовитель. Положение рукоятки не доказывает отсутствие напряжения.');
     if (meter) {
       const ws = phs.map((p) => wire(outT(inp, p), inT(meter, cond(p) === 'L' ? 'L' : p), cond(p), jSec, `${inp.id} → ${meter.id}`));
       ws.push(wire(toEnd(nCur), inT(meter, 'N'), nC, jSec, `N → ${meter.id}`));
@@ -468,7 +557,12 @@
     }
 
     // узел A: УЗИП и сигнализация
-    const A = nodeA;
+    const A = xtA || nodeA;
+    if (xtA) {
+      const ws = phs.map((p) => wire(outT(nodeA, p), inT(xtA, p), p, jSec, `${nodeA.id} → ${xtA.id} ${p}`));
+      ws.push(wire(slot(N0), inT(xtA, 'N'), 'N', jSec, `N0 → ${xtA.id} N`));
+      step('Ответвления ввода', `${xtA.id} распределяет питание до реле и УЗО. Для УЗИП и цепи сигнализации показаны отдельные отводы.`, { wires: ws.map((w) => w.id), devs: [xtA.id] });
+    }
     const spdSec = spd ? Math.max(jSec, spd.cls === 'T1+T2' ? 10 : 6) : 0;
     if (spd) {
       const ws = [];
@@ -476,17 +570,17 @@
       spdPh.forEach((p) => ws.push(wire(outT(A, p === 'L' ? 'L' : p), T(spd, p), cond(p), spdSec, `${A.id} → ${spd.id} ${p}`, { short: true })));
       if (spd.poles === 2 || spd.poles === 4) ws.push(wire(slot(N0), T(spd, 'N'), 'N', spdSec, `Шина N0 → ${spd.id} N`, { short: true }));
       ws.push(wire(T(spd, 'PE'), slot(PEb), E === 'TN-C' ? 'PEN' : 'PE', Math.max(spdSec, spd.cls === 'T1+T2' ? 16 : 6), `${spd.id} PE → шина PE`, { short: true }));
-      step('УЗИП', `${spd.id} (${spd.cls}, схема ${spd.scheme}): ${three ? 'фазы' : 'фаза'} — вторым проводом с нижних клемм ${A.id} (${sec(spdSec)} мм²)${spd.poles === 2 || spd.poles === 4 ? ', N — с шины N0' : ''}, клемма PE — на шину PE. Провода как можно короче, в сумме не длиннее 0,5 м.`, { wires: ws.map((w) => w.id), devs: [spd.id] }, 'УЗИП ставят до УЗО и реле напряжения (СП 256 А.5.3). Длинные провода сводят защиту на нет.');
+      step('УЗИП', `${spd.id} (${spd.cls}, схема ${spd.scheme}): ${three ? 'фазы' : 'фаза'} — с выхода ${A.id} (${sec(spdSec)} мм²)${spd.poles === 2 || spd.poles === 4 ? ', N — с шины N0' : ''}, клемма PE — на шину PE. Провода как можно короче, в сумме не длиннее 0,5 м.`, { wires: ws.map((w) => w.id), devs: [spd.id] }, 'УЗИП ставят до УЗО и реле напряжения (СП 256 А.5.3). Длинные провода сводят защиту на нет.');
     }
     if (forbid.length) {
       const ws = [];
       const fd = forbid.map((l) => l.dev);
       const p = three ? 'L1' : 'L';
-      const src = spd ? T(spd, spd.poles >= 3 ? 'L1' : 'L') : outT(A, p);
-      ws.push(wire(src, T(fd[0], 'L'), cond(p), Math.max(2.5, ...forbid.map((l) => l.s)), `${spd ? spd.id : A.id} ${p} → ${fd[0].id} (верх)`));
+      const src = outT(A, p);
+      ws.push(wire(src, T(fd[0], 'L'), cond(p), jSec, `${A.id} ${p} → ${fd[0].id} (верх)`));
       let cb = null;
       if (fd.length > 1) cb = mkComb(fd, [cond(p)], 'гребёнка 1ф');
-      step('Линии без УЗО (сигнализация)', `${fd.map((d) => d.id).join(', ')} питаются до реле напряжения и УЗО: провод с ${spd ? `верхней клеммы ${spd.id} (транзитом)` : `нижней клеммы ${A.id}`} на верх ${fd[0].id}${cb ? ', дальше гребёнкой' : ''}. Ноль этих линий — с шины N0.`, { wires: ws.map((w) => w.id), devs: fd.map((d) => d.id), combs: cb ? [cb.id] : [] }, 'Пожарную сигнализацию нельзя отключать УЗО (ПУЭ 7.1.81).');
+      step('Линии без УЗО (сигнализация)', `${fd.map((d) => d.id).join(', ')} питаются до реле напряжения и УЗО: провод с выхода ${A.id} на верх ${fd[0].id}${cb ? ', дальше гребёнкой' : ''}. Ноль этих линий — с шины N0.`, { wires: ws.map((w) => w.id), devs: fd.map((d) => d.id), combs: cb ? [cb.id] : [] }, 'Пожарную сигнализацию нельзя отключать УЗО (ПУЭ 7.1.81).');
     }
 
     // последовательная цепочка и узлы раздачи
@@ -502,7 +596,7 @@
       });
       if (fire) {
         const ws = [wire(outT(cur, 'L'), inT(fire, 'L'), 'L', jSec, `${cur.id} → ${fire.id} L`), wire(slot(N0), inT(fire, 'N'), 'N', jSec, `Шина N0 → ${fire.id} N`), wire(outT(fire, 'N'), slot(Nf), 'N', jSec, `${fire.id} N (низ) → шина ${Nf.id}`)];
-        step('Противопожарное УЗО', `${fire.id} ${fire.In} А / ${fire.ma} мА тип S: сверху — фаза от ${cur.id} и N с шины N0. Снизу N — на отдельную шину ${Nf.id}, фаза — дальше к группам.`, { wires: ws.map((w) => w.id), devs: [fire.id], buses: [Nf.id] }, 'Тип S с большей уставкой отключится позже УЗО 30 мА — селективно (ПУЭ 7.1.73, 7.1.84).');
+        step('Противопожарное УЗО', `${fire.id} ${fire.In} А / ${fire.ma} мА тип S: сверху — фаза от ${cur.id} и N с шины N0. Снизу N — на отдельную шину ${Nf.id}, фаза — дальше к группам.`, { wires: ws.map((w) => w.id), devs: [fire.id], buses: [Nf.id] }, 'Селективность проверяют по уставкам и времени отключения. Одна буква S её не подтверждает.');
         cur = fire;
       }
       nBus = fire ? Nf : N0;
@@ -522,7 +616,7 @@
         const ws = PH.map((p) => wire(outT(cur, p), inT(fire, p), p, jSec, `${cur.id} ${p} → ${fire.id}`));
         ws.push(wire(slot(N0), inT(fire, 'N'), 'N', jSec, `Шина N0 → ${fire.id} N`));
         ws.push(wire(outT(fire, 'N'), slot(Nf), 'N', jSec, `${fire.id} N (низ) → шина ${Nf.id}`));
-        step('Противопожарное УЗО 4P', `${fire.id} ${fire.In} А / ${fire.ma} мА тип S: сверху — три фазы с ${cur.id} и N с шины N0. Снизу N — на шину ${Nf.id}.`, { wires: ws.map((w) => w.id), devs: [fire.id], buses: [Nf.id] }, 'Через четырёхполюсное УЗО проходят все фазы и ноль.');
+        step('Противопожарное УЗО 4P', `${fire.id} ${fire.In} А / ${fire.ma} мА тип S: сверху — три фазы с ${cur.id} и N с шины N0. Снизу N — на шину ${Nf.id}.`, { wires: ws.map((w) => w.id), devs: [fire.id], buses: [Nf.id] }, 'Через вводное УЗО проходят все рабочие проводники защищаемых цепей.');
         cur = fire;
       }
       nBus = fire ? Nf : N0;
@@ -537,8 +631,8 @@
       R._hSrc = hSrc;
       if (rns.length) {
         const ws = [];
-        rns.forEach((r) => { ws.push(wire(hSrc(r.phase), inT(r, 'L'), r.phase, jSec, `${r.phase} → ${r.id} «L вход»`)); ws.push(wire(slot(N0), inT(r, 'N'), 'N', 2.5, `Шина N0 → ${r.id} N`)); });
-        step('Реле напряжения по фазам', `Три однофазных реле: ${rns.map((r) => `${r.id} — ${r.phase}`).join(', ')}. На «L вход» каждого — своя фаза (${sec(jSec)} мм²), на N — провод 2,5 мм² с шины N0. Каждое реле защищает однофазные группы своей фазы.`, { wires: ws.map((w) => w.id), devs: rns.map((r) => r.id) }, 'Трёхфазные потребители подключены до реле: если одно реле отключит свою фазу, двигатель не останется «на двух фазах».');
+        rns.forEach((r) => { ws.push(wire(hSrc(r.phase), inT(r, 'L'), r.phase, jSec, `${r.phase} → ${r.id} «L вход»`)); ws.push(wire(slot(nBus), inT(r, 'N'), 'N', 2.5, `Шина ${nBus.id} → ${r.id} N`)); });
+        step('Реле напряжения по фазам', `Три однофазных реле: ${rns.map((r) => `${r.id} — ${r.phase}`).join(', ')}. На «L вход» каждого — своя фаза (${sec(jSec)} мм²), на N — провод 2,5 мм² с шины ${nBus.id}. Каждое реле защищает однофазные группы своей фазы.`, { wires: ws.map((w) => w.id), devs: rns.map((r) => r.id) }, 'Трёхфазные потребители подключены до реле: если одно реле отключит свою фазу, двигатель не останется «на двух фазах».');
         if (xtB) {
           const ws2 = rns.map((r) => wire(outT(r, 'L'), inT(xtB, r.phase), r.phase, jSec, `${r.id} → ${xtB.id} ${r.phase}`));
           ws2.push(wire(slot(nBus), inT(xtB, 'N'), 'N', jSec, `Шина ${nBus.id} → ${xtB.id} N`));
@@ -592,14 +686,15 @@
         const brks = u.devs.slice(1);
         const fb = blockFeed(brks, () => outT(r, 'L'), 'гребёнка 1ф', ws);
         ws.push(wire(outT(r, 'N'), slot(u.nbus), 'N', jSec, `${r.id} N (низ) → шина ${u.nbus.id}`));
-        step(`Группа ${r.id}${three ? ' · ' + p : ''}`, `УЗО ${r.id} ${r.In} А / ${r.ma} мА тип ${r.rt}: сверху — фаза${three ? ' ' + p : ''} и ноль${xtB || xtH ? ' с распределительного блока' : ''}. ${fb.ids.length ? `Гребёнкой соедини верх ${brks.map((d) => d.id).join(', ')}; перемычкой ${sec(jSec)} мм² — нижнюю клемму L ${r.id} к первому автомату.` : `Перемычкой ${sec(jSec)} мм² — нижнюю клемму L ${r.id} на верх ${brks[0].id}.`}${jumpTxt(fb)} Нижнюю N ${r.id} — на ОТДЕЛЬНУЮ шину ${u.nbus.id}.`, { wires: ws.map((w) => w.id), devs: u.devs.map((d) => d.id), combs: fb.ids, buses: [u.nbus.id] }, 'Нули линий под этим УЗО — только с его шины, иначе УЗО будет выбивать или не защитит (ПУЭ 7.1.74).');
+        brks.forEach((d) => ws.push(wire(slot(u.nbus), inT(d, 'N'), 'N', jSec, `Шина ${u.nbus.id} → ${d.id} N`)));
+        step(`Группа ${r.id}${three ? ' · ' + p : ''}`, `УЗО ${r.id} ${r.In} А / ${r.ma} мА тип ${r.rt}: сверху — фаза${three ? ' ' + p : ''} и ноль${xtB || xtH ? ' с распределительного блока' : ''}. ${fb.ids.length ? `Совместимой гребёнкой с шагом в два модуля соединены только клеммы L аппаратов ${brks.map((d) => d.id).join(', ')}; перемычкой ${sec(jSec)} мм² — нижнюю клемму L ${r.id} к первому автомату.` : `Перемычкой ${sec(jSec)} мм² — нижнюю клемму L ${r.id} на верх ${brks[0].id}.`}${jumpTxt(fb)} Выход N ${r.id} идёт на отдельную шину ${u.nbus.id}. От неё идут входы N двухполюсных автоматов.`, { wires: ws.map((w) => w.id), devs: u.devs.map((d) => d.id), combs: fb.ids, buses: [u.nbus.id] }, 'В группе с общим ВДТ у каждой линии свой двухполюсный автомат (СП 256, А.1.1, изм. № 9). Нейтрали разных групп не соединяют.');
       } else if (u.type === 'grp4') {
         const l = u.lines[0];
         PH.forEach((p) => ws.push(wire(R._hSrc(p), inT(u.rcd, p), p, jSec, `→ ${u.rcd.id} ${p} (верх)`)));
         if (!l.noN) ws.push(wire(xtH ? xtOut(xtH, 'N') : slot(nBus), inT(u.rcd, 'N'), 'N', jSec, `→ ${u.rcd.id} N (верх)`));
         PH.forEach((p) => ws.push(wire(outT(u.rcd, p), inT(l.dev, p), p, Math.max(l.s, 2.5), `${u.rcd.id} ${p} (низ) → ${l.dev.id} ${p}`)));
         if (u.nbus) ws.push(wire(outT(u.rcd, 'N'), slot(u.nbus), 'N', Math.max(l.s, 2.5), `${u.rcd.id} N (низ) → шина ${u.nbus.id}`));
-        step(`Трёхфазная линия: ${l.name}`, `УЗО ${u.rcd.id} 4P ${u.rcd.In} А / ${u.rcd.ma} мА: сверху три фазы и ноль${rns.length ? ' (до реле напряжения)' : ''}. Снизу фазы — на верх автомата ${l.dev.id} 3P ${l.curve}${l.In}${u.nbus ? `, N — на шину ${u.nbus.id}` : ''}.`, { wires: ws.map((w) => w.id), devs: u.devs.map((d) => d.id), buses: u.nbus ? [u.nbus.id] : [] }, 'Через четырёхполюсное УЗО проходят все фазы и ноль, иначе оно увидит «утечку».');
+        step(`Трёхфазная линия: ${l.name}`, `УЗО ${u.rcd.id} 4P ${u.rcd.In} А / ${u.rcd.ma} мА: сверху три фазы${l.noN ? ' без нейтрали' : ' и ноль'}${rns.length ? ' (до реле напряжения)' : ''}. Снизу фазы — на верх автомата ${l.dev.id} 3P ${l.curve}${l.In}${u.nbus ? `, N — на шину ${u.nbus.id}` : ''}.`, { wires: ws.map((w) => w.id), devs: u.devs.map((d) => d.id), buses: u.nbus ? [u.nbus.id] : [] }, l.noN ? 'Возможность работы без N и схему цепи TEST проверь по паспорту именно этой модели.' : 'Все рабочие проводники этой цепи проходят через одно УЗО.');
       } else if (u.type === 'mcb3') {
         const devs = u.devs;
         const fb = blockFeed(devs, R._hSrc, 'гребёнка 3ф для 3P', ws);
@@ -625,7 +720,7 @@
       else cs.push(wire(T(l.dev, 'L>'), { ext: 'line', line: l.id, cond: cond(l.phase === 'L123' ? 'L1' : l.phase) }, cond(l.phase === 'L123' ? 'L1' : l.phase), l.s, `${l.dev.id} (низ) → кабель гр. ${num}`, { cable: num }));
       let nTo = '';
       if (!l.noN) {
-        if (l.how === 'rcbo') { cs.push(wire(T(l.dev, 'N>'), { ext: 'line', line: l.id, cond: 'N' }, 'N', l.s, `${l.dev.id} N (низ) → кабель гр. ${num}`, { cable: num })); nTo = `нижнюю клемму N ${l.dev.id}`; }
+        if (l.how === 'rcbo' || l.how === 'grp') { cs.push(wire(T(l.dev, 'N>'), { ext: 'line', line: l.id, cond: 'N' }, 'N', l.s, `${l.dev.id} N (низ) → кабель гр. ${num}`, { cable: num })); nTo = `нижнюю клемму N ${l.dev.id}`; }
         else {
           const u = units.find((x) => x.lines.includes(l));
           const b = u && u.nbus ? u.nbus : (l.how === 'forbid' ? N0 : nBus);
@@ -635,44 +730,77 @@
       }
       if (E !== 'TN-C') cs.push(wire(slot(PEb), { ext: 'line', line: l.id, cond: 'PE' }, 'PE', l.s, `Шина PE → кабель гр. ${num}`, { cable: num }));
       R.cables.push({ line: l, wires: cs.map((w) => w.id) });
-      step(`Гр. ${num}: ${l.name}`, `Кабель ${l.cableMark} ${l.cores}×${sec(l.s)}${l.len ? `, ≈ ${l.len} м` : ''}. ${ph3 ? 'Фазы L1, L2, L3' : 'Фазу'} — на нижние клеммы ${l.dev.id}${l.noN ? '' : `; ноль (синий) — на ${nTo}`}; ${E === 'TN-C' ? 'жёлто-зелёную жилу изолируй (PE в доме нет)' : 'жёлто-зелёную (PE) — на шину PE'}. Подпиши кабель «${num}».`, { wires: cs.map((w) => w.id), devs: [l.dev.id], lines: [l.id] }, l.how === 'grp' ? 'Ноль этой линии — только на шину её УЗО.' : l.how === 'rcbo' ? 'Ноль линии — только с выхода дифавтомата.' : '');
+      step(`Гр. ${num}: ${l.name}`, `Кабель ${l.cableMark} ${l.cores}×${sec(l.s)}${l.len ? `, ≈ ${l.len} м` : ''}. ${ph3 ? 'Фазы L1, L2, L3' : 'Фазу'} — на нижние клеммы ${l.dev.id}${l.noN ? '' : `; ноль (синий) — на ${nTo}`}; ${legacy ? 'схема PE не определена' : 'жёлто-зелёную (PE) — на шину PE'}. Подпиши кабель «${num}».`, { wires: cs.map((w) => w.id), devs: [l.dev.id], lines: [l.id] }, l.how === 'grp' ? 'Нейтраль линии идёт через свой двухполюсный автомат.' : l.how === 'rcbo' ? 'Ноль линии — только с выхода дифавтомата.' : '');
     });
     R.wires = W;
     R.combs = combs;
     step('Затяжка и оформление', 'Протяни все клеммы динамометрической отвёрткой по паспорту, подёргай каждый провод. Уложи и стяни провода, поставь лицевую панель и заглушки. Подпиши аппараты, вклей таблицу групп на дверь.', {}, 'Плохой контакт — главная причина нагрева и пожаров в щитах.');
-    step('Проверка и включение', 'Без напряжения проверь изоляцию линий мегаомметром (электронику отключи) и прозвони PE. Потом: вводной → проверь напряжение → УЗО и кнопка «Тест» на каждом → группы по одной.', {}, 'Подробно — уроки «Проверки и испытания» и «Первое включение».');
+    step('Проверка', 'Перед вводом в работу нужны осмотр, проверка защитных проводников, изоляции и автоматического отключения, испытания УДТ и другие проверки по проекту. Их проводит квалифицированный специалист. Кнопка TEST не заменяет измерения.', {}, 'ГОСТ Р 50571.16. Перейди к уроку «Проверки и испытания».');
     R.steps = steps;
 
     /* 12. проверки щита */
-    if (Icalc > inRating) chk('warn', `Расчётная мощность ≈ ${fmt(Pcalc)} кВт (установленная ${fmt(Pinst)} × Кс ${fmt(kc, 2)}), ток ≈ ${fmt(Icalc)} А — больше вводного ${inRating} А. Убери одновременность (реле приоритета, ночной тариф) или увеличь мощность по ТУ.`);
-    else chk('ok', `Расчётная мощность ≈ ${fmt(Pcalc)} кВт (установленная ${fmt(Pinst)} кВт × Кс ${fmt(kc, 2)}), ток ≈ ${fmt(Icalc)} А — вводной ${inRating} А справляется.`);
-    if (cfg.input.rating !== 'auto' && inRating > (nextStd(K.mcb, Iallow * 0.97) || 0)) chk('warn', `Вводной ${inRating} А больше, чем соответствует ${cfg.kw} кВт. Номинал вводного — по техническим условиям.`, 'ТУ сетевой компании');
-    const mustL = R.lines.filter((l) => l.k.rcd === 'must');
-    if (mustL.length && mustL.every((l) => l.rcd)) chk('ok', 'Все розеточные и «мокрые» линии защищены УЗО/дифавтоматами не более 30 мА.', 'ПУЭ 7.1.79, 7.1.82');
-    if (R.lines.some((l) => l.room === 'bath' && l.rcd && l.ma <= 10)) chk('ok', 'Отдельная линия ванной — с уставкой 10 мА.', 'СП 256 А.4.15');
-    if (forbid.length) chk('ok', 'Пожарная/охранная сигнализация подключена без УЗО и до реле напряжения.', 'ПУЭ 7.1.81');
-    if (E === 'TT') chk(fire ? 'ok' : 'err', fire ? 'Система TT: на вводе УЗО 100 мА тип S, на группах — УЗО/АВДТ. Проверь условие Ra·IΔn ≤ 50 В.' : 'Система TT: УЗО обязательно.', 'ПУЭ 1.7.59');
-    if (E === 'TN-C') chk('warn', 'Система TN-C: PE нет. УЗО 30 мА повышает безопасность, но корпуса не заземлены до перехода дома на TN-C-S. «Зануление» в розетках запрещено.', 'СП 256 А.1.7');
-    if (E === 'TN-C' && three && R.lines.some((l) => l.rcd && l.ph === 3)) chk('err', 'В четырёхпроводных трёхфазных цепях TN-C УЗО не применяют.', 'ПУЭ 1.7.80');
-    if (E === 'TN-C>S') chk('ok', 'PEN разделяется в этом щите: PEN → шина PE → перемычка на N; повторное заземление — на шину PE.', 'ПУЭ 1.7.135, 1.7.61');
-    if (cfg.overhead && !spd) chk('err', 'Ввод по воздушной линии — нужен УЗИП.', 'ПУЭ 7.1.22');
-    if (spd) chk('ok', `УЗИП ${spd.cls} стоит до УЗО и реле напряжения.`, 'СП 256 А.5.3');
-    if (rns.length) chk(rns[0].In >= inRating ? 'ok' : 'err', `Реле напряжения ${rns[0].In} А ${rns[0].In >= inRating ? '≥' : '<'} вводного ${inRating} А.`);
-    if (fire) chk('ok', `Противопожарное УЗО ${fire.ma} мА тип S — селективно с УЗО 30 мА ниже.`, 'ПУЭ 7.1.73, 7.1.84');
-    rGroups.forEach((g) => { if (g.leak > g.ma / 3) chk('warn', `На одно УЗО ${g.ma} мА приходится фоновая утечка ≈ ${fmt(g.leak)} мА (норма ≤ ${fmt(g.ma / 3)}).`, 'ПУЭ 7.1.83'); });
-    if (three) {
-      const vals = PH.map((p) => load[p]);
-      const mx = Math.max(...vals), mn = Math.min(...vals);
-      R.imbalance = mx > 0 ? (mx - mn) / mx * 100 : 0;
-      chk(R.imbalance > 30 ? 'warn' : 'ok', `Нагрузка фаз: L1 ${fmt(load.L1)} · L2 ${fmt(load.L2)} · L3 ${fmt(load.L3)} кВт (разница ${fmt(R.imbalance, 0)} %).`);
+    const overload = PH.filter((p) => R.phaseCurrent[p] > inRating + 1e-9);
+    const powerExceeded = Pcalc > cfg.kw + 1e-9;
+    if (overload.length) {
+      const byPhase = overload.map((p) => `${p} ≈ ${fmt(R.phaseCurrent[p])} А`).join(', ');
+      chk('warn', `${byPhase} при вводе ${inRating} А. Пересмотри одновременность${three ? ' и распределение по фазам' : ''}.`);
+    } else if (R.lines.length) chk('ok', `Оценка на самой нагруженной фазе ${fmt(Icalc)} А при номинале ввода ${inRating} А. Проверь реальные режимы работы.`);
+    if (powerExceeded) chk('warn', `Оценка спроса ${fmt(Pcalc)} кВт выше выделенных ${fmt(cfg.kw)} кВт. Номинал автомата не увеличивает разрешённую мощность.`);
+    if (inputValid && inKind === 'mcb' && inRating > (nextStd(K.mcb, Iallow) || 125)) chk('warn', `Вводной автомат ${inRating} А. При выделенной мощности ${fmt(cfg.kw)} кВт уточни допустимый номинал по ТУ.`);
+    const mustL = R.lines.filter((l) => l.mustProtect);
+    if (mustL.length && mustL.every((l) => l.rcd && l.ma <= l.target)) chk('ok', 'Уставки дополнительной защиты укладываются в пределы, заданные для выбранных линий.');
+    if (forbid.length) chk('warn', 'Цепь пожарной сигнализации выделена до реле и УДТ. Нужен отдельный проект, включая резерв питания и огнестойкость.', 'ПУЭ 7.1.81');
+    if (E === 'TT') {
+      // Само наличие аппарата на вводе не проверяет защиту при повреждении.
+      if (!fire) chk('err', 'В модели TT без вводного УДТ защита общей части щита не подтверждена. Проверь проект и защиту всех участков.', 'ПУЭ 1.7.59');
+      else chk('warn', 'TT. Проверь измеренное сопротивление заземления, непрерывность PE, условие Rₐ · IΔn ≤ 50 В и время отключения. Участок до первого УДТ требует отдельной проверки.', 'ПУЭ 1.7.59 · ГОСТ Р 50571.4.41-2022, 411.5');
     }
-    const maxLine = Math.max(0, ...R.lines.map((l) => l.In));
-    if (inKind === 'mcb' && maxLine >= inRating) chk('warn', `Автомат линии ${maxLine} А не меньше вводного ${inRating} А — при перегрузке может отключиться вводной (нет селективности).`);
-    if (inRating > 63) chk('warn', 'Ток ввода больше 63 А: обычные гребёнки и модульные УЗО на такой ток не рассчитаны — нужны аппараты и кросс-модуль на 100–125 А.');
+    if (E === 'TN-C>S') chk('warn', 'Проверь допустимость разделения PEN в этой точке, его сечение, повторное заземление и отсутствие связей N с PE ниже разделения.', 'ПУЭ 1.7.131, 1.7.135, 1.7.61');
+    if (!legacy && cfg.overhead && !spd) chk('err', 'Ввод по воздушной линии. Уточни защиту от импульсных перенапряжений.', 'ПУЭ 7.1.22');
+    if (spd) chk('warn', `${spd.id} показан перед УДТ. Класс, схема, резервный аппарат защиты и сечения требуют сверки с паспортом, системой заземления и молниезащитой.`, 'СП 256, А.5.3');
+    if (rns.length) chk(rns[0].In >= inRating ? 'ok' : 'err', `Реле напряжения ${rns[0].In} А ${rns[0].In >= inRating ? '≥' : '<'} номинала ввода ${inRating} А.`);
+    const leakCheck = (d, lines) => {
+      const leak = lines.reduce((sum, l) => sum + l.leak, 0);
+      if (leak > d.ma / 3) chk('warn', `${d.id} · ${d.ma} мА. Оценка утечки при полной нагрузке ${fmt(leak, 2)} мА выше трети уставки (${fmt(d.ma / 3, 2)} мА). Уточни токи по паспортам и режим работы.`, 'ПУЭ 7.1.83');
+    };
+    units.forEach((u) => {
+      if (u.rcd) leakCheck(u.rcd, u.lines);
+      if (u.type === 'rcbo') u.lines.forEach((l) => leakCheck(l.dev, [l]));
+    });
+    if (fire) leakCheck(fire, R.lines.filter((l) => l.how !== 'forbid'));
+    if (three) {
+      const mx = Math.max(...Object.values(R.phaseCurrent)), mn = Math.min(...Object.values(R.phaseCurrent));
+      R.imbalance = mx > 0 ? (mx - mn) / mx * 100 : 0;
+      const amps = PH.map((p) => `${p} ${fmt(R.phaseCurrent[p])} А`).join(' · ');
+      chk(R.imbalance > 30 ? 'warn' : 'ok', `${amps}. Разница оценок (макс − мин) / макс ≈ ${fmt(R.imbalance, 0)} %. Это показатель распределения нагрузок.`);
+    }
+    // Сравнение номиналов отбраковывает явные конфликты. Селективность
+    // при КЗ подтверждается для конкретной пары и расчётного тока повреждения.
+    R.selectivity = [];
+    if (inKind === 'mcb') R.lines.forEach((l) => {
+      const conflict = l.In >= inRating;
+      R.selectivity.push({ up: inp.id, down: l.dev.id, kind: 'mcb', state: conflict ? 'conflict' : 'review',
+        text: conflict ? `${l.In} А ≥ ${inRating} А. Ввод может отключиться первым.` : 'Нужны кривые, ток КЗ и таблица селективности изготовителя.' });
+    });
+    if (fire) R.devices.filter((d) => d !== fire && (d.type === 'rcd' || d.type === 'rcbo')).forEach((d) => {
+      const conflict = fire.ma < 3 * d.ma;
+      const text = conflict ? `${fire.ma} мА < 3 × ${d.ma} мА. Не выполнено соотношение уставок.` : `${fire.ma} мА ≥ 3 × ${d.ma} мА. Проверь временные характеристики.`;
+      R.selectivity.push({ up: fire.id, down: d.id, kind: 'rcd', state: conflict ? 'conflict' : 'review', text });
+      if (conflict) chk('err', `${fire.id} и ${d.id}. ${text}`, 'ПУЭ 7.1.73 · СП 256, А.4.2');
+    });
+    const conflicts = R.selectivity.filter((pair) => pair.kind === 'mcb' && pair.state === 'conflict');
+    if (conflicts.length) chk('warn', `Номинал не ниже вводного у ${conflicts.map((p) => p.down).join(', ')}. При перегрузке возможна потеря питания всего щита.`);
+    if (R.selectivity.length) R.notes.push('Селективность не подтверждена. Сравнение номиналов и уставок не заменяет проверку по времени, ожидаемому току КЗ и данным изготовителя.');
+    if (inRating > 63) chk('warn', 'Ввод больше 63 А. Уточни допустимые токи аппаратов, гребёнок и распределительных блоков.');
     const freeShare = R.layout.free / (R.layout.rails * R.layout.W);
     chk(freeShare < 0.15 ? 'warn' : 'ok', `Корпус на ${R.enclosure.modules} модулей: занято ${fmt(totalW, 1)}, свободно ${fmt(R.layout.free, 1)}${freeShare < 0.15 ? ' — маловато запаса' : ''}.`);
-    if (R.lines.some((l) => l.k.ded && l.how === 'grp')) chk('warn', 'Стиралка, посудомойка, бойлер или плита на общем УЗО с другими линиями — при утечке отключатся все. Удобнее отдельный дифавтомат.');
+    if (units.some((u) => u.type === 'grp' && u.lines.length > 1 && u.lines.some((l) => l.k.ded))) chk('warn', 'Стиралка, посудомойка, бойлер или плита на общем УЗО с другими линиями — при утечке отключатся все. Удобнее отдельный дифавтомат.');
     R.checks.sort((a, b) => ({ err: 0, warn: 1, ok: 2 }[a.level] - { err: 0, warn: 1, ok: 2 }[b.level]));
+
+    R.blocked = R.checks.some((c) => c.level === 'err');
+    if (R.blocked) {
+      R.steps = [{ title: 'Сначала исправь ошибки', text: R.checks[0].text, hl: {}, why: 'Открой проверки. До исправления ошибок учебные шаги скрыты, схема и перечень материалов предварительные.' }];
+    }
 
     /* 13. спецификация */
     const bm = {};
@@ -687,9 +815,18 @@
       else if (d.type === 'meter') add('meter', `${three ? 'Счётчик трёхфазный' : 'Счётчик однофазный'} — по ТУ (${d.mount === 'din' ? 'на DIN-рейку' : 'навесной'})`, 1);
       else if (d.type === 'xt') add('xt' + d.poles, `Кросс-модуль ${d.poles === 4 ? '4P (L1, L2, L3, N)' : '2P (L, N)'} на ${d.In > 100 ? 125 : 100} А`, 1);
     });
-    add('box', `Корпус щита на ${R.enclosure.modules} модулей (${R.layout.rails} × ${R.layout.W}), IP31 и выше`, 1);
+    add('box', `Корпус щита на ${R.enclosure.modules} модулей (${R.layout.rails} × ${R.layout.W}), IP по условиям установки`, 1);
     buses.forEach((b) => { const holes = Math.max(4, Math.ceil(b.terms.length * 1.3) + 1); add('bus' + b.id, `${b.kind === 'PE' ? 'Шина PE на корпус' : 'Шина N на изоляторах'} «${b.id}», отверстий ≥ ${holes}`, 1); });
-    combs.forEach((c) => add('comb' + c.conds.length, `Гребёнка ${c.conds.length === 3 ? '3P' : '1P'} 63 А (отрезок на ${c.devs.length} пол.) + торцевые заглушки`, 1));
+    combs.forEach((c) => {
+      const d = D.find((a) => a.id === c.devs[0]);
+      const name = `Гребёнка ${c.conds.length > 1 ? '3P' : '1P'} от ${Math.max(63, inRating)} А для ${d.type === 'rcbo' ? 'АВДТ' : 'автоматов'} (${c.devs.length} шт., шаг ${sec(d.w)} мод.) + заглушки`;
+      add('comb' + name, name, 1);
+    });
+    R.lines.forEach((l) => {
+      if (l.len <= 0 || l.kind === 'spare') return;
+      const name = `Кабель ${l.cableMark} ${l.cores}×${sec(l.s)} мм² (без запаса)`;
+      add('cable' + name, name, l.len, 'м');
+    });
     const lens = {}, ferr = {};
     W.forEach((w) => {
       if ((w.to && w.to.ext) || (w.from && w.from.ext)) return;
@@ -700,13 +837,13 @@
     const colorName = { L: 'коричневый', L1: 'коричневый', L2: 'чёрный', L3: 'серый', N: 'синий', PE: 'жёлто-зелёный', PEN: 'жёлто-зелёный (+ синие метки)' };
     Object.keys(lens).sort().forEach((k) => { const [c, m] = k.split('|'); add('w' + k, `Провод ПуГВ ${sec(m)} мм², ${colorName[c] || c}`, Math.ceil(lens[k] * 1.2 * 10) / 10, 'м'); });
     Object.keys(ferr).sort((a, b) => a - b).forEach((m) => add('f' + m, `Наконечник НШВИ ${sec(m)} мм²`, Math.ceil(ferr[m] * 1.2), 'шт'));
-    add('door', 'Провод ПуГВ 6 мм² жёлто-зелёный — перемычка двери', 0.5, 'м');
     add('misc', 'Маркировка, стяжки, заглушки на пустые места, сальники/вводы', 1, 'компл.');
     R.bom = Object.values(bm);
     R.groupsTable = R.lines.map((l) => {
       const u = units.find((x) => x.lines.includes(l));
-      return { num: l.num, name: l.name, dev: l.dev ? l.dev.id : '', how: l.how, prot: l.how === 'rcbo' ? `АВДТ ${l.curve}${l.In} ${l.ma} мА ${l.rt}` : `${l.ph === 3 && three ? '3P ' : ''}${l.curve}${l.In}` + (u && u.rcd ? ` + ${u.rcd.id} ${u.rcd.ma} мА` : ''), cable: `${l.cableMark} ${l.cores}×${sec(l.s)}`, len: l.len, p: l.p, I: l.I, phase: l.phase === 'L123' ? 'L1-L2-L3' : (three ? l.phase : 'L'), du: l.du, notes: l.notes };
+      return { num: l.num, name: l.name, dev: l.dev ? l.dev.id : '', how: l.how, prot: l.how === 'rcbo' ? `АВДТ ${l.curve}${l.In} ${l.ma} мА ${l.rt}` : `${l.ph === 3 && three ? '3P ' : l.how === 'grp' ? '2P ' : ''}${l.curve}${l.In}` + (u && u.rcd ? ` + ${u.rcd.id} ${u.rcd.ma} мА` : ''), cable: `${l.cableMark} ${l.cores}×${sec(l.s)}`, len: l.len, p: l.p, I: l.I, phase: l.phase === 'L123' ? 'L1-L2-L3' : (three ? l.phase : 'L'), du: l.du, notes: l.notes };
     });
+    if (cfg.railPlan && S.studio) S.studio.restoreLayout(R);
     R.three = three;
     R.TERMS = TERMS;
     return R;

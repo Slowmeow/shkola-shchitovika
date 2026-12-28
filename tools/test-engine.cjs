@@ -44,7 +44,13 @@ function check(name, cfg) {
   R.lines.forEach((l) => {
     if (!(l.In > 0)) fail(name, `линия ${l.name}: нет номинала`);
     if (!K.sections.includes(l.s)) fail(name, `линия ${l.name}: нестандартное сечение ${l.s}`);
-    if (l.In > (K.maxFor(l.s) || 125) && !R.checks.some((c) => c.level === 'err' && c.text.includes(l.name))) fail(name, `линия ${l.name}: ${l.In} А на ${l.s} мм² без ошибки в проверках`);
+    if (l.In > l.iz && !R.checks.some((c) => c.level === 'err' && c.text.includes(l.name))) fail(name, `линия ${l.name}: ${l.In} А на ${l.s} мм² без ошибки в проверках`);
+    if (l.how === 'grp') {
+      const wiring = R.wires.filter((w) => w.cond === 'N');
+      if (l.dev.poles !== 2 || !wiring.some((w) => w.to.dev === l.dev.id && w.to.term === 'N' && w.from.bus)
+        || !wiring.some((w) => w.from.dev === l.dev.id && w.from.term === 'N>' && w.to.line === l.id))
+        fail(name, 'нейтраль группы не проходит через её двухполюсный автомат');
+    }
     if (!isFinite(l.I) || !isFinite(l.du)) fail(name, `линия ${l.name}: ток или потеря не число`);
   });
   // 5. каждая линия получила аппарат и кабель
@@ -67,8 +73,53 @@ function check(name, cfg) {
     const pl = R.phaseLoad; const vals = [pl.L1, pl.L2, pl.L3];
     if (vals.some((v) => !isFinite(v))) fail(name, 'нагрузка фаз не число');
   }
+  if (R.blocked !== R.checks.some((c) => c.level === 'err')) fail(name, 'несогласованное состояние блокировки');
+  if (R.blocked && R.steps.some((s) => s.hl.wires)) fail(name, 'шаги подключения доступны при ошибке');
+  if (R.wires.some((w) => w.cond === 'PEN' && (w.to.dev || w.from.dev))) fail(name, 'PEN заведён в аппарат');
+  if (R.lines.some((l) => !R.blocked && l.mustProtect && (!l.rcd || l.ma > l.target))) fail(name, 'дополнительная защита не проверена');
   return R;
 }
+
+// Контрольные примеры по нормативным таблицам и обнаруженным ошибкам.
+let cases = 0;
+const expect = (ok, topic) => { cases++; if (!ok) fail('контрольный пример', topic); };
+const sample = (kind, extra, input) => E.build({ ...input, lines: [E.newLine(kind, null, extra)] });
+const one = (kind, extra, input) => sample(kind, extra, input).lines[0];
+expect(E.TERMS({ type: 'rcbo', poles: 4 }).bot.join() === 'L1>,L2>,L3>,N>', 'четырёхполюсный АВДТ');
+expect(K.ampacity(2.5, 1, 'B2') === 23 && K.ampacity(2.5, 3, 'B2') === 20, 'В.52.2 и В.52.4');
+expect(K.ampacity(6, 3, 'A2') === 29 && K.ampacity(6, 1, 'C') === 46, 'методы A2 и C');
+expect(one('sockets', { factor: 0.6 }).s === 4, 'коэффициент снижения тока');
+expect(sample('sockets', { sec: 2.5, factor: 0.6 }).blocked, 'неподходящий ручной кабель');
+expect(sample('sockets', { factor: 0 }).blocked, 'нулевой коэффициент');
+expect(sample('sockets', { p: 5 }).blocked, 'обычная розетка перегружена');
+expect(sample('sockets', { dev: { ma: 100 } }).blocked, '100 мА не заменяет 30');
+expect(one('light').rcd && sample('light', { rcd: 'no' }).blocked, 'УДТ освещения в жилье');
+expect(one('washer', { room: 'bath' }).ma === 30 && one('jacuzzi').ma === 10, 'А.4.15, изм. 9');
+expect(sample('jacuzzi', { dev: { ma: 30 } }).blocked, 'порог джакузи');
+expect(sample('motor3', {}, { phases: 1 }).blocked, 'однофазный ввод для двигателя');
+expect(one('custom', { sec: 1.5, len: 140 }).s === 1.5, 'нестираемый выбор сечения');
+const long = one('custom', { len: 65, dev: { curve: 'C' } });
+expect(long.s === 4 && Math.abs(long.du - 200 * long.I * 0.0225 * 65 / 4 / 230) < 1e-8, 'падение напряжения пересчитано после увеличения сечения по КЗ');
+const fixed = sample('stove1', { phase: 'L3' }, { phases: 3, kw: 15 });
+expect(fixed.phaseCurrent.L3 > 30 && fixed.phaseCurrent.L1 === 0 && fixed.checks.some((c) => c.level === 'warn' && c.text.includes('L3')), 'перегрузка одной фазы');
+const tri = sample('boiler-el', { len: 40 }, { phases: 3, fire: 'yes', rn: 'yes' });
+expect(Math.abs(tri.lines[0].I - 9000 / (Math.sqrt(3) * 400)) < 1e-9 && tri.imbalance === 0, 'симметричная трёхфазная нагрузка');
+expect(Math.abs(tri.lines[0].leak - 0.4 * tri.lines[0].I - 1.2) < 1e-8, 'полная длина фазных жил');
+const neutral = 'N' + tri.devices.find((d) => d.role === 'fire').id;
+expect(tri.devices.filter((d) => d.role === 'rn').every((d) => tri.wires.some((w) => w.from.bus === neutral && w.to.dev === d.id && w.to.term === 'N')), 'нейтрали реле после вводного УДТ');
+expect(tri.selectivity.some((p) => p.kind === 'rcd' && p.state === 'review'), 'тип S не гарантирует селективность');
+const cascade = sample('custom', { dev: { ma: 100 } }, { fire: 'yes' });
+expect(cascade.blocked && cascade.selectivity.some((p) => p.kind === 'rcd' && p.state === 'conflict'), 'несогласованные УДТ');
+expect(sample('sockets', {}, { earthing: 'TN-C', meter: 'din' }).blocked, 'TN-C');
+expect(sample('fire', {}, { earthing: 'TT' }).blocked, 'противоречие для системы TT и сигнализации');
+expect(sample('sockets', {}, { earthing: 'TT', fire: 'no' }).blocked, 'неподтверждённая защита ввода TT');
+expect(sample('light', { len: 20 }).bom.some((x) => x.name.startsWith('Кабель') && x.qty === 20), 'метраж линии');
+for (const f of S.formulas) {
+  const v = Object.fromEntries(f.calc.inputs.map((x) => [x.k, x.v]));
+  expect(!/NaN|Infinity|undefined|null|укажи число/.test(JSON.stringify(f.calc.run(v))), 'начальный расчёт ' + f.id);
+}
+expect(!JSON.stringify(S.formulaById['breaker-select'].calc.run({ ph: '1', c: 1, p: 100 })).includes('1,5 мм²'), 'вне ряда номиналов');
+console.log('Контрольных примеров: ' + cases);
 
 // встроенные проекты и щиты с фото
 S.projects.filter((p) => p.cfg).forEach((p) => check('проект ' + p.id, p.cfg));
@@ -90,6 +141,9 @@ for (let n = 0; n < N; n++) {
     if (rnd() < 0.5) l.p = Math.round(rnd() * 12 * 10) / 10;
     if (rnd() < 0.5) l.len = Math.round(rnd() * 120);
     if (rnd() < 0.2) l.room = pick(Object.keys(E.ROOMS));
+    if (rnd() < 0.3) l.method = pick(Object.keys(K.methods));
+    if (rnd() < 0.2) l.sec = pick(K.sections);
+    if (rnd() < 0.2) l.factor = pick([0.5, 0.8, 0.94]);
     if (rnd() < 0.15) l.rcd = pick(['yes', 'no', 'auto']);
     if (rnd() < 0.15) l.dev.type = pick(['mcb', 'rcbo', 'auto']);
     if (rnd() < 0.15) l.dev.in = pick(K.mcb);
