@@ -841,7 +841,14 @@
   function registerSW() {
     if (S.env !== 'pages' || !('serviceWorker' in navigator) || !window.isSecureContext) return;
     let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) return; reloading = true; location.reload(); });
+    let controlled = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // Первая установка только подключает кэш. На экране уже может идти работа.
+      if (!controlled) { controlled = !!navigator.serviceWorker.controller; return; }
+      if (reloading || !navigator.serviceWorker.controller) return;
+      reloading = true;
+      location.reload();
+    });
     navigator.serviceWorker.register('sw.js').then((reg) => {
       const offer = (w) => S.toast('Вышла новая версия приложения', { label: 'Обновить', run: () => w.postMessage('skip') });
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);

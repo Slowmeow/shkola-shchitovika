@@ -151,6 +151,22 @@ async function run(browser,touchMode){
 
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',headless:true});
-  try {await run(browser,false);await run(browser,true);}
+  try {
+    await run(browser,false);await run(browser,true);
+    const context=await browser.newContext({serviceWorkers:'allow'});
+    const page=await context.newPage();
+    let loads=0;
+    page.on('load',()=>loads++);
+    await page.goto(base+'builder');
+    await page.waitForSelector('.studio');
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    await page.waitForTimeout(500);
+    assert.equal(loads,1,'Подключение офлайн-кэша не должно перезапускать приложение');
+    await context.setOffline(true);
+    await page.reload();await page.waitForSelector('.studio');
+    await page.locator('.st-switch').first().click();
+    await context.close();
+    console.log('Первая установка без перезагрузки и повторный вход без сети проверены');
+  }
   finally {await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
