@@ -4,6 +4,7 @@
 app.html — исходник страницы (его же публикуют как артефакт в Claude).
 """
 import hashlib
+from page_policy import protect
 import json
 import re
 from pathlib import Path
@@ -24,6 +25,8 @@ assets.extend(['vendor/three-r160.min.js', 'razbory/index.json'])
 
 h = hashlib.sha1()
 h.update(app.encode('utf-8'))
+h.update((ROOT/'tools/page_policy.py').read_bytes())
+h.update((ROOT/'tools/build.py').read_bytes())
 for a in assets:
     p = ROOT / a
     if a not in ('./', 'index.html') and not a.startswith('razbory/') and p.is_file():
@@ -38,7 +41,7 @@ if not m:
 head_part = app[:m.start()]
 style = m.group(1)
 # на сайте шрифт свой (работает офлайн), а шапка заходит под системную полосу телефона
-style = ((ROOT / 'tools' / 'local-fonts.css').read_text(encoding='utf-8') + style
+style = ((ROOT / 'tools' / 'local-fonts.css').read_text(encoding='utf-8').replace('url(../fonts/','url(fonts/') + style
          + '\n.topbar{top:0;padding-top:env(safe-area-inset-top,0px);min-height:calc(var(--hdr) + env(safe-area-inset-top,0px))}\n')
 body = app[m.end():].strip()
 title = re.search(r'<title>(.*?)</title>', head_part).group(1)
@@ -76,7 +79,7 @@ html = f'''<!doctype html>
 </body>
 </html>
 '''
-(ROOT / 'index.html').write_text(html, encoding='utf-8', newline='\n')
+(ROOT / 'index.html').write_text(protect(html), encoding='utf-8', newline='\n')
 
 sw = (ROOT / 'sw.js').read_text(encoding='utf-8')
 sw = re.sub(r"const VERSION = '[^']*';", f"const VERSION = '{version}';", sw)

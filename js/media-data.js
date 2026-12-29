@@ -274,5 +274,185 @@ window.SHK.media = [
       "motors"
     ],
     "changes": "Первые 12 секунд. Убраны чёрные поля, перекодировано в MP4 без звука."
+  },
+  {
+    "filename": "wiki-41.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Lockout_Tagout_(14853353063).jpg",
+    "author": "NAVFAC",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "title": "Проверка блокировки оборудования перед работой",
+    "label": "Бригада",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-43.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Duspol_combi.jpg",
+    "author": "Rotkaeppchen68",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Двухполюсный указатель напряжения Benning Duspol combi",
+    "label": "Указатель",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-45.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Earth-wire.jpg",
+    "author": "Sun-kid",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Заземляющий проводник на опоре линии в Исландии",
+    "label": "Проводник",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-46.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Zemnici_soustava.jpg",
+    "author": "Jureff",
+    "license": "Общественное достояние",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/File:Zemnici_soustava.jpg",
+    "title": "Соединения заземлителя в траншее до засыпки грунтом",
+    "label": "Заземлитель",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-47.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Main_earthing_busbar.JPG",
+    "author": "Dmitry G",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "title": "Главная заземляющая шина под крышкой и без неё",
+    "label": "Шина",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-49.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:G-Sicherung_ausgel%C3%B6st.png",
+    "author": "SLXViper",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "title": "Перегоревший стеклянный предохранитель на 5 А",
+    "label": "Предохранитель",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-51.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:KNX_Controller.jpg",
+    "author": "Oferb65",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Контроллер KNX с сетевым интерфейсом",
+    "label": "Контроллер",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-52.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:EHouse_PRO_Building_Management_System_for_Central-switchboard.jpg",
+    "author": "iSys.PL",
+    "license": "Attribution",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/File:EHouse_PRO_Building_Management_System_for_Central-switchboard.jpg#Licensing",
+    "title": "Щит автоматизации здания с модулями eHouse PRO",
+    "label": "Автоматика",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-53.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Crimp_Tool_For_Bootlace_Ferrules.jpg",
+    "author": "SeanMiller",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Пресс-клещи для втулочных наконечников",
+    "label": "Пресс-клещи",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-54.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Wire_ferrule_crimper,_KBT_brand_(open).jpg",
+    "author": "Retired electrician",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "title": "Открытая матрица пресс-клещей для втулочных наконечников",
+    "label": "Матрица",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-55.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Lux_1000V_PP.jpg",
+    "author": "Dmitry G",
+    "license": "Общественное достояние",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/File:Lux_1000V_PP.jpg",
+    "title": "Пассатижи с изолированными рукоятками",
+    "label": "Пассатижи",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-56.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Electric_insulated_screwdriver_77-1432.JPG",
+    "author": "Dmitry G",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "title": "Отвёртка с изоляцией на стержне",
+    "label": "Отвёртка",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-57.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Electrician_reading_schematic.jpg",
+    "author": "Sid Mbog",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Электрик сверяет проводку со схемой",
+    "label": "Чтение схемы",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-58.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:RFX_Transformateur_distribution.jpg",
+    "author": "Sarang",
+    "license": "Общественное достояние",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/File:RFX_Transformateur_distribution.jpg",
+    "title": "Распределительный трансформатор на опоре во Франции",
+    "label": "Трансформатор",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-59.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Transformer_on_Pole.JPG",
+    "author": "Ksd5",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "title": "Трансформатор и уличный светильник на опоре в США",
+    "label": "Линия",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-60.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Electrician_Gloves_Klein_Tools.png",
+    "author": "Klein Tools",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Рабочие перчатки. По фото нельзя подтвердить защиту от напряжения",
+    "label": "Перчатки",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-61.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Busbars_for_earthing.JPG",
+    "author": "Dmitry G",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "title": "Шины заземления разной длины",
+    "label": "Шины",
+    "changes": "Веб-версия в формате WebP."
+  },
+  {
+    "filename": "wiki-63.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Lockout_tongs.jpg",
+    "author": "Wtshymanski",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Блокировочная скоба и навесной замок",
+    "label": "Блокировка",
+    "changes": "Веб-версия в формате WebP."
   }
 ];

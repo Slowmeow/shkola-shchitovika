@@ -128,7 +128,7 @@
         <div class="learn-filters"><input type="search" class="inp" id="lessonFilter" placeholder="Найти урок" aria-label="Поиск по всем урокам"></div>
         <div id="lessonFound"></div><div data-tracks>
         <nav class="tabs-in" aria-label="Направления" style="margin-top:18px">${S.program.map((t) => { const n = S.course.filter((m) => m.track === t.id).reduce((x, m) => x + m.lessons.length, 0); if(!n && track.id!==t.id)return ''; return `<a href="#course.${t.id}" data-go="course.${t.id}" aria-selected="${t.id === track.id}">${esc(t.title.split(':')[0])} <span class="counter">${n}</span></a>`; }).join('')}</nav>
-        ${S.trackPicture(track)}
+        ${S.missionTrail(tl)||S.trackPicture(track)}
         ${tl.length?'':'<p class="track-about muted">Уроки этого направления сейчас пишутся.</p>'}
         <div>${mods.map((m) => {
           const md = m.lessons.filter((l) => isDone(l.id)).length;
@@ -137,7 +137,7 @@
           const planned = m.plan.filter((p) => !m.lessons.some((l) => l.id === p.id));
           const play=(open&&resume)||m.lessons.find(l=>!isDone(l.id))||m.lessons[0];
           return `<div class="learn-module"><details class="mod"${open ? ' open' : ''}><summary title="${esc(m.sub)}">${ringNode(m.lessons.length ? md / m.lessons.length : 0, m.n, m.lessons.length > 0 && md === m.lessons.length)}<span class="mt"><b>${esc(m.title)}</b></span><span class="side">${st ? starsHTML(st) : ''}<span>${md}/${m.lessons.length}${planned.length ? ` · +${planned.length} скоро` : ''}</span></span></summary>
-            ${m.lessons.map((l,i) => { const q = store.data.quiz[l.id]; const now = resume?.id === l.id; return `<a class="lrow${now?' learn-resume':''}" href="#lesson.${l.id}" data-go="lesson.${l.id}"><span class="learn-mark">${S.lessonArt(l.id,i)}<span class="dot ${isDone(l.id) ? 'done' : isKnown(l) ? 'known' : now ? 'now' : ''}">${isDone(l.id) ? S.icon('check') : ''}</span></span><span class="t"><b>${esc(l.title)}</b><span>${l.min} мин${q ? ` · тест ${q.s}/${q.t}` : ''}${isKnown(l) && !isDone(l.id) ? ' · ты это делал' : ''}</span></span>${now?`<span class="btn primary">${done||store.data.last==='lesson.'+l.id?'Дальше':'Начать'}</span>`:xpBadge(isDone(l.id),40)}</a>`; }).join('')}
+            ${m.lessons.map((l,i) => { const q = store.data.quiz[l.id]; const now = resume?.id === l.id; return `<a class="lrow${now?' learn-resume':''}" href="#lesson.${l.id}" data-go="lesson.${l.id}"><span class="learn-mark">${S.lessonArt(l.id,i)}<span class="dot ${isDone(l.id) ? 'done' : isKnown(l) ? 'known' : now ? 'now' : ''}">${isDone(l.id) ? S.icon('check') : ''}</span></span><span class="t"><b>${esc(l.title)}</b><span>${l.min} мин${S.missionMark(l.id)}${q ? ` · тест ${q.s}/${q.t}` : ''}${isKnown(l) && !isDone(l.id) ? ' · ты это делал' : ''}</span></span>${now?`<span class="btn primary">${done||store.data.last==='lesson.'+l.id?'Дальше':'Начать'}</span>`:xpBadge(isDone(l.id),40)}</a>`; }).join('')}
             ${planned.map((p) => `<div class="lrow" style="opacity:.55"><span class="dot"></span><span class="t"><b>${esc(p.title)}</b><span>скоро</span></span>${S.icon('lock')}</div>`).join('')}</details>${play?`<button type="button" class="btn listen-track" data-listen-id="${play.id}" aria-label="Слушать с урока «${esc(play.title)}»" title="Слушать с урока «${esc(play.title)}»">${S.icon('volume')}</button>`:''}</div>`;
         }).join('')}</div>
         </div></div>`;
@@ -164,7 +164,7 @@
           <span class="muted">${l.min} мин</span>
           <div class="read-sound" role="group" aria-label="Слушать"><button class="btn" type="button" data-listen aria-label="Слушать урок" title="Слушать весь урок">${S.icon('volume')}Урок</button><button type="button" class="btn" data-hear-section aria-label="Слушать текущую часть" title="Слушать текущую часть">Часть</button></div>
           </div>
-          <div class="seg"><button data-read>Теория</button>${l.problems?.length?'<button data-read>Задачи</button>':''}${l.quiz?.length?'<button data-read>Тест</button>':''}</div>
+          <div class="seg"><button data-play-tab>Игра</button><button data-read>Теория</button>${l.problems?.length?'<button data-read>Задачи</button>':''}${l.quiz?.length?'<button data-read>Тест</button>':''}</div>
           <div class="bar read-progress"><i></i></div>
         </div>
         <article class="prose">${l.html}</article>
@@ -892,27 +892,32 @@
     </div>`;
   }
   const importData = async (raw) => {
-    let obj = null;
-    const txt = String(raw || '').trim();
-    try {
-      if (/SHK1[zj]\./.test(txt)) obj = await S.codec.decode(txt);
-      else obj = JSON.parse(txt);
-    } catch (e) { S.toast('Не получилось прочитать копию: ' + (e.message || 'ошибка')); return; }
-    const data = obj && obj.kind === 'progress' && obj.data ? obj.data : obj;
-    if (!data || typeof data !== 'object' || !(data.done || data.xp || data.quiz)) { S.toast('Это не копия прогресса «Школы щитовика»'); return; }
     const before = R.total();
     const lessonsBefore = Object.keys(store.data.done).length;
-    const n = store.merge(data);
-    store.touch('import');
+    const oldDraft = store.data.draft;
+    let changed;
+    try { changed = await store.restore(raw); }
+    catch (e) { S.toast(e.message || 'Не удалось восстановить копию.'); return; }
+    // При следующем открытии прочитать новый черновик, даже если конструктор
+    // уже открывали в этом сеансе. Предыдущий остаётся доступен по Ctrl+Z.
+    if (changed && store.data.draft && (!oldDraft || store.data.draft.updated > oldDraft.updated)) {
+      if (B_) history.push(snapshot());
+      else if (oldDraft) history.push(JSON.stringify({ cfg: oldDraft.cfg, id: oldDraft.id }));
+      if (history.length > 60) history.shift();
+      future.length = 0;
+      previous = lastKey = '';
+      B_ = null;
+    }
     const lessonsAfter = Object.keys(store.data.done).length;
     S.closeSheet();
-    S.toast(n ? `Готово: +${lessonsAfter - lessonsBefore} уроков, +${R.total() - before} XP` : 'Всё из копии уже есть — ничего не изменилось');
+    const delta = [lessonsAfter > lessonsBefore ? `+${lessonsAfter - lessonsBefore} ${S.plural(lessonsAfter - lessonsBefore, 'урок', 'урока', 'уроков')}` : '', R.total() > before ? `+${R.total() - before} XP` : ''].filter(Boolean);
+    S.toast(changed ? ['Копия восстановлена', ...delta].join(' · ') : 'Все записи из копии уже есть.');
     S.render();
   };
   function mountData(root) {
     root.addEventListener('click', async (e) => {
       if (e.target.closest('[data-exp]')) {
-        const r = await S.saveFile(`shkola-progress-${S.today()}.json`, JSON.stringify(store.exportObj(), null, 1), 'application/json');
+        const r = await S.saveFile(`shkola-progress-${S.today()}.json`, JSON.stringify(store.exportObj()), 'application/json');
         if (r === 'saved' || r === 'shown') S.bus.emit('backup');
         return;
       }
@@ -947,12 +952,15 @@
     if (f) f.addEventListener('change', () => {
       const file = f.files && f.files[0];
       if (!file) return;
-      if (file.size > 5 * 1024 * 1024) { S.toast('Файл слишком большой для копии'); return; }
-      const rd = new FileReader();
-      rd.onload = () => importData(rd.result);
-      rd.onerror = () => S.toast('Не получилось прочитать файл');
-      rd.readAsText(file);
       f.value = '';
+      if (!file.size || file.size > S.codec.maxBytes) { S.toast('Выбери непустую копию до 5 МБ.'); return; }
+      const rd = new FileReader();
+      rd.onload = () => {
+        try { importData(new TextDecoder('utf-8', { fatal:true }).decode(rd.result)); }
+        catch (e) { S.toast('Файл должен быть копией в формате UTF-8.'); }
+      };
+      rd.onerror = () => S.toast('Не получилось прочитать файл');
+      rd.readAsArrayBuffer(file);
     });
     if (!S.persist.asked) S.askPersist().then(() => { if (S.current.name === 'profile' && S.current.arg === 'data') S.softRender(); });
   }

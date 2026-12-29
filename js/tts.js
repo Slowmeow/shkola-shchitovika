@@ -158,18 +158,22 @@
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* приватный режим */ } };
   const isRu = (v) => /^ru(-|_|$)/i.test(v.lang);
-  // естественнее звучат нейросетевые голоса (Natural, Neural, Enhanced) и сетевые (localService = false)
-  const isNatural = (v) => /Natural|Neural|Online|Enhanced|Premium|улучш/i.test(v.name) || v.localService === false;
+  const isLocal = (v) => v.localService === true;
+  const isNatural = (v) => /Natural|Neural|Online|Enhanced|Premium|улучш/i.test(v.name);
+  const voiceKey = (v) => JSON.stringify([v.voiceURI, v.name, v.lang, isLocal(v)]);
+  const preference = 'shk:ttsChosenVoice';
+  let chosen = lsGet(preference);
   const voiceRank = (v) => (/Natural|Neural/i.test(v.name) ? 0 : isNatural(v) ? 1 : /Google|Milena|Yuri|Irina|Pavel|Svetlana|Dmitry/i.test(v.name) ? 2 : 3);
   T.voices = () => {
     const sy = synth(); if (!sy) return [];
     // Edge иногда отдаёт неполные записи вида «Microsoft undefined Online (Natural)» — такие пропускаем
-    return sy.getVoices().filter((v) => isRu(v) && v.name && !/undefined/.test(v.name)).sort((a, b) => voiceRank(a) - voiceRank(b) || a.name.localeCompare(b.name));
+    return sy.getVoices().filter((v) => isRu(v) && v.name && !/undefined/.test(v.name)).sort((a, b) => Number(isLocal(b)) - Number(isLocal(a)) || voiceRank(a) - voiceRank(b) || a.name.localeCompare(b.name));
   };
-  const pickVoice = () => {
-    const vs = T.voices();
-    const saved = lsGet('shk:ttsVoice');
-    return vs.find((v) => v.voiceURI === saved) || vs[0] || null;
+  const pickVoice = (vs) => {
+    // У старой настройки нет подтверждения передачи текста. Восстанавливаем
+    // её только для явно локальных голосов. Не используем голос браузера вслепую.
+    const saved = chosen == null ? lsGet('shk:ttsVoice') : null;
+    return vs.find(v=>voiceKey(v)===chosen) || vs.find(v=>isLocal(v) && v.voiceURI===saved) || vs.find(isLocal) || null;
   };
   const chunks = (paras) => {
     const out = [];
@@ -219,7 +223,7 @@
 <li>Вернись сюда, закрой окно «Слушать» и открой его снова: новый голос появится в списке.</li></ol>
 <p><b>iPhone.</b> Открой «Настройки», затем «Универсальный доступ», «Устный контент», «Голоса» и «Русский». Выбери голос, и если для него предложена улучшенная версия, скачай её: после загрузки она обычно появляется в списке «Голос».</p>
 <p><b>Компьютер.</b> В браузере Microsoft Edge есть голоса с пометкой «Online (Natural)»: они звучат естественнее всего, но работают только при подключённом интернете. В Chrome естественнее звучит сетевой голос «Google русский».</p>
-<p>Голоса, которые обычно звучат естественнее, отмечены в списке звёздочкой и стоят первыми.</p></div></details>`;
+<p>Первыми показаны голоса на устройстве. Звёздочка отмечает улучшенные варианты. Для голоса через интернет браузер может отправлять текст в службу озвучки. Выбор запоминается на этом устройстве.</p></div></details>`;
 
   const ordered=()=>S.course.flatMap(m=>m.lessons);
   T.open = (title, paras, key, autoplay=false) => {
@@ -250,7 +254,8 @@
         <p class="small muted" data-tts-status role="status"></p>
         <div class="tts-bar"><label class="small muted" for="ttsRate">Скорость</label><input id="ttsRate" type="range" min="0.6" max="1.8" step="0.1" value="${rate}" style="flex:1;min-width:90px;accent-color:var(--accent)"><span class="mono small" data-tts-rate>${rate.toFixed(1)}×</span></div>
         <div class="tts-text" id="ttsView" tabindex="0" role="region" aria-label="Текст озвучки">${textHTML}</div>
-        <div class="tts-bar"><label class="small muted" for="ttsVoice">Голос</label><select class="inp" id="ttsVoice" style="flex:1;min-width:0;width:auto"></select><button class="btn" type="button" data-tts-try>${S.icon('volume')}Проба</button></div>
+        <div class="tts-bar"><label class="small muted" for="ttsVoice">Голос</label><select class="inp" id="ttsVoice" aria-describedby="ttsPrivacy" style="flex:1;min-width:0;width:auto"></select><button class="btn" type="button" data-tts-try>${S.icon('volume')}Проба</button></div>
+        <p class="small muted" id="ttsPrivacy" aria-live="polite"></p>
         ${HELP}` : `<div class="flash warn">${sy ? 'На этой странице нет текста для чтения.' : 'В этом браузере нет встроенной озвучки. Скопируй текст и вставь в любое приложение для чтения вслух.'}</div>`}
       <textarea class="inp" id="ttsPlainView" readonly ${sy && n ? 'hidden ' : ''}style="min-height:40vh;font-size:14px;line-height:1.6">${esc(sy && n ? plain : spoken.join('\n\n'))}</textarea>
       <div class="row"><button class="btn" type="button" data-tts-copy>${S.icon('copy')}Скопировать текст</button><button class="btn" type="button" data-tts-save>${S.icon('download')}Скачать .txt</button>${sy && n ? '<label class="check small" style="align-items:center"><input type="checkbox" id="ttsPlain"><span>Сокращения как есть</span></label>' : ''}</div>
@@ -290,9 +295,10 @@
           if (state.i >= n) { state.playing = false; state.i = 0; posSave(state.key, parts, 0);
             if(current && queue[index+1] && $('[data-loop]').checked) {jump(queue[index+1],true);return;}
             show(true); status.textContent = 'Прочитано до конца. В следующий раз чтение начнётся сначала.'; return; }
+          if (!allowed()) { pause('Выбери русский голос или установи его на устройстве.'); return; }
           const u = new SpeechSynthesisUtterance(parts[state.i].t);
           u.lang = 'ru-RU'; u.rate = rate;
-          voice = voice || pickVoice(); if (voice) u.voice = voice;
+          u.voice = voice;
           u.onend = () => { if (g !== state.gen || !state.playing) return; state.i++; speak(); };
           u.onerror = () => { if (g !== state.gen) return; state.playing = false; show(); status.textContent = 'Озвучка прервалась. Нажми «Продолжить» или скопируй текст.'; };
           posSave(state.key, parts, state.i);
@@ -313,7 +319,7 @@
         };
         playBtn.addEventListener('click', () => {
           if (state.playing) { pause('Пауза. Место запомнено.'); return; }
-          status.textContent = T.voices().length ? '' : 'Русский голос не найден, поэтому будет голос по умолчанию. Как поставить русский голос — ниже, в «Как сделать голос естественнее».';
+          status.textContent = '';
           state.playing = true; run();
         });
         $('[data-tts-pc]').addEventListener('click', () => go(state.i - 1));
@@ -333,24 +339,48 @@
         const rateEl = $('#ttsRate');
         rateEl.addEventListener('input', () => { rate = Number(rateEl.value); $('[data-tts-rate]').textContent = rate.toFixed(1) + '×'; lsSet('shk:ttsRate', String(rate)); });
         rateEl.addEventListener('change', () => { if (state.playing) run(); });
-        const vsel = $('#ttsVoice');
+        const vsel = $('#ttsVoice'), privacy = $('#ttsPrivacy'), preview = $('[data-tts-try]');
+        const allowed = () => voice && (isLocal(voice) || voiceKey(voice) === chosen);
+        const describeVoice = vs => {
+          preview.disabled = !allowed();
+          privacy.textContent = !vs.length ? 'Пока нет русского голоса. Установи голос на устройстве или скопируй текст.'
+            : !voice ? 'Локального голоса нет. Если выбрать сетевой, браузер может передать текст службе озвучки.'
+            : !isLocal(voice) ? 'Выбран сетевой голос. Браузер может передать текст службе озвучки. Выбор сохранён для следующих прослушиваний.'
+            : vs.some(v=>!isLocal(v)) ? 'Голос на устройстве. При выборе сетевого голоса браузер может передать текст службе озвучки.'
+            : 'Браузер указал, что голос работает на устройстве.';
+        };
         const fillVoices = () => {
           const vs = T.voices();
-          voice = pickVoice();
-          vsel.innerHTML = vs.length ? vs.map((v) => `<option value="${esc(v.voiceURI)}"${voice && v.voiceURI === voice.voiceURI ? ' selected' : ''}>${isNatural(v) ? '★ ' : ''}${esc(v.name)}${v.localService === false ? ' — через интернет' : ''}</option>`).join('') : '<option value="">Русского голоса нет — голос по умолчанию</option>';
+          const next = pickVoice(vs);
+          if (state.playing && (!next || !voice || voiceKey(next) !== voiceKey(voice))) pause('Список голосов изменился. Проверь выбор и продолжи.');
+          voice = next;
+          const none = vs.some(isLocal) ? '' : '<option value="">Только на устройстве</option>';
+          vsel.innerHTML = none + vs.map(v => `<option value="${esc(voiceKey(v))}"${voice === v ? ' selected' : ''}>${isLocal(v) ? '' : 'Сеть · '}${isNatural(v) ? '★ ' : ''}${esc(v.name)}</option>`).join('');
           vsel.disabled = !vs.length;
+          describeVoice(vs);
           if (!vs.length && sy.getVoices().length) $('[data-tts-help]').open = true;
         };
         fillVoices();
         if (onVoices && sy.removeEventListener) sy.removeEventListener('voiceschanged', onVoices);
         onVoices = fillVoices;
         if (sy.addEventListener) sy.addEventListener('voiceschanged', onVoices); else sy.onvoiceschanged = onVoices;
-        vsel.addEventListener('change', () => { voice = T.voices().find((v) => v.voiceURI === vsel.value) || null; lsSet('shk:ttsVoice', vsel.value); if (state.playing) run(); });
-        $('[data-tts-try]').addEventListener('click', () => {
+        vsel.addEventListener('change', () => {
+          const vs = T.voices();
+          voice = vs.find(v=>voiceKey(v)===vsel.value) || null;
+          chosen = voice ? voiceKey(voice) : '';
+          lsSet(preference, chosen);
+          describeVoice(vs);
+          if (!voice || !isLocal(voice)) pause(voice ? 'Чтобы начать сетевую озвучку, нажми «Слушать».' : 'Сетевая озвучка выключена.');
+          else if (state.playing) run();
+          else { T.stop(); status.textContent=''; }
+        });
+        preview.addEventListener('click', () => {
+          if (!allowed()) return;
           if (state.playing) pause();
+          const g = state.gen;
           const u = new SpeechSynthesisUtterance('Так звучит этот голос. Автоматический выключатель защищает кабель от перегрузки и от короткого замыкания.');
-          u.lang = 'ru-RU'; u.rate = rate; if (voice) u.voice = voice;
-          if (sy.speaking || sy.pending) { sy.cancel(); setTimeout(() => sy.speak(u), 80); } else sy.speak(u);
+          u.lang = 'ru-RU'; u.rate = rate; u.voice = voice;
+          if (sy.speaking || sy.pending) { sy.cancel(); setTimeout(() => { if (state.gen===g && allowed() && voice===u.voice) sy.speak(u); }, 80); } else sy.speak(u);
         });
         if (plainChk) plainChk.addEventListener('change', () => { view.hidden = plainChk.checked; plainBox.hidden = !plainChk.checked; });
         status.textContent = state.i ? 'Продолжу с того места, где ты остановился. Начать заново — кнопка «С начала».' : 'Нажми «Слушать». Перематывать можно ползунком, кнопками или нажатием на фразу в тексте.';

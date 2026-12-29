@@ -12,24 +12,27 @@
     question: { t: 'Вопрос', ic: 'chat', c1: '#0969da', c2: '#54aeff', ph: 'Что хочешь узнать? Например: почему нули разных УЗО нельзя объединять?', def: 'Вопрос' },
     panel: { t: 'Мой щит', ic: 'panel', c1: '#1a7f37', c2: '#4ac26b', ph: 'Что проверить? Например: правильно ли выбраны автоматы и сечения, можно ли дешевле.', def: 'Проверь мой щит' },
     progress: { t: 'Мой прогресс', ic: 'trophy', c1: '#8250df', c2: '#c297ff', ph: 'Например: что повторить перед экзаменом? Дай задание на неделю.', def: 'Что мне подтянуть?' },
-    photo: { t: 'Фото щита', ic: 'camera', c1: '#bc4c00', c2: '#fb8f44', ph: 'Что за щит и что непонятно? Фото прикрепишь на GitHub следующим шагом.', def: 'Разбери фото щита' },
-    gear: { t: 'Паспорт оборудования', ic: 'doc', c1: '#0e7490', c2: '#22d3ee', ph: 'Что это за аппарат или материал и что хочешь узнать? Фото паспорта прикрепишь на GitHub следующим шагом.', def: 'Разбери паспорт оборудования' },
+    photo: { t: 'Фото щита', ic: 'camera', c1: '#bc4c00', c2: '#fb8f44', ph: 'Что за щит и что непонятно? Убери с фото личные данные.', def: 'Разбери фото щита' },
+    gear: { t: 'Паспорт оборудования', ic: 'doc', c1: '#0e7490', c2: '#22d3ee', ph: 'Что это за аппарат или материал и что хочешь узнать? Убери с фото личные данные.', def: 'Разбери паспорт оборудования' },
     bug: { t: 'Ошибка в приложении', ic: 'alert', c1: '#cf222e', c2: '#ff8182', ph: 'Где и что пошло не так? Например: в уроке «УЗО» картинка не помещается на экран.', def: 'Ошибка в приложении' }
   };
   Y.TYPES = TYPES;
 
   /* ---------- данные заявки ---------- */
   Y.minCfg = (cfg) => {
-    const c = JSON.parse(JSON.stringify(cfg || {}));
+    const c = {};
+    for(const key of ['railWidth','object','phases','kw','earthing','overhead','meter','rn','spd','fire','scheme','compact','wide','reserve','zext']){
+      if(['number','string','boolean'].includes(typeof cfg?.[key])) c[key]=cfg[key];
+    }
+    if(cfg?.input)c.input={kind:cfg.input.kind,rating:cfg.input.rating};
+    c.lines=Array.isArray(cfg?.lines)?cfg.lines:[];
     const d = E.defaultCfg();
     ['object', 'phases', 'kw', 'earthing', 'overhead', 'meter', 'rn', 'spd', 'fire', 'scheme', 'compact', 'wide', 'reserve', 'zext'].forEach((k) => { if (k in c && JSON.stringify(c[k]) === JSON.stringify(d[k])) delete c[k]; });
     if (c.input && JSON.stringify(c.input) === JSON.stringify(d.input)) delete c.input;
-    delete c.v;
-    delete c.prices; // Смета не нужна для проверки электрической схемы.
     c.lines = (c.lines || []).map((l) => {
-      const base = E.newLine(E.KINDS[l.kind] ? l.kind : 'custom');
+      const base = E.newLine(Object.hasOwn(E.KINDS,l.kind) ? l.kind : 'custom');
       const o = { kind: l.kind };
-      ['name', 'p', 'ph', 'len', 'room', 'rcd', 'phase', 'sec', 'method', 'factor'].forEach((k) => { if (l[k] !== undefined && l[k] !== base[k]) o[k] = l[k]; });
+      ['p', 'ph', 'len', 'room', 'rcd', 'phase', 'sec', 'method', 'factor'].forEach((k) => { if (l[k] !== undefined && l[k] !== base[k]) o[k] = l[k]; });
       const dv = {};
       ['type', 'in', 'curve', 'ma', 'rt'].forEach((k) => { if (l.dev && l.dev[k] !== undefined && l.dev[k] !== 'auto') dv[k] = l.dev[k]; });
       if (Object.keys(dv).length) o.dev = dv;
@@ -53,8 +56,8 @@
     if (type === 'panel' && data.sum) { const s = data.sum; return `Щит «${data.name}» — ${s.lines} ${S.plural(s.lines, 'линия', 'линии', 'линий')}, ${s.three ? '3 фазы' : '1 фаза'} ${S.fmt(s.kw)} кВт, вводной ${s.input} А, ошибок: ${s.errs}, замечаний: ${s.warns}`; }
     if (type === 'panel') return `Щит «${data.name}»`;
     if (type === 'progress') return `Прогресс: ${data.done.length} из ${data.total} уроков, серия ${data.streak} дн., слабые темы: ${data.weak.length}`;
-    if (type === 'photo') return 'Фото щита — прикреплены ниже';
-    if (type === 'gear') return 'Фото паспорта — прикреплены ниже';
+    if (type === 'photo') return 'Фото щита приложи отдельно';
+    if (type === 'gear') return 'Фото паспорта приложи отдельно';
     if (type === 'bug') return `Раздел: ${data.route || '—'}`;
     if (data.lesson) { const l = (S.course || []).reduce((a, m) => a.concat(m.lessons), []).find((x) => x.id === data.lesson); return `Урок: ${l ? l.title : data.lesson}`; }
     return '';
@@ -70,37 +73,46 @@
     if (opts.cfg) panelOpts.push(['cur', `Текущий: ${opts.cfg.name || 'щит'}`, opts.cfg]);
     else if (draft) panelOpts.push(['draft', `Из конструктора: ${draft.name || 'щит'}`, draft]);
     projects.forEach((p) => panelOpts.push(['p:' + p.id, `Мой щит: ${p.name}`, p.cfg]));
-    const body = S.sheet(`${S.icon('send')} Отправить Claude на разбор`, `<div class="stack">
+    const body = S.sheet(`${S.icon('send')} Подготовить разбор`, `<div class="stack">
       <div class="seg" role="group" data-ty>${Object.entries(TYPES).map(([k, v]) => `<button type="button" data-v="${k}" aria-pressed="${k === type}">${v.t}</button>`).join('')}</div>
       <div class="field"><label for="rqTitle">Заголовок</label><input class="inp" id="rqTitle" maxlength="120" value="${esc(opts.title || TYPES[type].def)}"></div>
       <div class="field" data-panelsel ${type === 'panel' ? '' : 'hidden'}><label for="rqPanel">Какой щит</label>${panelOpts.length ? `<select class="inp" id="rqPanel">${panelOpts.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join('')}</select>` : '<div class="flash warn">Пока нет ни одного щита. Собери его в конструкторе — и возвращайся.</div>'}</div>
       <div class="field"><label for="rqText">Комментарий</label><textarea class="inp" id="rqText" maxlength="3000" placeholder="${esc(TYPES[type].ph)}">${esc(opts.text || '')}</textarea></div>
-      <div class="flash small" data-sum></div>
-      <div class="stack-sm">
-        ${S.env === 'artifact' ? `<button class="btn primary block" type="button" data-send="db">${S.icon('send')}Отправить Claude</button>` : `<button class="btn primary block" type="button" data-send="github">${S.icon('github')}Открыть GitHub и отправить</button>`}
-        <button class="btn block" type="button" data-send="copy">${S.icon('copy')}Скопировать для чата с Claude</button>
-        ${S.env === 'artifact' ? `<button class="btn ghost block" type="button" data-send="github">${S.icon('github')}Отправить через GitHub</button>` : ''}
-      </div>
-      <p class="small muted" data-hint></p>
+      <details class="acc"><summary>Что войдёт в копию для чата</summary><div class="in">
+        <p data-sum></p><pre data-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:28vh;overflow:auto"></pre>
+      </div></details>
+      <p class="muted" data-hint></p>
+      <button class="btn primary block" type="button" data-send="copy">${S.icon('copy')}Скопировать для чата</button>
+      ${S.env === 'artifact'?`<button class="btn block" type="button" data-send="db">${S.icon('send')}Отправить Claude</button>`:''}
+      <details class="acc" data-public>
+        <summary>Публичная заявка на GitHub</summary>
+        <div class="in stack">
+          <strong>Это увидят все. Удали имена, адреса и другие личные данные.</strong>
+          <p>Откроется пустая форма. Вставь только то, что готов опубликовать. В публичную копию входят заголовок и комментарий.</p>
+          <button type="button" class="btn block" data-send="github">${S.icon('copy')}Скопировать только текст</button>
+          <a class="btn block" target="_blank" rel="noopener noreferrer" data-ghgo href="https://github.com/${S.REPO}/issues/new?labels=razbor">${S.icon('github')}Открыть пустую форму</a>
+        </div>
+      </details>
     </div>`);
     const $ = (s) => body.querySelector(s);
     const cfgOf = () => { const sel = $('#rqPanel'); const o = sel ? panelOpts.find((p) => p[0] === sel.value) : panelOpts[0]; return o ? o[2] : null; };
     const dataOf = () => {
-      if (type === 'panel') { const cfg = cfgOf(); return cfg ? { name: cfg.name || 'Щит', cfg: Y.minCfg(cfg), sum: panelSum(cfg) } : null; }
+      if (type === 'panel') { const cfg = cfgOf(); return cfg ? { name: 'Учебный щит', cfg: Y.minCfg(cfg), sum: panelSum(cfg) } : null; }
       if (type === 'progress') return progressData();
-      if (type === 'bug') return { route: location.hash.slice(1) || 'home', screen: `${window.innerWidth}×${window.innerHeight}`, ua: navigator.userAgent.slice(0, 160), ver: S.VERSION };
+      if (type === 'bug') return { route: S.current?.name || 'home', ver: S.VERSION };
       return opts.lesson ? { lesson: opts.lesson } : (opts.ref ? { ref: opts.ref } : {});
     };
     const hint = () => {
       const h = $('[data-hint]');
-      if (S.env === 'artifact') h.innerHTML = 'Заявка сохранится в этом приложении. Потом напиши Claude в чате: «Проверь разборы» — ответ появится в разделе «Разборы».';
-      else h.innerHTML = `Откроется GitHub с готовой заявкой — нажми зелёную кнопку <b>Create</b> (нужен вход в GitHub). Потом напиши Claude в чате: «Проверь разборы». ${type === 'photo' || type === 'gear' ? '<b>Фото прикрепи на GitHub</b> — кнопкой со скрепкой под текстом. ' : ''}Заявки видны всем в репозитории — не пиши личные данные.`;
+      h.textContent='Копия останется в буфере обмена. Код можно прочитать. Перед отправкой проверь текст и данные.';
     };
     const refresh = () => {
       $('[data-panelsel]').hidden = type !== 'panel';
       $('#rqText').placeholder = TYPES[type].ph;
       const d = dataOf();
       $('[data-sum]').innerHTML = `<b>Что прикрепится:</b> ${esc(d ? summaryText(type, d) || 'только текст' : 'нечего прикрепить')}`;
+      $('[data-preview]').textContent=d?JSON.stringify(d,null,2):'';
+      $('[data-public]').hidden=['panel','progress'].includes(type);
       hint();
     };
     body.addEventListener('click', async (e) => {
@@ -130,9 +142,12 @@
 
   /* ---------- отправка ---------- */
   Y.send = async (via, req) => {
-    const info = S.rpg.info();
+    if(via==='github'){
+      return S.copy([req.title,req.text].filter(Boolean).join('\n\n'),'Скопирован только текст. На GitHub ничего не отправлено');
+    }
+    if(via!=='copy' && !(via==='db' && S.env==='artifact'))return false;
     const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    const payload = { v: 1, id, type: req.type, title: req.title, text: req.text, at: new Date().toISOString(), app: { ver: S.VERSION, env: S.env }, who: { nick: S.rpg.nick(), lvl: info.L, xp: info.xp, rank: info.rank }, data: req.data || {} };
+    const payload = { v: 1, id, type: req.type, title: req.title, text: req.text, at: new Date().toISOString(), app: { ver: S.VERSION, env: S.env }, data: req.data || {} };
     let code;
     try { code = await S.codec.encode(payload); } catch (e) { S.toast('Не получилось упаковать заявку'); return false; }
     const sum = summaryText(req.type, payload.data);
@@ -151,35 +166,7 @@
         return true;
       } catch (e) { S.toast('Не получилось сохранить. Скопируй заявку для чата.'); return false; }
     }
-    /* GitHub: заявка = issue в репозитории приложения */
-    const bodyText = [
-      req.text || '_(без комментария)_',
-      '',
-      req.type === 'gear' ? '📷 **Прикрепи фото паспорта и шильдика ниже** (кнопка со скрепкой или перетащи файлы сюда).\n' : req.type === 'photo' ? '📷 **Прикрепи фото щита ниже** (кнопка со скрепкой или перетащи файлы сюда).\n' : '',
-      '---',
-      `**${TYPES[req.type].t}**${sum ? ': ' + sum : ''}`,
-      `**Ученик:** ${S.rpg.nick()} · уровень ${info.L} · ${info.rank}`,
-      `<sub>Отправлено из приложения «Школа щитовика» ${S.VERSION} · заявка ${id}</sub>`,
-      '',
-      `<!-- ${code} -->`
-    ].join('\n');
-    const base = `https://github.com/${S.REPO}/issues/new?labels=razbor&title=${encodeURIComponent('Разбор: ' + req.title)}`;
-    let url = base + '&body=' + encodeURIComponent(bodyText);
-    const long = url.length > 7800;
-    if (long) url = base + '&body=' + encodeURIComponent('Вставь сюда скопированный текст заявки (долгое нажатие → «Вставить»).\n\n');
-    /* последний шаг — настоящая ссылка: так GitHub откроется на любом телефоне и внутри Claude */
-    S.sheet(`${S.icon('github')} Заявка готова`, `<div class="stack">
-      <div class="flash ok">Осталось подтвердить на GitHub: откроется страница с готовой заявкой — нажми зелёную кнопку <b>Create</b>. Нужен вход в аккаунт GitHub.</div>
-      ${long ? `<button class="btn block" type="button" data-cptext>${S.icon('copy')}1. Скопировать текст заявки</button>` : ''}
-      <a class="btn primary block" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-ghgo>${S.icon('github')}${long ? '2. ' : ''}Открыть GitHub</a>
-      <p class="small muted">Потом напиши Claude в чате: «Проверь разборы». Ответ появится в разделе «Разборы».</p></div>`, {
-      mount(b) {
-        const cp = b.querySelector('[data-cptext]');
-        if (cp) cp.addEventListener('click', () => S.copy(bodyText, 'Текст заявки скопирован'));
-        b.querySelector('[data-ghgo]').addEventListener('click', () => { remember(id, req, 'github'); setTimeout(S.closeSheet, 400); });
-      }
-    });
-    return true;
+    return false;
   };
   function remember(id, req, via) {
     store.data.sent[id] = { id, type: req.type, title: req.title, text: req.text || '', at: Date.now(), via, issue: null };
@@ -194,7 +181,7 @@
     id: x.id,
     req: typeof x.req === 'string' ? x.req.slice(0, 48) : null,
     issue: typeof x.issue === 'number' && isFinite(x.issue) ? x.issue : null,
-    type: TYPES[x.type] ? x.type : (x.type === 'task' ? 'task' : 'question'),
+    type: Object.hasOwn(TYPES,x.type) ? x.type : (x.type === 'task' ? 'task' : 'question'),
     title: String(x.title || 'Разбор').slice(0, 160),
     at: Date.parse(x.at) || 0,
     md: x.md,
@@ -226,7 +213,7 @@
     Y.busy = true; S.bus.emit('rz');
     const before = new Set(Y.items().map((x) => x.id));
     try {
-      const r = await fetch('razbory/index.json?t=' + Date.now(), { cache: 'no-store' });
+      const r = await fetch('razbory/index.json?t=' + Date.now(), { cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer', redirect:'error' });
       if (!r.ok) throw new Error('http ' + r.status);
       const j = await r.json();
       Y.file = (Array.isArray(j.items) ? j.items : []).filter(okItem).map(normItem);
@@ -329,9 +316,8 @@
   function howHTML() {
     const steps = S.env === 'artifact'
       ? [['send', 'Нажми «Отправить на разбор»', 'Выбери, что отправить: вопрос, щит из конструктора, фото или свой прогресс. Заявка сохранится в приложении.'], ['chat', 'Напиши Claude в чате', 'Например: «Проверь разборы». Claude прочитает заявку и разберёт её.'], ['inbox', 'Ответ появится здесь', 'Разбор сохраняется в разделе «Разборы» навсегда. За прочтение — XP.']]
-      : [['send', 'Нажми «Отправить на разбор»', 'Выбери, что отправить: вопрос, щит из конструктора, фото или свой прогресс.'], ['github', 'Подтверди на GitHub', 'Откроется страница новой заявки с готовым текстом. Нажми зелёную кнопку Create. Нужен вход в аккаунт GitHub (тот же, где лежит сайт).'], ['chat', 'Напиши Claude в чате', 'Например: «Проверь разборы». Claude прочитает заявку, разберёт и сохранит ответ в репозиторий сайта.'], ['inbox', 'Ответ появится здесь', 'Через 1–3 минуты после ответа разбор появится в этом разделе (кнопка «Проверить новые»). Если Claude исправил щит — откроешь его в конструкторе.']];
+      : [['send','Подготовь вопрос','Выбери тему и добавь комментарий.'],['copy','Проверь данные','Посмотри, что войдёт в копию, и нажми «Скопировать для чата».'],['chat','Вставь в нужный чат','Перед отправкой убедись, что в тексте нет личных данных. Код содержит сведения для разбора.']];
     return `<div class="stack"><ol class="list" style="padding:0;margin:0;list-style:none">${steps.map(([ic, t, d], i) => `<li class="setting"><span class="type-card"><span class="ti" style="background:linear-gradient(135deg,var(--lvl-a),var(--lvl-b))">${S.icon(ic)}</span></span><span class="t"><b>${i + 1}. ${t}</b><span>${d}</span></span></li>`).join('')}</ol>
-      <div class="box skill"><div class="lbl">${S.icon('copy')}Без GitHub</div><p>Нажми «Скопировать для чата с Claude» и вставь текст в сообщение — в нём есть код заявки, Claude его прочитает.</p></div>
       ${S.env !== 'artifact' ? `<div class="box warn"><div class="lbl">${S.icon('lock')}Что видно другим</div><p>Заявки и разборы лежат в открытом репозитории <a href="https://github.com/${S.REPO}" target="_blank" rel="noopener">${S.REPO}</a> — их может прочитать любой. Не пиши адреса, телефоны и другие личные данные. Твой прогресс туда не попадает, пока ты сам его не отправишь.</p></div>` : ''}
       <div class="box tip"><div class="lbl">${S.icon('shield')}Чужие не помешают</div><p>Приложение показывает только разборы из файла в репозитории, а менять его можешь только ты (и Claude по твоей просьбе). Заявки от посторонних Claude не разбирает.</p></div></div>`;
   }

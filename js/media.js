@@ -7,7 +7,7 @@
   const byType={cable:16,tables:16,formulas:20,measure:20,stages:5,rules:24,norms:31,glossary:23,abbr:32,symbols:23,video:14,devices:32,board:30,safety:32,products:30,gear:20,device:32,machine:14,calc:20,earth:16,plan:5,order:31,wave:13,aid:32,bulb:23,air:14,house:31,hat:5,pc:24};
   const shots={garage:23,dacha:30,flat1:9,flat2:32,flat3:31,house1:5,house3:24,office:24,shop:20,workshop:14,motor:13,reverse:14,impulse:23,avr:32};
   const original=m=>decodeURIComponent(m.source.split('File:').pop()).replaceAll('_',' ');
-  const credit=m=>`<div class="media-credit"><a href="${esc(m.source)}" rel="noopener noreferrer" target="_blank">${esc(original(m))}</a> · ${esc(m.author)} · ${m.licenseUrl?`<a href="${esc(m.licenseUrl)}" rel="noopener noreferrer" target="_blank">${esc(m.license)}</a>`:esc(m.license)}${m.changes?' · '+esc(m.changes):''}</div>`;
+  const credit=m=>`<div class="media-credit"><a href="${esc(m.source)}" rel="noopener noreferrer" target="_blank">${esc(original(m))}</a> · ${m.author==="iSys.PL"?'<a href="https://isys.pl/" target="_blank" rel="noopener noreferrer">iSys.PL</a>':esc(m.author)} · ${m.licenseUrl?`<a href="${esc(m.licenseUrl)}" rel="noopener noreferrer" target="_blank">${esc(m.license)}</a>`:esc(m.license)}${m.changes?' · '+esc(m.changes):''}</div>`;
   const picture=n=>`<span class="work-art real-art" aria-hidden="true"><img src="${asset(photo(n))}" alt="" loading="lazy"></span>`;
   S.art=(type)=>picture(byType[type]||23);
   S.topicArt=()=>picture(32);
@@ -32,14 +32,23 @@
       ${pts?`<div class="pin-desc" aria-live="polite"><b>${pts[0][2]}</b><span>${pts[0][3]}</span></div>`:''}
       <figcaption>${esc(m.title)}</figcaption>${credit(m)}</figure>`;
   };
-  S.realExample=(id,mount)=>{
-    const list=[...(map[id]||[]).map(photo),...S.media.filter(x=>x.lessons?.includes(id))];
+  S.missionPhoto=number=>asset(photo(number));
+  S.missionMedia=id=>{
+    const d=S.missions[id];
+    const pictures=[photo(d.p),...(map[id]||[]).map(photo)];
+    const more={'crimp':[54],ground:[45],earth:[46,61],connection:[58],equip:[47],assembly:[30,31], 'tools-panel':[53,56], 'tools-safety':[56,60], 'five-rules':[63], 'first-aid':[41], 'three-panel':[31], 'motors':[13], 'instruments':[43], 'testing':[20]};
+    for(const n of more[id]||[])pictures.push(photo(n));
+    const films=S.media.filter(m=>m.filename.startsWith('motion-'+d.m+'.')||m.lessons?.includes(id));
+    return [...new Set([...pictures,...films])].filter(Boolean);
+  };
+  S.realExample=(id,mount,custom,start=0)=>{
+    const list=custom||[...(map[id]||[]).map(photo),...S.media.filter(x=>x.lessons?.includes(id))];
     if(!list.length)return;
     const lab=document.createElement('section');
     lab.className='photo-lab';
-    const choose=m=>m.filename.endsWith('.gif')?'В движении':/\.(mp4|webm)$/.test(m.filename)?'Видео':m.label||'Фото';
+    const choose=(m,i)=>list.filter(x=>x.label&&x.label===m.label).length>1?m.label+' '+(i+1):m.filename.endsWith('.gif')?'В движении':/\.(mp4|webm)$/.test(m.filename)?'Видео':m.label||'Фото';
     lab.innerHTML=`<div class="guide-head"><h3>${list[0]===photo(0)?'Найди деталь по номеру':list[0]===photo(30)?'Под крышкой щита':list[0].filename.startsWith('motion-')?'Как это работает':'Посмотри вблизи'}</h3></div>
-      ${list.length>1?`<div class="media-modes">${list.map((m,i)=>`<button type="button" class="btn" data-frame="${i}">${esc(choose(m))}</button>`).join('')}</div>`:''}<div data-example></div>`;
+      ${list.length>1?`<div class="media-modes">${list.map((m,i)=>`<button type="button" class="btn" data-frame="${i}">${esc(choose(m,i))}</button>`).join('')}</div>`:''}<div data-example></div>`;
     const target=lab.querySelector('[data-example]');
     let current;
     function frame(i){
@@ -60,7 +69,13 @@
         const desc=lab.querySelector('.pin-desc');desc.querySelector('b').textContent=point[2];desc.querySelector('span').textContent=point[3];
       }
     });
-    frame(0);mount.append(lab);
+    frame(start);mount.append(lab);
+    if(custom){
+      lab.querySelector('.guide-head').remove();
+      const vid=lab.querySelector('video');
+      if(vid)vid.play().catch(()=>{});
+      else lab.querySelector('[data-play-gif]')?.click();
+    }
   };
   // У каждой фотографии свой прогресс. Для автомата сохранён первый ключ.
   const rounds=[

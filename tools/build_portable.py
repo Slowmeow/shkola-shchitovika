@@ -3,6 +3,7 @@ from base64 import b64encode
 from pathlib import Path
 import re
 import sys
+from page_policy import protect
 
 ROOT = Path(__file__).resolve().parents[1]
 if len(sys.argv) not in (2, 3):
@@ -48,6 +49,8 @@ def include(match):
 
 
 html = (ROOT / 'index.html').read_text('utf8').replace("window.SHK_ENV='pages'", "window.SHK_ENV='local'")
+html = re.sub(r'<meta (?:name="(?:shk-three|referrer)"|http-equiv="Content-Security-Policy")[^>]*>', '', html)
+html = re.sub(r' integrity="sha256-[^"]+"', '', html)
 html = re.sub('<link [^>]+>', '', html)
 html = html.replace('</head>', '<link rel="icon" href="' + data('icons/favicon.svg', 'image/svg+xml') + '"></head>')
 html = re.sub(r'url\((fonts/[^)]+)\)', lambda m: 'url(' + data(m[1], 'font/woff2') + ')', html)
@@ -70,5 +73,5 @@ if len(sys.argv) == 3:
         raise SystemExit('Обнови index.html перед сборкой с библиотекой.')
     html = html.replace(marker, embedded + '\n' + marker, 1)
 dest.parent.mkdir(exist_ok=True, parents=True)
-dest.write_text(html, encoding='utf-8', newline='\n')
+dest.write_text(protect(html,local=True), encoding='utf-8', newline='\n')
 print(f'{dest.name} — {dest.stat().st_size} байт')

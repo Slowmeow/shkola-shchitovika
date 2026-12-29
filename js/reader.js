@@ -345,15 +345,20 @@
     intro.innerHTML='<summary>Введение и цели урока</summary><div class="in"></div>';
     while(article.firstElementChild&&!article.firstElementChild.matches('h2'))
       intro.lastElementChild.append(article.firstElementChild);
-    S.realExample?.(id,block);
-    article.prepend(key,block,intro);
+    const game=S.mountMission(id,key);
+    const more=document.createElement('details');
+    more.className='learn-expand acc';
+    more.innerHTML='<summary>'+esc(title)+'</summary>';
+    block.querySelector('h3').remove();
+    more.append(block);
+    article.prepend(game,more,intro);
   }
 
   S.readLesson=(root,l)=>{
     const article=root.querySelector('article'), controls=root.querySelector('.read-bar');
     const parts=[article,...article.parentNode.querySelectorAll(':scope>section[data-part]')];
     const headings=[...article.querySelectorAll(':scope>h2')];
-    const steps=['Главное',...headings.map(h=>h.textContent.trim())];
+    const steps=['Игра',...headings.map(h=>h.textContent.trim())];
     const key='reader:'+l.id;
     const saved=get(key,{});
     const options=root.querySelector('#jumpSection'), progress=root.querySelector('.read-progress i');
@@ -375,6 +380,9 @@
     let pos=Math.min(steps.length-1,Math.max(0,Math.floor(Number(saved.pos)||0)));
     let theory=pos<=headings.length?pos:Math.min(headings.length,Math.max(0,Math.floor(Number(saved.theory)||0)));
     const tabs=[...controls.querySelectorAll('[data-read]')];
+    const gameTab=controls.querySelector('[data-play-tab]');
+    if(S.requestMission===l.id){pos=0;S.requestMission=null;}
+    gameTab.onclick=()=>{pos=0;refresh(true);};
     const count=root.querySelector('[data-pagecount]');
     count.setAttribute('aria-live','polite');
     previous.setAttribute('aria-keyshortcuts','ArrowLeft');
@@ -383,7 +391,8 @@
     previous.title='Предыдущая часть (←)';
     const refresh=scroll=>{
       const part=pos<headings.length+1?0:pos-headings.length;
-      tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===part)));
+      gameTab.setAttribute('aria-pressed',String(pos===0));
+      tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(pos!==0&&i===part)));
       parts.forEach((p,i)=>p.hidden=i!==part);
       nodes.forEach(n=>n.hidden=Number(n.dataset.chapter)!==pos);
       options.value=String(pos);
@@ -394,18 +403,18 @@
       if(needs)needs.hidden=pos!==0;
       progress.style.width=(pos+1)/steps.length*100+'%';
       count.textContent=`${pos+1} / ${steps.length}`;
-      if(!part)theory=pos;
+      if(!part&&pos)theory=pos;
       save(key,{pos,theory});
       if(scroll) controls.scrollIntoView({block:'start'});
     };
-    tabs.forEach((b,i)=>b.onclick=()=>{pos=i?indexes[i]:theory;refresh(true);});
+    tabs.forEach((b,i)=>b.onclick=()=>{pos=i?indexes[i]:Math.max(1,theory);refresh(true);});
     previous.onclick=()=>{if(pos>0){pos--;refresh(true);}};
     next.onclick=()=>{if(pos<steps.length-1){pos++;refresh(true);}};
     options.onchange=()=>{pos=Number(options.value);refresh(true);};
     root.querySelector('[data-listen]').onclick=()=>listen(l.id);
     root.querySelector('[data-hear-section]').onclick=()=>{
       const section=pos<=headings.length?nodes.filter(n=>!n.hidden&&!n.matches('.learn-visual')):[parts[pos-headings.length]];
-      const paras=section.flatMap(n=>S.tts.fromHTML(n.outerHTML));
+      const paras=pos===0?S.missionSpeech(l.id,article):section.flatMap(n=>S.tts.fromHTML(n.outerHTML));
       if(options.selectedOptions[0].textContent.endsWith('. Задачи') && l.problems?.length)paras.splice(0,paras.length,...S.tts.problemsText(l.problems));
       if(pos===steps.length-1 && l.quiz?.length)paras.splice(0,paras.length,...S.tts.quizText(l.quiz));
       S.tts.open(steps[pos],paras,'part:'+l.id+':'+pos,true);

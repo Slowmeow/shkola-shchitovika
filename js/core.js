@@ -249,35 +249,80 @@
   };
 
   /* ---------- упаковка данных: резервные копии и отправка Claude ---------- */
+  const MAX_JSON = 5 * 1024 * 1024;
+  const MAX_CODE = Math.ceil(MAX_JSON / 3) * 4 + 8;
+  const tooLarge = () => new Error('Копия превышает 5 МБ. Уменьши размер данных и создай копию заново.');
+  const b64chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const b64u = (bytes) => {
+    // В изолированной среде Node для проверок нет btoa и atob.
+    if (typeof btoa !== 'function') {
+      let out = '', bits = 0, buf = 0;
+      for (const byte of bytes) {
+        buf = (buf << 8) | byte; bits += 8;
+        while (bits >= 6) { bits -= 6; out += b64chars[(buf >>> bits) & 63]; }
+      }
+      return out + (bits ? b64chars[(buf << (6 - bits)) & 63] : '');
+    }
     let s = '';
     for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   };
   const unb64u = (str) => {
+    if (str.length % 4 === 1) throw new Error('Код скопирован не полностью.');
+    if (typeof atob !== 'function') {
+      const out = new Uint8Array(Math.floor(str.length * 3 / 4));
+      let bits = 0, buf = 0, i = 0;
+      for (const c of str) {
+        buf = (buf << 6) | b64chars.indexOf(c); bits += 6;
+        if (bits >= 8) { bits -= 8; out[i++] = (buf >>> bits) & 255; }
+      }
+      return out;
+    }
     const s = atob(str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4));
     const out = new Uint8Array(s.length);
     for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
     return out;
   };
-  const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  const pipe = async (bytes, stream) => {
+    // Проверяем объём до объединения фрагментов, включая распаковку короткого кода.
+    const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+    const chunks = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > MAX_JSON) { await reader.cancel().catch(() => {}); throw tooLarge(); }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    const out = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { out.set(chunk, offset); offset += chunk.byteLength; }
+    return out;
+  };
   S.codec = {
+    maxBytes: MAX_JSON,
     async encode(obj) {
       const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      if (bytes.length > MAX_JSON) throw tooLarge();
       if (typeof CompressionStream === 'function') {
         try { return 'SHK1z.' + b64u(await pipe(bytes, new CompressionStream('deflate-raw'))); } catch (e) { /* без сжатия */ }
       }
       return 'SHK1j.' + b64u(bytes);
     },
     async decode(str) {
-      const m = String(str || '').replace(/\s+/g, '').match(/SHK1([zj])\.([A-Za-z0-9_-]+)/);
+      if (typeof str !== 'string' || str.length > MAX_CODE * 1.1) throw tooLarge();
+      const m = str.replace(/\s+/g, '').match(/^SHK1([zj])\.([A-Za-z0-9_-]+)$/);
       if (!m) throw new Error('Это не код приложения');
+      if (Math.floor(m[2].length * 3 / 4) > MAX_JSON) throw tooLarge();
       let bytes = unb64u(m[2]);
       if (m[1] === 'z') {
         if (typeof DecompressionStream !== 'function') throw new Error('Этот браузер не умеет распаковывать код');
         bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
       }
-      return JSON.parse(new TextDecoder().decode(bytes));
+      return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     }
   };
 
@@ -292,29 +337,109 @@
   const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
   const num = (x) => typeof x === 'number' && isFinite(x);
   const blank = () => ({ v: 2, done: {}, quiz: {}, games: {}, projects: {}, draft: null, last: null, updated: 0, xp: {}, act: {}, sent: {}, seen: {}, profile: { nick: '', seed: '', since: 0 } });
-  /* приводит любые данные к правильному виду: битое отбрасывается, ничего не исполняется */
-  S.cleanData = (raw) => {
+  const keyOK = (k) => typeof k === 'string' && k !== 'prototype' && !Object.hasOwn(Object.prototype, k) && /^[\wА-Яа-яЁё.:/-]{1,120}$/.test(k);
+  const timeOK = (x) => Number.isSafeInteger(x) && x >= 0 && x <= 8640000000000000;
+  const timestamp = (x) => timeOK(x) ? x : 0;
+  const text = (x, max) => typeof x === 'string' ? x.slice(0, max) : '';
+  const fieldCode = (x) => keyOK(x) || x === 'TN-C>S';
+  const decimal = (x) => (num(x) || (typeof x === 'string' && x.length <= 48 && /^(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(x))) && Number(x) >= 0 && Number(x) <= 1e9;
+  const setting = (x) => x === 'auto' || decimal(x);
+  const limitedName = x => typeof x === 'string' && x.length <= 512;
+  const lineFields = { id:keyOK, name:x=>typeof x==='string' && x.length<=4096, kind:keyOK, p:decimal, len:decimal, ph:decimal, room:keyOK, phase:keyOK, rcd:keyOK, sec:setting, method:keyOK, factor:decimal };
+  const configFields = {
+    v:decimal, name:limitedName, object:keyOK, phases:decimal, kw:decimal, earthing:fieldCode,
+    overhead:x=>typeof x==='boolean', compact:x=>typeof x==='boolean', wide:x=>typeof x==='boolean',
+    meter:keyOK, rn:keyOK, spd:keyOK, fire:keyOK, scheme:keyOK, railWidth:setting, reserve:decimal, zext:decimal
+  };
+  // В конструктор передаются свежие объекты с известными полями. Расчётные
+  // ошибки (пуск, КЗ, сечение) по-прежнему проверяет сам конструктор.
+  function readConfig(raw) {
+    const check = (ok) => { if (!ok) throw new Error('В копии повреждены данные щита.'); };
+    const fields = (src, spec) => {
+      check(isObj(src));
+      const out = {};
+      for (const [k, valid] of Object.entries(spec)) if (Object.hasOwn(src, k) && src[k] != null) {
+        check(valid(src[k])); out[k] = src[k];
+      }
+      return out;
+    };
+    const c = fields(raw, configFields);
+    if (raw.input != null) c.input = fields(raw.input, { kind:keyOK, rating:setting });
+    check(Array.isArray(raw.lines) && raw.lines.length <= 256);
+    c.lines = raw.lines.map((l) => {
+      const line = fields(l, lineFields);
+      if (l.dev != null) line.dev = fields(l.dev, { type:keyOK, in:setting, curve:keyOK, ma:setting, rt:keyOK });
+      return line;
+    });
+    if (raw.prices != null) {
+      check(isObj(raw.prices) && Object.keys(raw.prices).length <= 2048);
+      c.prices = {};
+      for (const [k,v] of Object.entries(raw.prices)) {
+        check(k.length <= 512 && k !== 'prototype' && !Object.hasOwn(Object.prototype,k));
+        c.prices[k] = fields(v, { code:limitedName, price:x=>x==='' || decimal(x) });
+      }
+    }
+    if (raw.railPlan != null) {
+      const p = raw.railPlan;
+      check(isObj(p) && typeof p.key === 'string' && p.key.length <= 65536 && Array.isArray(p.slots) && p.slots.length <= 1024);
+      c.railPlan = { key:p.key, slots:p.slots.map(pair=>{
+        check(Array.isArray(pair) && pair.length === 2 && pair.every(num));
+        return [pair[0],pair[1]];
+      }) };
+    }
+    return c;
+  }
+  // При чтении локального состояния сохраняем исправные записи. Импорт
+  // пользовательской копии сначала полностью проверяем, затем применяем.
+  S.cleanData = (raw, strict = false) => {
     const d = blank();
-    if (!isObj(raw)) return d;
-    const strMap = (src, test) => { const o = {}; if (isObj(src)) for (const [k, v] of Object.entries(src)) if (typeof k === 'string' && k.length < 120 && test(v)) o[k] = v; return o; };
-    d.done = strMap(raw.done, num);
-    d.quiz = strMap(raw.quiz, (v) => isObj(v) && num(v.s) && num(v.t) && v.t > 0 && v.s >= 0 && v.s <= v.t);
-    d.games = strMap(raw.games, (v) => num(v) && v >= 0 && v <= 100);
-    d.projects = strMap(raw.projects, (v) => isObj(v) && typeof v.id === 'string' && isObj(v.cfg) && Array.isArray(v.cfg.lines));
-    Object.values(d.projects).forEach((p) => { p.name = String(p.name || 'Щит').slice(0, 80); p.updated = num(p.updated) ? p.updated : 0; });
-    d.draft = isObj(raw.draft) && isObj(raw.draft.cfg) && Array.isArray(raw.draft.cfg.lines) ? { cfg: raw.draft.cfg, id: typeof raw.draft.id === 'string' ? raw.draft.id : null, updated: num(raw.draft.updated) ? raw.draft.updated : 0 } : null;
-    d.last = typeof raw.last === 'string' && raw.last.length < 80 ? raw.last : null;
-    d.updated = num(raw.updated) ? raw.updated : 0;
-    d.xp = strMap(raw.xp, (v) => Array.isArray(v) && num(v[0]) && v[0] >= 0 && v[0] <= 1000 && num(v[1]));
-    d.act = {};
-    if (isObj(raw.act)) for (const [k, v] of Object.entries(raw.act)) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && isObj(v)) d.act[k] = strMap(v, (x) => num(x) && x >= 0 && x < 1e6);
-    d.sent = strMap(raw.sent, (v) => isObj(v) && typeof v.id === 'string');
-    Object.values(d.sent).forEach((s) => { s.title = String(s.title || '').slice(0, 140); s.text = String(s.text || '').slice(0, 4000); s.type = String(s.type || 'question').slice(0, 20); s.at = num(s.at) ? s.at : 0; s.via = String(s.via || '').slice(0, 20); s.issue = num(s.issue) ? s.issue : null; });
-    d.seen = strMap(raw.seen, num);
+    const invalid = () => { if (strict) throw new Error('Формат данных в копии не поддерживается.'); };
+    if (!isObj(raw)) { invalid(); return d; }
+    const map = (src, read, max = 10000) => {
+      const out = {};
+      if (src === undefined) return out;
+      if (!isObj(src)) { invalid(); return out; }
+      const keys = Object.keys(src);
+      if (keys.length > max) invalid();
+      for (const k of keys.slice(0,max)) {
+        if (!keyOK(k)) { invalid(); continue; }
+        try {
+          const v = read(src[k],k);
+          if (v == null) invalid(); else out[k] = v;
+        } catch (e) { if (strict) throw e; }
+      }
+      return out;
+    };
+    const time = x => timeOK(x) ? x : null;
+    d.done = map(raw.done, time);
+    d.quiz = map(raw.quiz, v => isObj(v) && Number.isSafeInteger(v.s) && Number.isSafeInteger(v.t) && v.t > 0 && v.s >= 0 && v.s <= v.t ?
+      { s:v.s, t:v.t, at:timestamp(v.at) } : null);
+    d.games = map(raw.games, v => num(v) && v >= 0 && v <= 100 ? v : null);
+    d.projects = map(raw.projects, (v,k) => isObj(v) && v.id === k ?
+      { id:k, name:text(v.name,80)||'Щит', updated:timestamp(v.updated), cfg:readConfig(v.cfg) } : null, 256);
+    if (raw.draft != null) {
+      const v = raw.draft;
+      try {
+        if (!isObj(v) || (v.id != null && !keyOK(v.id))) invalid();
+        else d.draft = { cfg:readConfig(v.cfg), id:v.id ?? null, updated:timestamp(v.updated) };
+      } catch (e) { if (strict) throw e; }
+    }
+    d.last = keyOK(raw.last) && raw.last.length < 80 ? raw.last : null;
+    d.updated = timestamp(raw.updated);
+    d.xp = map(raw.xp, v => Array.isArray(v) && num(v[0]) && v[0] >= 0 && v[0] <= 1000 && timeOK(v[1]) ? [v[0],v[1]] : null, 50000);
+    d.act = map(raw.act, (v,k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && isObj(v) ?
+      map(v, x => num(x) && x >= 0 && x < 1e6 ? x : null, 256) : null);
+    d.sent = map(raw.sent, (v,k) => isObj(v) && v.id === k ? {
+      id:k, title:text(v.title,140), text:text(v.text,4000), type:keyOK(v.type) ? v.type.slice(0,20) : 'question',
+      at:timestamp(v.at), via:text(v.via,20), issue:Number.isSafeInteger(v.issue) && v.issue > 0 ? v.issue : null
+    } : null);
+    d.seen = map(raw.seen, time);
+    if (raw.profile != null && !isObj(raw.profile)) invalid();
     if (isObj(raw.profile)) {
-      d.profile.nick = typeof raw.profile.nick === 'string' ? raw.profile.nick.slice(0, 24) : '';
-      d.profile.seed = typeof raw.profile.seed === 'string' ? raw.profile.seed.slice(0, 32) : '';
-      d.profile.since = num(raw.profile.since) ? raw.profile.since : 0;
+      if (['nick','seed'].some(k=>raw.profile[k] != null && typeof raw.profile[k] !== 'string')) invalid();
+      d.profile.nick = text(raw.profile.nick,24);
+      d.profile.seed = text(raw.profile.seed,32);
+      d.profile.since = timestamp(raw.profile.since);
     }
     return d;
   };
@@ -376,8 +501,8 @@
     },
     deleteProject(id) { delete this.data.projects[id]; this.touch(); },
     /* слияние: значения только растут — чужая или старая копия ничего не стирает */
-    merge(otherRaw) {
-      const o = S.cleanData(otherRaw);
+    merge(otherRaw, strict = false) {
+      const o = S.cleanData(otherRaw, strict);
       const d = this.data;
       let n = 0;
       for (const [k, v] of Object.entries(o.done)) if (!d.done[k] || v < d.done[k]) { if (!d.done[k]) n++; d.done[k] = v; }
@@ -392,6 +517,41 @@
       if (!d.profile.nick && o.profile.nick) d.profile.nick = o.profile.nick;
       if (o.profile.since && (!d.profile.since || o.profile.since < d.profile.since)) d.profile.since = o.profile.since;
       return n;
+    },
+    async restore(raw) {
+      if (typeof raw !== 'string' || raw.length > MAX_CODE * 1.1) throw tooLarge();
+      const input = raw.trim();
+      const code = /^SHK1[zj]\./.test(input);
+      if (!code && (raw.length > MAX_JSON || new TextEncoder().encode(raw).length > MAX_JSON)) throw tooLarge();
+      let obj;
+      try { obj = code ? await S.codec.decode(input) : JSON.parse(input); }
+      catch (e) {
+        if (e.message === tooLarge().message) throw e;
+        throw new Error('Не удалось прочитать копию. Проверь файл или вставь полный код.');
+      }
+      // Поддерживаем исходный формат без оболочки и экспорт версий 1 и 2.
+      const bad = () => { throw new Error('Это не поддерживаемая копия прогресса «Школы щитовика».'); };
+      if (!isObj(obj) || (obj.app != null && obj.app !== 'shkola-shchitovika') ||
+          (obj.kind != null && obj.kind !== 'progress') || (obj.v != null && ![1,2].includes(obj.v))) bad();
+      const data = obj.kind === 'progress' ? obj.data : obj;
+      if (!isObj(data) || (data.v != null && ![1,2].includes(data.v)) ||
+          !['done','xp','quiz','games','projects'].some(k=>Object.hasOwn(data,k) && isObj(data[k]))) bad();
+      const before = JSON.stringify(this.data);
+      const next = JSON.parse(before);
+      this.merge.call({ data:next }, data, true);
+      if (before === JSON.stringify(next)) return false;
+      // Проверяем лимиты уже объединённой копии. До успешной записи в хранилище
+      // рабочий профиль, текущая сессия и синхронизация не изменяются.
+      S.cleanData(next, true);
+      next.updated = Date.now();
+      const serialized = JSON.stringify(next);
+      if (new TextEncoder().encode(serialized).length > MAX_JSON - 256) throw tooLarge();
+      try { localStorage.setItem(LS_KEY, serialized); }
+      catch (e) { throw new Error('Копия не сохранена. Проверь доступ к хранилищу и свободное место.'); }
+      this.data = next;
+      this.scheduleRemote();
+      S.bus.emit('change', 'import');
+      return true;
     },
     exportObj() { return { app: 'shkola-shchitovika', kind: 'progress', v: 2, at: new Date().toISOString(), data: JSON.parse(JSON.stringify(this.data)) }; },
     resetAll() {

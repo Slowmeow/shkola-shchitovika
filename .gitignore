@@ -16,3 +16,19 @@ anki/math-report.md
 *.stp
 *.blend
 *.glb
+# Личные данные, проекты и ключи остаются вне публикации
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+*.kdbx
+*.shk
+*.log
+*.har
+*.local.json
+*credentials*.json
+*progress*.json
+playwright/.auth/

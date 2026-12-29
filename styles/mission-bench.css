@@ -1,0 +1,76 @@
+.mis-bench {
+  display:grid;
+  min-width:0;
+  max-width:650px;
+  margin-inline:auto;
+  gap:16px;
+  grid-template-columns:minmax(0,1fr);
+  color:var(--fg);
+  font:500 17px/1.42 var(--font-body);
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+  container-type:inline-size;
+}
+.mis-bench *{box-sizing:border-box;min-width:0}
+.mis-bench .mb-instrument {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  padding:15px 12px;
+  color:#e4edf7;
+  background:#102338;
+  border-radius:14px;
+}
+.mis-bench .mb-stat{display:grid;align-content:center;gap:4px;text-align:center;line-height:1.28}
+.mis-bench .mb-stat span{font-size:16px;color:#d3e2f2}
+.mis-bench .mb-stat strong{font-size:clamp(24px,8cqi,32px);font-weight:730;color:#ffcf59;text-wrap:balance}
+.mis-bench .mb-graph{display:grid;align-items:center}
+.mis-bench .mb-graph svg{display:block;width:100%;height:auto;max-width:380px;margin:auto;font:550 16px var(--font-body)}
+.mis-bench .mb-inputs{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.mis-bench label.mb-range {
+  margin:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:8px;
+  font:inherit;
+  color:inherit;
+}
+.mis-bench .mb-range strong{font-size:18px;color:var(--accent);white-space:nowrap}
+.mis-bench .mb-range input[type=range]{
+  grid-column:1/-1;
+  display:block;
+  width:100%;
+  height:44px;
+  margin:0;
+  padding:0;
+  accent-color:var(--accent);
+  cursor:pointer;
+  touch-action:pan-y;
+}
+.mis-bench .mb-group>span,.mis-bench .mb-range>span{display:block;font-weight:600;line-height:1.32}
+.mis-bench .mb-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mis-bench button {
+  min-height:46px;
+  padding:9px 12px;
+  margin:0;
+  min-width:0;
+  font:600 16px/1.25 var(--font-body);
+  color:var(--fg);
+  border:1px solid var(--border-strong);
+  background:var(--bg);
+  border-radius:9px;
+  cursor:pointer;
+  white-space:normal;
+}
+.mis-bench .mb-buttons button{flex:1 0 auto;max-width:100%;overflow-wrap:anywhere}
+.mis-bench .mb-buttons [aria-pressed=true]{background:var(--accent-subtle);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.mis-bench :is(input,button):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mis-bench .mb-why{font-weight:400;border-left:3px solid var(--accent);padding:3px 0 3px 13px}
+.mis-bench .mb-reset{justify-self:end}
+.mis-bench .mb-reset:disabled{color:var(--fg-muted);border-color:var(--border-muted);cursor:default}
+@media (hover:hover){.mis-bench button:enabled:not([aria-pressed=true]):hover{background:var(--bg-subtle);border-color:var(--accent)}}
+@container (min-width:495px){
+  .mis-bench .mb-instrument{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;padding:20px}
+  .mis-bench .mb-stat{text-align:left}
+}

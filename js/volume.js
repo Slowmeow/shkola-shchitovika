@@ -8,6 +8,8 @@
     if(window.THREE)return Promise.resolve(window.THREE);
     if(!loader)loader=new Promise((resolve,reject)=>{
       const s=document.createElement('script');
+      const hash=document.querySelector('meta[name=shk-three]')?.content;
+      if(hash)s.integrity=hash;
       s.src='vendor/three-r160.min.js'+version;
       s.onload=()=>resolve(window.THREE);
       s.onerror=()=>{loader=null;s.remove();reject(new Error('Не удалось загрузить Three.js'));};
