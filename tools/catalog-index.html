@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Документы оборудования · Школа щитовика</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f4f6f9;--page:#fff;--ink:#131f30;--muted:#4b5c71;--line:#d5dde7;--blue:#124fb9;--soft:#ecf3ff;--btn:#1854b8;--btntext:white}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101722;--page:#182233;--ink:#f3f6fa;--muted:#b7c5db;--line:#374862;--blue:#92bcff;--soft:#203b65;--btn:#a8c9ff;--btntext:#102b56}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,p{margin:0}
+main{width:min(1112px,100%);margin:auto;padding:36px 30px 72px}
+header,.meta,.numbers,.links,.found,.search,.controls,label{display:flex;align-items:center}
+header{gap:20px;justify-content:space-between}
+header>div:first-child{min-width:0}
+h1{font-size:clamp(29px,3.8vw,42px);letter-spacing:-.03em;line-height:1.15}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:12px;font-weight:650}
+.eyebrow svg{border-radius:8px;background:#ffc22a;fill:#241b0e}
+.numbers{gap:25px;align-self:end}
+.numbers div{color:var(--muted);font-size:15px;line-height:1.35}
+.numbers b{display:block;color:var(--ink);font-size:32px;line-height:1.15;letter-spacing:-.02em}
+.tip{margin:16px 0 0;color:var(--muted);font-size:16px}
+.controls{flex-wrap:wrap;gap:12px;margin:26px 0 12px}
+.search{width:100%;border-radius:12px;padding:0 12px;gap:12px;background:var(--page);border:1.5px solid var(--muted)}
+.search:focus-within{box-shadow:0 0 0 3px var(--soft);border-color:var(--blue)}
+.search svg{color:var(--muted);flex:none}
+input,select,button{font:inherit;color:inherit}
+input{width:100%;min-width:0;padding:13px 0;border:none;font-size:19px;background:transparent;outline:0}
+input::placeholder{color:var(--muted);opacity:1}
+input::-webkit-search-cancel-button{display:none}
+kbd{font:14px/1.5 inherit;white-space:nowrap;color:var(--muted);font-size:14px}
+a,button,select{cursor:pointer;touch-action:manipulation}
+button,label,select{border:1px solid var(--line);border-radius:10px;background:var(--page);padding:10px 14px;min-height:46px;color:var(--ink);font-size:16px}
+select{max-width:100%;flex:1}
+label{cursor:pointer;gap:9px}
+label:has(:checked){background:var(--soft);border-color:var(--blue);color:var(--blue)}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--blue);margin:0}
+button{color:var(--blue);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+a{color:var(--blue);text-decoration:none}
+button:focus-visible,select:focus-visible,a:focus-visible,input[type=checkbox]:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.found{justify-content:space-between;margin:22px 0 12px;color:var(--muted);gap:10px;flex-wrap:wrap;font-size:16px}
+.found b{color:var(--ink)}
+ul{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:16px;background:var(--page)}
+li{display:flex;justify-content:space-between;align-items:center;gap:22px;padding:18px 22px}
+li:not(.first){border-top:1px solid var(--line)}
+.item{flex:1;min-width:0}
+.meta{gap:6px 16px;flex-wrap:wrap}
+.brand{font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:4px;padding-block:9px;margin-block:-7px}
+.brand:hover{text-decoration:underline}
+code{font:650 17px/1.35 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;letter-spacing:-.02em}
+h2{font-size:20px;line-height:1.35;margin-top:5px;font-weight:620;overflow-wrap:anywhere;text-wrap:pretty}
+.links{gap:8px;align-items:stretch;max-width:49%;flex-wrap:wrap;justify-content:flex-end}
+.pdf,.remote{display:flex;align-items:center;justify-content:center;gap:6px 12px;padding:11px 16px;border-radius:10px;font-size:16px;min-height:48px;line-height:1.3}
+.pdf{color:var(--btntext);background:var(--btn)}
+.pdf b,.remote{font-weight:600}
+.links:has(a+a){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:43%}
+.links:has(a+a) .pdf{padding:9px 12px;flex-direction:column;gap:2px;text-align:center}
+.links:has(a+a) .pdf:first-child:last-of-type{grid-column:span 2}
+.links:has(a:nth-child(3)) .pdf:first-child{grid-column:span 2;flex-direction:row;gap:12px}
+.links:has(.remote){flex-direction:column;align-items:center}
+.remote{color:var(--blue);background:var(--soft)}
+small{font-size:14px}
+.links>small{color:var(--muted)}
+.pdf:hover,.remote:hover{filter:brightness(.91)}
+#empty{padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--page)}
+#empty p{color:var(--muted);margin:6px 0}
+#topLink{display:block;width:max-content;margin:30px auto;padding:10px}
+[hidden]{display:none!important}
+@media(max-width:850px){
+ main{padding:24px 20px 50px}
+ header{align-items:start;flex-direction:column;gap:14px}
+ .numbers{align-self:start;gap:22px}.numbers div{display:flex;align-items:center;gap:8px}.numbers b{font-size:25px}
+ .controls{gap:9px}.controls select{min-width:35%}
+ .links:has(a+a){grid-template-columns:1fr;width:auto;min-width:154px}
+ .links:has(a:nth-child(3)) .pdf:first-child{grid-column:auto;flex-direction:column;gap:2px}
+ h2{font-size:18px}
+}
+@media(max-width:660px){
+ main{padding:20px 14px 36px}
+ .eyebrow{font-size:15px;margin-bottom:10px}
+ h1{font-size:28px}
+ .numbers{gap:20px;width:100%;justify-content:start}
+ .numbers div{display:block;font-size:14px}.numbers b{font-size:25px}
+ .tip{font-size:15px;margin-top:12px}
+ .controls{margin-top:16px;gap:8px}
+ .controls select{min-width:44%;font-size:15px;padding-inline:8px}
+ label{flex:1}label,button{padding-inline:10px;font-size:15px}
+ kbd{display:none}input{font-size:16px}
+ li{display:block;padding:17px 15px}
+ .meta{gap:8px 14px}
+ .brand{min-height:44px}
+ h2{margin-top:6px}
+ .links,.links:has(a+a){margin-top:13px;width:100%;max-width:none;min-width:0}
+ .links:has(a+a){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .links:has(a:nth-child(3)) .pdf:first-child{grid-column:span 2;flex-direction:row;gap:9px}
+ .links:has(.remote){align-items:stretch;gap:5px}
+ .pdf,.remote{width:100%}
+ .links:has(a+a) .pdf{font-size:15px;padding-inline:6px}
+ .found{font-size:15px;margin:15px 0 10px}
+}
+@media(max-width:370px){.controls select{min-width:100%}.numbers{gap:14px}.numbers div{font-size:13px}h1{font-size:26px}code{font-size:16px}.tip{font-size:14px}}
+.numbers{flex-wrap:wrap}.links .pdf b,h2,code{overflow-wrap:anywhere}.links .pdf b{text-align:center}li{content-visibility:auto;contain-intrinsic-size:auto 155px}.links{max-width:100%}.meta{flex-wrap:wrap}li:has(.links) .item{min-width:0} .links:has(a+a){grid-template-columns:repeat(2,minmax(0,1fr))}</style>
+<main id="top">
+<header>
+<div>
+<div class="eyebrow"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M13.5 2 5 13h6l-1 9 9-12h-6z"/></svg>Школа щитовика</div>
+<h1>Документы оборудования</h1>
+</div>
+<div class="numbers">
+<div><b>@@NFILES@@</b>PDF в архиве</div>
+<div><b>@@NLOCAL@@</b>артикулов с PDF</div>
+<div><b>@@NITEMS@@</b>артикулов</div>
+</div>
+</header>
+<p class="tip">Распакуй архив целиком. Для работы без интернета оставь папку PDF рядом с этой страницей. Знак ↗ ведёт на внешний сайт. Отдельно приведены документы серий без привязки к артикулу.</p>
+<div class="controls" role="search">
+<div class="search">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" autocomplete="off" spellcheck="false" id="q" placeholder="Артикул или название" aria-label="Поиск по артикулу или названию">
+<kbd>Ctrl + K</kbd>
+</div>
+<select id="brand" aria-label="Производитель"><option value="">Все марки</option>@@BRANDS@@</select>
+<select id="group" aria-label="Тип изделия"><option value="">Все изделия</option>@@KINDS@@</select>
+<label><input type="checkbox" id="offline">Только в архиве</label>
+<button id="clear" type="button" disabled>Сбросить</button>
+</div>
+<div class="found" role="status" aria-live="polite"><b id="found">Найдено @@N@@</b><span id="available">Без сети доступны @@NLOCAL@@</span></div>
+<noscript><p>Для фильтров нужен JavaScript. Можно искать через меню браузера.</p></noscript>
+<section id="empty" hidden><h2>Совпадений нет</h2><p>Проверь артикул, сократи запрос или сбрось фильтры.</p></section>
+<ul id="results">@@ROWS@@</ul>
+<a id="topLink" href="#top">К поиску ↑</a>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const input=byId('q'),brand=byId('brand'),group=byId('group'),offline=byId('offline'),reset=byId('clear');
+const chars={'а':'a','в':'b','е':'e','ё':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x'};
+function normalized(value){return value.toLowerCase().replace(/×/g,'x').replace(/[авеёкмнорстух]/g,c=>chars[c]).replace(/[^a-zа-я0-9]/g,'')}
+const rows=Array.from(document.querySelectorAll('li'),node=>{
+  const d=node.dataset,article=normalized(node.querySelector('code').textContent);
+  const title=node.querySelector('h2').textContent;
+  return {node,brand:d.brand,group:d.kind,hasFile:d.file==='1',article,
+    data:normalized([d.brand,d.kind,title,article,d.extra,d.brand==='IEK'?'ИЭК':d.brand==='EKF'?'ЕКФ':d.brand==='Меандр'?'Meandr':d.brand==='WAGO'?'Ваго':d.brand==='Systeme Electric'?'Систем':''].join(' '))};
+});
+function update(){
+ const term=input.value.trim(),parts=term.split(/\s+/).map(normalized).filter(Boolean);
+ const exact=normalized(term);
+ let count=0,local=0;
+ const matches=rows.filter(r=>{
+    const yes=(!brand.value||r.brand===brand.value)&&(!group.value||r.group===group.value)&&(!offline.checked||r.hasFile)&&parts.every(t=>r.data.includes(t));
+    r.node.hidden=!yes;
+    r.node.classList.remove('first');
+    return yes;
+ });
+ const exactOnly=exact&&matches.some(r=>r.article===exact);
+ for(const r of matches){
+    if(exactOnly&&r.article!==exact){r.node.hidden=true;continue;}
+    if(!count)r.node.classList.add('first');
+    count++;if(r.hasFile)local++;
+ }
+ reset.disabled=!(term||brand.value||group.value||offline.checked);
+ byId('found').textContent='Найдено '+count+' из '+rows.length;
+ byId('available').textContent='Доступно без сети '+local;
+ byId('empty').hidden=count>0;
+ byId('results').hidden=!count;
+}
+reset.addEventListener('click',()=>{input.value=brand.value=group.value='';offline.checked=false;update();input.focus()});
+input.addEventListener('input',update);
+for(const el of [brand,group,offline])el.addEventListener('change',update);
+document.addEventListener('keydown',e=>{
+ if(((e.ctrlKey||e.metaKey)&&e.code==='KeyK')||(e.key==='/'&&!['INPUT','SELECT'].includes(e.target.tagName))){
+ e.preventDefault();input.focus();input.select();
+ }
+ if(e.key==='Escape'&&document.activeElement===input){e.preventDefault();input.value='';update()}
+});
+window.addEventListener('pageshow',update);update();
+</script>
+</html>
