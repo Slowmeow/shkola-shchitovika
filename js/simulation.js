@@ -8,25 +8,35 @@
   const idAttr=id=>'data-id="'+esc(id)+'"';
   const selected=v=>' aria-pressed="'+!!v+'"';
   const storedState=mode=>({c:C.create(mode),routing:R.create(),prices:{},camera:null});
-  const defaults=()=>({v:1,jobs:{},jobId:'',free:storedState('ready'),trial:null,task:null,practice:false,lab:null,learn:null,learning:false,progress:{},history:[],
+  const defaults=()=>({v:1,worlds:{},studios:{},jobs:{},jobId:'',free:storedState('ready'),trial:null,task:null,practice:false,lab:null,learn:null,learning:false,progress:{},history:[],
     marks:true,hints:true,forecast:true,explain:true,energy:'normal',risk:U.initial(),flat:false});
   function readSave(raw){
     const fail=()=>{throw Error('Не удалось прочитать учебную копию. Сохранилась прежняя сцена.');};
     if(raw?.v!==1)fail();
     const out=defaults();
+    for(const id of Object.keys(S.simLevels||{})){
+      const world=raw.worlds?.[id];
+      if(world&&typeof world==='object'&&JSON.stringify(world).length<12000){
+        const draft=S.simWorld.restore(id,world);
+        if(draft)out.worlds[id]=draft;
+      }
+    }
     for(const k of ['marks','hints','forecast','explain','flat','practice'])if(typeof raw[k]==='boolean')out[k]=raw[k];
     if(modes.includes(raw.energy))out.energy=raw.energy;
     const jobs=J?Object.keys(J.tasks).filter(id=>raw.jobs?.[id]):[];
-    for(const k of ['free','trial',...jobs]){
-      const input=jobs.includes(k)?raw.jobs[k]:raw[k];if(!input&&k==='trial'&&!out.practice)continue;
+    const rooms=J?Object.keys(J.rooms).filter(k=>raw.studios?.[k]):[];
+    for(const k of ['free','trial',...jobs,...rooms]){
+      const input=jobs.includes(k)?raw.jobs[k]:rooms.includes(k)?raw.studios[k]:raw[k];if(!input&&k==='trial'&&!out.practice)continue;
       const c=C.restore(input?.c);if(!c||!R.valid(input.routing))fail();
       const f={c,routing:input.routing,prices:{},camera:null};
-      if(jobs.includes(k))out.jobs[k]=f;else out[k]=f;
-      if(jobs.includes(k)&&!input.field)fail();
+      if(jobs.includes(k))out.jobs[k]=f;else if(rooms.includes(k))out.studios[k]=f;else out[k]=f;
+      if((jobs.includes(k)||rooms.includes(k))&&(!input.field||typeof input.field!=='object'||Array.isArray(input.field)))fail();
       if(J&&input.field){
         if(!W.restore(input.power))fail();
         J.restore(f,input);
+        if(k==='project'&&(!f.field.round||typeof input.field.done!=='boolean'))fail();
         if(jobs.includes(k))f.field.room=J.tasks[k].room;
+        if(rooms.includes(k))f.field.room=k;
       }
       if(k==='free'&&input.tape)f.tape=M.restore(input.tape);
       const a=input.camera,vec=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<20);
@@ -94,9 +104,9 @@
             <div class="sim-msg" aria-live="polite" hidden></div>
           </div>
           <nav class="sim-dock" aria-label="Инструменты">
-            ${action('power','Приборы','plug','title="Приборы · O"')}${action('bag','Ящик','tool','title="Инструменты · G"')}${action('circuit','Схема','layers','title="Схема · C"')}${action('route','Кабель','cable','title="Кабель · L"')}${action('bus','Шины','panel')}
+            ${action('station','Монтаж','tool','title="Ручной монтаж · N"')}${action('power','Приборы','plug','title="Приборы · O"')}${action('bag','Ящик','tool','title="Инструменты · G"')}${action('circuit','Схема','layers','title="Схема · C"')}${action('route','Кабель','cable','title="Кабель · L"')}${action('bus','Шины','panel')}
             ${action('risk','Ошибки','alert')}${action('cost','Смета','calc')}${action('papers','PDF','book')}
-            <div class="sim-fields">${action('flow','Ток','bolt','title="Путь тока · X"')}${action('danger','Опасность','shield','title="Опасные места · V"')}</div>
+            <div class="sim-fields">${action('flow','Ток','bolt','aria-label="Путь тока" title="Путь тока · X"')}${action('danger','Опасность','shield','aria-label="Опасные места" title="Опасные места · V"')}</div>
           </nav>
         </div><aside class="sim-sheet" hidden><div class="sim-head"><strong></strong>${action('bag','','tool','aria-label="Ящик инструментов" title="Ящик инструментов · G" hidden')}${action('close','','x','aria-label="Закрыть" title="Закрыть · Esc"')}</div><div class="sim-content"></div></aside></div>
         <input hidden data-load type="file" accept=".json,.shksim"><input hidden data-cad type="file" accept=".shkcad">
@@ -111,6 +121,7 @@
       const notify=(text)=>{const m=$('.sim-msg');m.textContent=text;m.hidden=false;clearTimeout(timer);timer=setTimeout(()=>m.hidden=true,3400);};
       try{const saved=localStorage.getItem(slot);state=saved?readSave(JSON.parse(saved)):defaults();}
       catch{state=defaults();notify('Не удалось прочитать занятие. Открыта учебная копия.');}
+      let station,worldRoom='',worldExit=null,worldId='';
       let wiringFrom='',pose='idle',pulse=0,playing=false,kitQuery='',kitCat='',returnTo='',feedback=false,clockId=0;
       const job=()=>!state.practice&&!state.learning&&state.jobId||'';
       const shake=(name='use')=>{pulse++;pose=name;};
@@ -120,7 +131,7 @@
       const help=()=>state.hints&&!test()&&!blind();
       const explanation=()=>state.explain&&!test()&&!blind();
       const forecast=()=>state.forecast||test();
-      const current=()=>state.learning?state.lab:state.practice?state.trial:job()?state.jobs[job()]:state.free;
+      const current=()=>state.studios[worldRoom]||(state.learning?state.lab:state.practice?state.trial:job()?state.jobs[job()]:state.free);
       const camera=()=>{if(scene)work.camera=scene.position();};
       const save=()=>{
         try{localStorage.setItem(slot,JSON.stringify(state));saveError=false;}
@@ -166,6 +177,12 @@
           (f.room&&panel!=='power'?action('to-bench',J.rooms[f.room],'plug'):'')+
           (f.tool!=='hand'||f.gloves||f.held?action('bag',esc(f.held?'В руках · '+J.item(f.held).name:f.tool==='hand'?'В перчатках':J.tool(f.tool).name),'hand'):'');
         $('.sim-move').setAttribute('aria-label',f.walk?'Ходьба':'Полёт');
+        for(const [flight,walk,glyph,label] of [['KeyQ','KeyZ','↧','Присесть · Z'],['KeyE','Space','↥','Прыгнуть · Пробел']]){
+          const b=$('[data-move="'+flight+'"],[data-move="'+walk+'"]');
+          b.dataset.move=f.walk?walk:flight;b.title=f.walk?label:'Высота · '+flight.slice(3);
+          b.setAttribute('aria-label',b.title);b.textContent=f.walk?glyph:flight==='KeyQ'?'−':'+';
+        }
+        btn('station').disabled=!!(state.practice||state.learning);
         for(const a of ['hint','marks','flow','danger','risk','papers','cost','route','bus'])btn(a).disabled=!!test()||blind()&&['hint','marks','flow','danger','risk','bus'].includes(a);
         btn('circuit').innerHTML=blind()?icon('edit')+'Наклейки':icon('layers')+'Схема';
         $$('.sim-dock>[data-act]').forEach(x=>x.setAttribute('aria-pressed',String(panel===x.dataset.act)));
@@ -446,7 +463,7 @@
         const f=work.field;
         if(k==='speed'){if([1,10,60,300].includes(+value))f.speed=+value;save();return;}
         if(k==='room'){
-          if(job()||!Object.hasOwn(J.rooms,value))return;
+          if(worldId||job()||!Object.hasOwn(J.rooms,value))return;
           remember();f.room=value;f.positions={};f.held='';finishEdit();focus('bench');return;
         }
         const s=W.read(work).sockets.find(x=>x.id===f.socket);
@@ -488,8 +505,7 @@
       function objectClick(id,point){
         const f=work.field;
         if(id==='sample'){
-          if(f.tab==='sample'||f.tool!=='hand')fieldAction('use-tool','sample');
-          else{f.tab='sample';focus('sample');open('power');}
+          showStation();
           return true;
         }
         if(id==='bench'){
@@ -517,19 +533,52 @@
         else{shake('grip');paint();open('power');}
         return true;
       }
+      function showStation(){
+        if(station||state.learning||state.practice)return;
+        pause();camera();close();const undo=[];
+        const io={
+          task:job()?J.tasks[job()]:null,
+          hints(v){if(typeof v==='boolean'){state.hints=v;save();}return state.hints;},
+          save,undoable:()=>undo.length>0,
+          commit(old){
+            undo.push(old);if(undo.length>40)undo.shift();
+            feedback=false;save();
+          },
+          undo(){
+            if(!undo.length)return;
+            const prev=undo.pop(),{tool,gloves}=work.field;
+            Object.assign(work.field,prev,{tool,gloves});save();
+          },
+          close(goal){
+            station?.dispose();station=null;paint();
+            if(goal&&job())open('goal');
+          }
+        };
+        station=S.simStation.mount(el,work,io);
+      }
       function fieldAction(a,id,node){
         const f=work.field;
+        if(a==='station'){showStation();return true;}
         if(a==='walk'){
           f.walk=!f.walk;shake('idle');paint();
-          notify(f.walk?'Пешком · WASD или стрелки на экране':'Полёт · Q и E меняют высоту');return true;
+          notify(f.walk?'Пешком · WASD, присесть Z, прыжок пробел':'Полёт · Q и E меняют высоту');return true;
         }
         if(a==='jobs'){open('jobs');return true;}
         if(a==='goal'&&job()){feedback=false;open('goal');return true;}
         if(a==='verify-work'&&job()){
           feedback=true;f.attempts++;
           f.done=J.goals(work,job()).every(g=>g.ok);
-          if(f.done)pause();
+          if(f.done){
+            pause();
+            if(job()==='project')f.round.passed=f.round.index+1;
+          }
           open('goal','',true);save();return true;
+        }
+        if(job()==='project'&&['more-stages','next-stage'].includes(a)){
+          remember();pause();
+          if(a==='more-stages')f.round.length=Math.min(S.simJourney.total,f.round.length+3);
+          else if(S.simJourney.next(work))feedback=false;
+          paint();open('goal');return true;
         }
         if(a==='leave-job'&&job()){
           pause();camera();state.jobId='';save();S.go('sim');return true;
@@ -568,7 +617,7 @@
         if(a==='work-tab'){
           f.tab=id;scene?.update(props());
           if(id==='line')focus('panel');
-          if(id==='sample')focus('sample');
+          if(id==='sample'){showStation();return true;}
           if(id==='plug'||id==='heat')focus('bench');
           open('power');save();return true;
         }
@@ -610,7 +659,7 @@
           act=id==='sample'&&['nippers','cutters','shears'].includes(f.tool)?'cut':'use';
         }
         if(a==='fresh-sample'){
-          Object.assign(f,{cut:1,mark:.6,measure:false,attached:false,stripped:false,crimped:false,tape:false,memo:''});
+          Object.assign(f,{seat:'',turns:0,retained:false,cut:1,mark:.6,measure:false,attached:false,stripped:false,crimped:false,tape:false,memo:''});
         }
         if(err){stack.pop();notify(err);return true;}
         shake(act);finishEdit();if(panel!=='power'&&f.memo)notify(f.memo);
@@ -665,13 +714,20 @@
           else if(advanced&&state.learn.step>=3)close();
           return;
         }
+        if(a==='exit'&&worldId){S.go('lesson.'+worldId);return;}
         if(a==='exit'){camera();pause();if(job()){state.jobId='';save();S.go('sim');return;}save();if(state.learning&&arg)S.go('lesson.'+state.learn.id);else S.go('home');return;}
         if(a==='close'){
           if(panel==='bag'&&returnTo){const p=returnTo;returnTo='';open(p);return;}
           close();return;
         }
         if(a==='undo'){
-          if(stack.length)restore(JSON.parse(stack.pop()));return;
+          if(stack.length){
+            const previous=JSON.parse(stack.pop());
+            // У планшета своя история. Откат действия в комнате не меняет его ответы.
+            if(worldId)previous.worlds=state.worlds;
+            restore(previous);
+          }
+          return;
         }
         if(a==='home'||a==='panel'){close();focus(a);if(state.learning&&a==='panel')learn('inspect',a);return;}
         if(a==='near'){if(innerWidth<=830)close();focus(id);return;}
@@ -746,9 +802,13 @@
         const n=e.target;
         if(n.matches('[data-sj-search]')){kitQuery=n.value;body.querySelector('[data-sj-list]').innerHTML=V.list(work,kitQuery,kitCat);return;}
         if(n.matches('[data-sj-answer]')){work.field.answer=n.value.slice(0,14);save();return;}
-        if(n.matches('[data-sj-mark]')){
-          work.field.mark=+n.value/100;body.querySelector('[data-sj-cm]').textContent=n.value+' см';
-          body.querySelector('.sj-ruler b').style.left=n.value+'%';scene?.update(props());save();return;
+        if(n.matches('.sj-lessons-search')){
+          const norm=x=>x.toLowerCase().replace(/ё/g,'е').trim();
+          let count=0;
+          for(const row of n.nextElementSibling.children){
+            row.hidden=!norm(row.textContent).includes(norm(n.value));if(!row.hidden)count++;
+          }
+          n.nextElementSibling.nextElementSibling.hidden=!!count;return;
         }
         if(!blind()||!e.target.matches('[data-tape]'))return;
         const t=work.tape,d=M.draft(t),tag=t.tags[t.id];
@@ -781,22 +841,30 @@
         b.onlostpointercapture=()=>scene?.key(b.dataset.move,false);
       }
       window.addEventListener('keydown',e=>{
+        if(station||el.classList.contains('sl-open')||el.classList.contains('sx-on')&&e.code!=='Escape')return;
+        if(e.target.closest?.('.sl-host')&&!(e.ctrlKey&&e.code==='KeyZ'))return;
         if(e.code==='Enter'&&e.target.matches?.('[data-tape]')){e.preventDefault();body.querySelector('[data-act=stick]')?.click();return;}
         if(e.target.closest?.('input,textarea,select,[contenteditable]')||document.querySelector('dialog[open],.sheet-bg')||e.metaKey||e.altKey||e.repeat)return;
         if(e.defaultPrevented||e.ctrlKey&&e.code!=='KeyZ'||panel==='route'&&e.ctrlKey)return;
-        const map={KeyG:'bag',KeyO:'power',KeyP:'walk',KeyB:'blind',KeyU:'lessons',KeyF:'panel',KeyR:'home',KeyX:'flow',KeyV:'danger',KeyC:'circuit',KeyH:'hint',KeyT:'tasks',KeyL:'route',KeyM:'marks',Escape:'close'};
+        const map={KeyG:'bag',KeyO:'power',KeyP:'walk',KeyB:'blind',KeyN:'station',KeyU:'lessons',KeyF:'panel',KeyR:'home',KeyX:'flow',KeyV:'danger',KeyC:'circuit',KeyH:'hint',KeyT:'tasks',KeyL:'route',KeyM:'marks',Escape:'close'};
         const k=+e.code.slice(5);
         if(e.ctrlKey&&e.code==='KeyZ'){e.preventDefault();actionClick('undo');}
         else if(map[e.code]){e.preventDefault();actionClick(map[e.code]);}
         else if(e.code.startsWith('Digit')&&[1,2,3,4,7,8,9].includes(k)){e.preventDefault();apply('toggle',k<=4?'QF'+k:'S'+(k-6));}
       },{signal:events.signal});
       window.addEventListener('pagehide',()=>{camera();save();},{signal:events.signal});
+      if(arg?.startsWith('world-')&&Object.hasOwn(S.simLevels||{},arg.slice(6))){
+        worldId=arg.slice(6);worldRoom=S.simLevels[worldId].room;
+        J.ensure(state.studios[worldRoom]||=storedState('ready')).room=worldRoom;
+        state.learning=state.practice=false;state.jobId='';
+      }
       if(arg&&L?.get(arg))beginLesson(arg);
       if(arg?.startsWith('job-')&&Object.hasOwn(J.tasks,arg.slice(4))){
         state.learning=state.practice=false;state.jobId=arg.slice(4);
         if(!state.jobs[job()]){state.jobs[job()]=storedState('ready');J.prepare(state.jobs[job()],job());}
       }
       if(arg==='loads'||arg==='rooms'||arg==='blind')state.jobId='';
+      if(arg==='bench'){state.jobId='';state.learning=state.practice=false;}
       if(arg==='loads'||arg==='rooms'){
         state.learning=state.practice=false;
         if(arg==='loads')J.ensure(state.free).room||='kitchen';
@@ -806,12 +874,25 @@
         (state.free.tape||=M.fresh()).on=true;
       }
       setWork();controls();start();save();
-      if(arg==='blind')open('circuit');
+      if(worldId){
+        const div=document.createElement('div');div.className='sl-host';div.dataset.figure=worldId;$('.sim-body').append(div);
+        worldExit=S.simWorld.mount(div,worldId,{progress:state.worlds[worldId],
+          save(data){state.worlds[worldId]=data;save();},exit:()=>S.go('lesson.'+worldId)});
+        const tablet=div.querySelector('.sl-panel');
+        const collapse=()=>el.classList.toggle('sl-open',!!tablet&&!tablet.hidden);
+        collapse();if(tablet){
+          const watch=new MutationObserver(collapse);
+          watch.observe(tablet,{attributeFilter:['hidden']});S.cleanup.push(()=>watch.disconnect());
+        }
+      }
+      else if(arg==='bench')showStation();
+      else if(arg==='blind')open('circuit');
       else if(job())open('goal');
       else if(arg==='loads')open('power');
       else if(arg==='rooms')open('jobs');
+      if(S.simExhibit)S.cleanup.push(S.simExhibit.attach(el));
       document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();save();if(panel==='power')open('power','',true);}},{signal:events.signal});
-      S.cleanup.push(()=>{pause();camera();save();alive=false;events.abort();stopSheet?.();clearTimeout(timer);scene?.dispose();});
+      S.cleanup.push(()=>{pause();camera();save();alive=false;events.abort();station?.dispose();worldExit?.();stopSheet?.();clearTimeout(timer);scene?.dispose();});
     }
   });
 })();

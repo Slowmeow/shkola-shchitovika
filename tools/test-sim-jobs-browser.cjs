@@ -26,7 +26,7 @@ const sizes=process.argv.length>3?process.argv.slice(3).map(Number):[1440,390,32
         const state=JSON.parse(localStorage.getItem('shk:workshop:1'));
         return state.jobs[state.jobId]||state.free;
       });
-      const ready=async()=>{await $('.sim-canvas canvas').waitFor();await page.waitForTimeout(380);};
+      const ready=async()=>{await $('.sim-canvas canvas:visible,.sx-window canvas:visible').waitFor();await page.waitForTimeout(380);};
       const go=async route=>{await page.goto(url+'#'+route,{waitUntil:'domcontentloaded'});await ready();};
       const set=(key,v)=>$('[data-sj="'+key+'"]').selectOption(v);
       page.setDefaultTimeout(22000);page.setDefaultNavigationTimeout(100000);
@@ -84,21 +84,52 @@ const sizes=process.argv.length>3?process.argv.slice(3).map(Number):[1440,390,32
       }else{
         await page.keyboard.down('a');await page.waitForTimeout(520);await page.keyboard.up('a');
       }
+      const releaseKey=async(code,down)=>{
+        if(mobile){
+          if(!down)return cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+          const b=await $('.sim-move [data-move='+code+']').boundingBox();
+          await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:1}]});
+        }else await page.keyboard[down?'down':'up'](code==='KeyZ'?'z':'Space');
+      };
+      const saveFrame=async n=>{
+        if(process.env.QA_STATION)await page.screenshot({path:path.join(process.env.QA_STATION,n+'-'+width+'.png')});
+      };
       const end=await eye();
       assert.equal(end[1],start[1]);assert(Math.abs(end[0]-start[0])>.01);
+      await releaseKey('KeyZ',true);
+      await page.waitForFunction(()=>jobScene.position(true).eye[1]<1.16);
+      await saveFrame('crouch');await releaseKey('KeyZ',false);
+      await page.waitForFunction(()=>jobScene.position(true).eye[1]>1.60);
+      await releaseKey('Space',true);
+      await page.waitForFunction(()=>jobScene.position(true).eye[1]>1.8);
+      await saveFrame('jump');await releaseKey('Space',false);
+      await page.waitForFunction(()=>jobScene.position(true).eye[1]===1.62);
+      await saveFrame('walk');
       await act('walk');assert.equal((await read()).field.walk,false);
       await act('walk');await act('bag');await act('gloves');
       await $('[data-sj-search]').fill('кусачки');await act('equip','cutters');
       assert((await read()).field.gloves&&(await read()).field.walk);
-      await act('power');await act('work-tab','sample');await $('[data-sj-mark]').press('ArrowRight');await act('use-tool','sample');
-      assert.equal((await read()).field.cut,.65);await act('undo');await ready();assert.equal((await read()).field.cut,1);
+      await act('power');await act('work-tab','sample');
+      await page.waitForSelector('.sim.sb-open');await page.waitForTimeout(700);
+      const snap=()=>page.evaluate(()=>jobScene.position(true));
+      const prior=await snap();
+      await page.keyboard.down('w');await page.keyboard.down('z');await page.keyboard.press('Space');await page.waitForTimeout(300);
+      assert.deepEqual(await snap(),prior);
+      await page.keyboard.up('w');await page.keyboard.up('z');await page.keyboard.press('Escape');
+      await page.waitForSelector('.sim.sb-open',{state:'detached'});
+      assert.deepEqual(await snap(),prior);
       await go('sim.job-tea');await act('verify-work');assert(!(await read()).field.done);
       await act('power');await act('pick-device','kettle');await act('plug','X1');await act('device-on','kettle');
       await act('goal');await act('verify-work');assert((await read()).field.done);
       await page.reload({waitUntil:'domcontentloaded'});await ready();assert((await read()).field.done);
       await act('leave-job');await ready();assert((await read()).power.tripped.QF2);
+      await go('sim.job-project');
+      await act('more-stages');assert.equal((await read()).field.round.length,6);
+      await saveFrame('series');await act('verify-work');assert.equal((await read()).field.done,false);
+      await page.reload({waitUntil:'domcontentloaded'});await ready();
+      assert.equal((await read()).field.round.length,6);
       assert.deepEqual(errors,[]);
-      console.log('OK',width,'· вилка, отключение, ходьба, перчатки, рез, отмена и отдельное сохранение');
+      console.log('OK',width,'· вилка, отключение, ходьба, перчатки, вход на стенд, возврат и отдельное сохранение');
       await ctx.close();
     }
   }finally{await browser.close();}

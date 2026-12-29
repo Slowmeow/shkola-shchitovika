@@ -25,7 +25,7 @@ const sizes=process.argv.length>3?process.argv.slice(3).map(Number):[1440,390,32
       const act=(a,id)=>click('.sim [data-act="'+a+'"]'+(id?'[data-id="'+id+'"]':'')+':visible');
       const lamps=()=>page.locator('.sim-lights button').evaluateAll(ns=>ns.map(n=>+n.classList.contains('is-lit')).join(''));
       const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('shk:workshop:1')));
-      const ready=()=>$('.sim-canvas canvas').waitFor();
+      const ready=()=>$('.sim-canvas canvas:visible,.sx-window canvas:visible').waitFor();
       const checkLayout=async()=>assert.deepEqual(await page.locator('.sim-top,.sim-head,.sim-content,.sim-dock,.sim-tag-grid,.sim-tape-line,.sim-guide').evaluateAll(
         ns=>ns.filter(n=>n.clientWidth&&n.scrollWidth-n.clientWidth>1).map(n=>n.className)),[]);
       page.setDefaultTimeout(16000);

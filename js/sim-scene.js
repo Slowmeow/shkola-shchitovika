@@ -11,6 +11,8 @@
   ];
   for(const x of [.83,3.13])barriers.push([x-.087,0,x+.087,.305],[x-.087,4.235,x+.087,4.6]);
   const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+  const eyeLevel=x=>1.62-.12*clamp((x-4.99)/.26,0,1);
+  const overview=name=>!name||['home','wide','yard'].includes(name);
   S.simWalk=function(p,dx,dz,extra=[]){
     const r=.2,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.105));
     function collide([x0,z0,x1,z1]){
@@ -36,7 +38,7 @@
         barriers.forEach(collide);extra.forEach(collide);
       }
     }
-    p.y=1.62-.12*clamp((p.x-4.99)/.26,0,1);
+    p.y=eyeLevel(p.x);
     return p;
   };
   S.simScene=async function(host,options){
@@ -53,7 +55,7 @@
     marker.className='sim-marks';
     host.replaceChildren(canvas,marker);
     canvas.tabIndex=0;
-    canvas.setAttribute('aria-label','Осмотр мастерской. Перетаскивай мышью или пальцем, нажимай на детали.');
+    canvas.setAttribute('aria-label','Осмотр мастерской. Перетаскивай мышью или пальцем, нажимай на детали. Пешком пробел — прыжок, Z или Я — присесть.');
     const sight=new T.Raycaster(),ndc=new T.Vector2(),axis=new T.Euler(0,0,0,'YXZ');
     let copy,result,pick='',energy='normal',show=true,details=true,model,pipe,removeBundle,proxy,detailQueued=false;
     let wallData,width=1,height=1,active='',frame=0,last=0,flight=null,disposed=false,saver=0;
@@ -62,10 +64,37 @@
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const hands=S.simHands?.(T,reduced);
     let person,appliances,walking=false,stride=0,speed=0,strafe=0,cutting=null;
-    function stand(){S.simWalk(camera.position,0,0,room.obstacles);}
-    const position=()=>({eye:camera.position.toArray(),quaternion:camera.quaternion.toArray(),active});
+    const sim=host.closest('.sim');
+    const blocked=()=>sim?.classList.contains('sx-on')||sim?.classList.contains('sb-open')||sim?.classList.contains('sl-open')||sim?.classList.contains('sl-active');
+    let rise=0,velocity=0,bend=0;
+    function step(dx=0,dz=0){
+      const p=S.simWalk(camera.position,dx,dz,room.obstacles);
+      p.y+=rise-bend;
+    }
+    // Уровень глаз при сохранении не зависит от фазы прыжка или приседа.
+    function position(live=false){
+      const eye=camera.position.toArray();
+      if(!live&&(rise||velocity||bend))eye[1]=eyeLevel(eye[0]);
+      return {eye,quaternion:camera.quaternion.toArray(),active};
+    }
     const save=()=>{clearTimeout(saver);saver=setTimeout(()=>options.save(position()),160);};
     const request=()=>{if(!disposed&&!frame)frame=requestAnimationFrame(draw);};
+    function resetMotion(){
+      if(rise||velocity||bend)camera.position.y=eyeLevel(camera.position.x);
+      rise=velocity=bend=speed=strafe=0;
+      keys.clear();resetLook();
+    }
+    function vertical(dt){
+      const target=keys.has('KeyZ')?.58:0;
+      if(!velocity&&!rise&&bend===target)return;
+      // Точная парабола на каждом шаге. Опора следует за полом у выхода во двор.
+      rise=Math.max(0,rise+velocity*dt-9.81*dt*dt/2);
+      if(dt)velocity=rise>0?velocity-9.81*dt:0;
+      bend=reduced?target:bend+(target-bend)*(1-Math.exp(-dt*17));
+      if(Math.abs(target-bend)<.001)bend=target;
+      camera.position.y=eyeLevel(camera.position.x)+rise-bend;
+      if(velocity||rise||bend!==target)request();
+    }
     function disposeGroup(o){
       if(!o)return;
       o.removeFromParent();
@@ -164,9 +193,9 @@
       }
       hands?.update(person);
       if(walking!==!!person?.walk){
-        walking=!!person?.walk;speed=strafe=0;keys.clear();
+        resetMotion();walking=!!person?.walk;
         if(walking&&width>1){
-          flight=null;active='';stand();save();
+          flight=null;active='';step();save();
         }
       }
       if(!pipe||mode==='model')wallData=R.wall(copy.routing);
@@ -228,9 +257,9 @@
     function focus(name,instant=false){
       const fov=name==='bench'?clamp(360/Math.PI*Math.atan(.62/camera.aspect),54,92):54;
       const {eye,target}=resolveView(name);
-      speed=strafe=0;
+      resetMotion();
       const q=camera.clone();q.position.fromArray(eye);q.lookAt(...target);
-      if(walking&&['home','wide','yard'].includes(name)){
+      if(walking&&overview(name)){
         S.simWalk(q.position,0,0,room.obstacles);q.lookAt(...target);
       }
       active=name;
@@ -254,7 +283,7 @@
         const p=camera.position,x=p.x,z=p.z;
         direction.y=motion.y=0;
         motion.normalize().multiplyScalar(side).addScaledVector(direction.normalize(),fwd);
-        S.simWalk(p,motion.x,motion.z,room.obstacles);
+        step(motion.x,motion.z);
         stride+=Math.hypot(p.x-x,p.z-z)*4.65;
       }else{
         motion.multiplyScalar(side).addScaledVector(direction,fwd);motion.y+=up;
@@ -265,14 +294,16 @@
     }
     function draw(now){
       frame=0;if(disposed)return;
-      const p=camera.position,dt=Math.min(.05,(now-last)/1000);last=now;
+      const p=camera.position,dt=clamp((now-last)/1000,0,.05);last=now;
       const k=code=>keys.has(code)?1:0,run=k('ShiftLeft')||k('ShiftRight');
       const f=k('KeyW')-k('KeyS'),s=k('KeyD')-k('KeyA');
       if(walking){
-        const pace=(run?2.54:1.45)/Math.max(1,Math.hypot(f,s)),a=reduced?1:1-Math.exp(-dt*17);
+        look(dt);
+        const pace=(k('KeyZ')?.83:run?2.54:1.45)/Math.max(1,Math.hypot(f,s)),a=reduced?1:1-Math.exp(-dt*17);
         speed+=(f*pace-speed)*a;strafe+=(s*pace-strafe)*a;
         if(f||s||Math.abs(speed)+Math.abs(strafe)>.01)move(speed*dt,strafe*dt,0);
         else speed=strafe=0;
+        vertical(dt);
       }else if(f||s||k('KeyE')||k('KeyQ')){
         const v=dt*Math.min(run?4:1.75,Math.max(.115,p.distanceTo(rig.position)*1.12));
         move(f*v,s*v,(k('KeyE')-k('KeyQ'))*v);
@@ -405,15 +436,50 @@
     }
     const distance=()=>Math.min(1.15,Math.max(.08,camera.position.distanceTo(rig.position)-.08));
     const spread=()=>{const [a,b]=down.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;};
+    // Угол задаёт положение мыши в окне, а не время у края экрана.
+    // При захвате фиксируем последний показанный кадр для точного попадания.
+    const turn=reduced?.10:.27,tilt=reduced?.07:.18;
+    let hover=null,base=null,lx=0,ly=0,tx=0,ty=0;
+    function freezeLook(){hover=null;tx=lx;ty=ly;}
+    function resetLook(){
+      base=null;lx=ly=0;freezeLook();
+    }
+    function sway(dx,dy){
+      hands?.sway?.(clamp(dx*3,-1,1),clamp(dy*3,-1,1));
+    }
+    function look(dt){
+      if(hover){
+        const e=hover;hover=null;
+        // Одна проверка лучом за кадр даже при частых событиях мыши.
+        if(hit(e,true)||appliances&&nearest(sockets,23)){freezeLook();return;}
+        tx=clamp(ndc.x,-1,1);ty=clamp(ndc.y,-1,1);
+      }
+      if(tx===lx&&ty===ly)return;
+      if(!base)base=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ');
+      const a=reduced?1:1-Math.exp(-dt*21),x=lx,y=ly;
+      lx+=(tx-lx)*a;ly+=(ty-ly)*a;
+      if(Math.abs(tx-lx)+Math.abs(ty-ly)<.001){lx=tx;ly=ty;}else request();
+      axis.set(clamp(base.x+ly*tilt,-1.55,1.55),base.y-lx*turn,0,'YXZ');
+      camera.quaternion.setFromEuler(axis);sway(lx-x,y-ly);
+    }
     bind(canvas,'pointerdown',e=>{
-      if(e.button!==0&&e.button!==2)return;
+      if(blocked()||e.button!==0&&e.button!==2)return;
+      freezeLook();
       canvas.setPointerCapture(e.pointerId);
       down.set(e.pointerId,{x:e.clientX,y:e.clientY,length:0});
       if(down.size>1){cancelDrag();for(const d of down.values())d.length=20;}
       else pickup(e);
     });
+    bind(canvas,'pointerleave',freezeLook);
     bind(canvas,'pointermove',e=>{
-      const d=down.get(e.pointerId);if(!d)return;
+      if(blocked())return;
+      const d=down.get(e.pointerId);
+      if(!d){
+        if(walking&&!flight&&overview(active)&&!down.size&&!e.buttons&&e.pointerType==='mouse'&&!sim?.classList.contains('has-sheet')){
+          hover=e;request();
+        }
+        return;
+      }
       const dx=e.clientX-d.x,dy=e.clientY-d.y,s=spread();
       d.length+=Math.hypot(dx,dy);d.x=e.clientX;d.y=e.clientY;
       if(d.length<4)return;
@@ -432,9 +498,18 @@
       flight=null;active='';axis.setFromQuaternion(camera.quaternion,'YXZ');
       axis.y+=dx*.0035;axis.x=T.MathUtils.clamp(axis.x+dy*.0035,-1.55,1.55);axis.z=0;
       camera.quaternion.setFromEuler(axis);request();save();
+      if(walking&&e.pointerType==='mouse'){
+        // После перетаскивания отсчёт начинается с новой точки без скачка.
+        const b=canvas.getBoundingClientRect();
+        lx=clamp((e.clientX-b.left)/width*2-1,-1,1);ly=clamp(1-(e.clientY-b.top)/height*2,-1,1);
+        base=axis.clone();base.x-=ly*tilt;base.y+=lx*turn;
+        freezeLook();
+      }else resetLook();
+      if(walking)sway(-2*dx/width,-2*dy/height);
     });
     bind(canvas,'pointerup',e=>{
       const d=down.get(e.pointerId);down.delete(e.pointerId);
+      if(blocked()){cancelDrag();return;}
       if(drag?.pointer===e.pointerId){
         const {id,dest,plug,from}=drag;
         if(plug&&dest){
@@ -455,22 +530,43 @@
     bind(canvas,'lostpointercapture',e=>{
       down.delete(e.pointerId);if(drag?.pointer===e.pointerId)cancelDrag();
     });
-    bind(canvas,'contextmenu',e=>e.preventDefault());
-    bind(canvas,'wheel',e=>{e.preventDefault();move(-Math.sign(e.deltaY)*(walking?.17:distance()*.14),0,0);},{passive:false});
-    const key=(code,held)=>{if(held){keys.add(code);request();}else keys.delete(code);};
+    bind(canvas,'contextmenu',e=>{if(!blocked())e.preventDefault();});
+    bind(canvas,'wheel',e=>{
+      if(blocked())return;
+      e.preventDefault();move(-Math.sign(e.deltaY)*(walking?.17:distance()*.14),0,0);
+    },{passive:false});
+    function key(code,held){
+      if(!held){if(keys.delete(code))request();return;}
+      if(disposed||blocked()||keys.has(code))return;
+      if(code==='Space'||code==='KeyZ'){
+        if(!walking)return;
+        // Выход из крупного плана всегда на свободное место рядом с предметом.
+        flight=null;active='';step();save();
+        if(code==='Space'&&!rise&&!velocity)velocity=3.45;
+      }
+      keys.add(code);request();
+    }
+    const keyCode=e=>e.code||({' ':'Space',z:'KeyZ','я':'KeyZ'})[e.key?.toLowerCase()];
     bind(window,'keydown',e=>{
-      if(e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]')||!['KeyW','KeyS','KeyA','KeyD','KeyE','KeyQ','ShiftLeft','ShiftRight'].includes(e.code))return;
-      if(walking&&['KeyQ','KeyE'].includes(e.code))return;
-      if(e.code.startsWith('Shift')){keys.add(e.code);return;}
-      e.preventDefault();key(e.code,true);
+      if(blocked()||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||
+        e.target.closest?.('input,textarea,select,[contenteditable],.sim-sheet,dialog')||document.querySelector('dialog[open],.sheet-bg'))return;
+      const code=keyCode(e);
+      if(!['KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight'].includes(code)&&
+        !(walking?['Space','KeyZ']:['KeyQ','KeyE']).includes(code))return;
+      if((code==='Space'||code==='KeyZ')&&sim?.classList.contains('has-sheet'))return;
+      if(!code.startsWith('Shift'))e.preventDefault();
+      if(!e.repeat)key(code,true);
     });
-    bind(window,'keyup',e=>key(e.code,false));
-    bind(window,'blur',()=>{keys.clear();speed=strafe=0;down.clear();cancelDrag();});
+    bind(window,'keyup',e=>key(keyCode(e),false));
+    function release(){resetMotion();down.clear();cancelDrag();}
+    bind(window,'blur',release);
+    const panels=new MutationObserver(()=>{if(blocked())release();});
+    if(sim)panels.observe(sim,{attributes:true,attributeFilter:['class']});
     for(const id of ['panel','wall','S1','S2','S3','J1']){
       const point=id==='wall'?[-.164,1.98,.032]:room.points[id];if(!point)continue;
       const node=document.createElement('button');node.type='button';node.hidden=true;
       node.textContent=id==='wall'?'Гофра':id==='panel'?'Щит':id==='J1'?'Коробка':id[0]==='H'?S.simCircuit.rooms[+id[1]-1]:'Выключатель '+id[1];
-      node.onclick=()=>options.pick(id);
+      node.onclick=()=>{if(!blocked())options.pick(id);};
       marker.append(node);marks.push({node,point,id});
     }
     update(options.initial,'model');resize();
@@ -478,12 +574,12 @@
       camera.position.fromArray(options.view.eye);camera.quaternion.fromArray(options.view.quaternion).normalize();
       active=options.view.active;
       if(active==='bench')lens(clamp(360/Math.PI*Math.atan(.62/camera.aspect),54,92));
-      if(walking&&!active)stand();
+      if(walking&&overview(active))step();
     }else focus('home',true);
     const observer=new ResizeObserver(resize);observer.observe(host);
     bind(canvas,'webglcontextlost',e=>{e.preventDefault();options.lost();});
     return {focus,update,key,position,routePreview,dispose(){
-      disposed=true;events.abort();observer.disconnect();cancelAnimationFrame(frame);clearTimeout(saver);
+      disposed=true;events.abort();observer.disconnect();panels.disconnect();cancelAnimationFrame(frame);clearTimeout(saver);
       clearPanel();hands?.dispose();pipe?.dispose();room.dispose?.();renderer.dispose();host.replaceChildren();
     }};
   };

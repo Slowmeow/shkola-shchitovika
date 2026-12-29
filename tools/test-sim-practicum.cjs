@@ -10,7 +10,7 @@ const S = require('./load-app.cjs')(root, files.filter(f => f !== 'app' && f !==
 const M = S.simulation, J = S.simField, V = S.simJobUI, W = S.simPower, C = S.simCircuit;
 const clone = v => JSON.parse(JSON.stringify(v));
 const ids = ['tea', 'sum', 'winter', 'trip', 'heat', 'wire', 'rating', 'open', 'cut', 'ends', 'move'];
-assert.deepEqual(Object.keys(J.tasks).sort(), [...ids].sort());
+assert.deepEqual(Object.keys(J.tasks).sort(), [...ids,'terminal','project'].sort());
 const tools = J.tools.map(t => t.id);
 assert.equal(new Set(tools).size, tools.length);
 assert(tools.length >= 36);

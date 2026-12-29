@@ -19,27 +19,29 @@
   const tool=id=>tools.find(t=>t.id===id);
   const norm=s=>s.toLowerCase().replace(/ё/g,'е').trim();
   const search=(s,cat='')=>tools.filter(t=>(!cat||cat===t.cat)&&norm(s).split(/\s+/).every(word=>norm(t.words).includes(word)));
-  const base=()=>({room:'',selected:'kettle',socket:'X1',positions:{},held:'',walk:false,gloves:false,tool:'hand',
+  const base=()=>({room:'',selected:'kettle',socket:'X1',positions:{},held:'',walk:false,gloves:false,tool:'hand',seat:'',turns:0,retained:false,
     cut:1,mark:.6,stripped:false,attached:false,measure:false,tape:false,crimped:false,log:[],memo:'',answer:'',done:false,attempts:0,tab:'plug',speed:1});
   function ensure(w){
-    w.field||=base();w.power||=W.create();return w.field;
+    w.field||=base();w.power||=W.create();S.simManual?.ensure(w);return w.field;
   }
   function restore(w,src){
     const t=src?.field;if(!t)return;
     w.power=W.restore(src.power)||W.create();
     const f=w.field=base();
     if(Object.hasOwn(rooms,t.room))f.room=t.room;
+    // Состояние образца восстанавливает стенд. Его взаимозависимые поля
+    // нельзя повторно брать из исходной копии после нормализации.
+    S.simManual.restore(w,src);
+    for(const k of ['walk','gloves','done'])f[k]=t[k]===true;
+    S.simJourney?.restore(f,t.round);
+    f.retained=!!(f.seat&&f.turns===S.simManual?.maxTurn&&t.retained===true);
     if(item(t.selected))f.selected=t.selected;
     if(sockets.includes(t.socket))f.socket=t.socket;
     if(['plug','line','heat','sample'].includes(t.tab))f.tab=t.tab;
     if(tool(t.tool))f.tool=t.tool;
-    for(const k of ['walk','gloves','measure','stripped','attached','tape','crimped','done'])f[k]=t[k]===true;
-    for(const k of ['cut','mark'])if(Number.isFinite(t[k])&&t[k]>=.05&&t[k]<=1)f[k]=t[k];
-    if(f.mark>=f.cut)f.mark=Math.max(.05,f.cut-.1);
     if(item(t.held)&&!fitting(w,t.held))f.held=t.held;
     if(Number.isSafeInteger(t.attempts)&&t.attempts>0)f.attempts=t.attempts;
     if(typeof t.answer==='string')f.answer=t.answer.slice(0,14);
-    if(typeof t.memo==='string')f.memo=t.memo.slice(0,110);
     if(Array.isArray(t.log))f.log=t.log.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9._-]{1,48}$/.test(x)).slice(-60);
     for(const {id} of W.items){
       const xy=t.positions?.[id];
@@ -143,6 +145,7 @@
   }
   function sample(w){
     const f=w.field;
+    if(f.seat&&!['tape','caliper'].includes(f.tool))return 'Образец в зажиме.';
     if(['tape','caliper'].includes(f.tool)){f.measure=true;f.memo='Остаток образца · '+Math.round(f.cut*100)+' см';return '';}
     if(['cutters','shears','nippers'].includes(f.tool)){
       if(f.cut<=.05||f.mark>=f.cut)return 'Выбери точку на оставшемся образце.';

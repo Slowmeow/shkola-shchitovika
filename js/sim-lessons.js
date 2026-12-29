@@ -189,7 +189,7 @@
   function entry(id){
     const d=get(id);if(!d)return S.simJobUI?.entry(id)||'';
     const n=stepOf(S.simulation?.lessonProgress?.(),id);
-    return `<a class="btn sim-entry" style="grid-column:1/-1;justify-self:start;white-space:normal;text-align:left" href="#sim.${id}" data-go="sim.${id}">${S.cubeIcon||''}3D · ${esc(d.name)}${mark(n)}</a>`;
+    return `<a class="btn sim-entry" style="grid-column:1/-1;justify-self:start;white-space:normal;text-align:left" href="#sim.${id}" data-go="sim.${id}">${S.cubeIcon||''}Войти в мир${mark(n)}</a>`;
   }
   function menu(progress={}){
     return '<nav class="sim-learn-menu" aria-label="Практика по урокам">'+ids.map(get).filter(Boolean).map(d=>
@@ -213,7 +213,7 @@
       <button class="sim-learn-back" type="button" data-act="learn-list">Другой урок ${S.icon('next')}</button>
       <button class="icon-btn" type="button" data-act="learn-repeat" aria-label="Повторить упражнение" title="Повторить">${S.icon('refresh')}</button></div>`;
     return `<section class="sim-lesson sim-learn"><div class="sim-learn-head"><small>${t.won?'Готово':stages[t.step]} · ${Math.min(4,t.step+1)}/4 · ${esc(d.name)}</small>${t.won?'':back}</div>
-      <b>${esc(typeof body==='function'?body(work.c):body)}</b>${t.miss?'<p role="status">Посмотри на результат и попробуй ещё раз.</p>':''}${buttons}</section>`;
+      ${t.step===0?S.simJourney?.figure(d.id)||'':''}<b>${esc(typeof body==='function'?body(work.c):body)}</b>${t.miss?'<p role="status">Посмотри на результат и попробуй ещё раз.</p>':''}${buttons}</section>`;
   }
   S.simLessons={ids,get,start,prepare,evaluate,restore,entry,menu,lesson};
 })();

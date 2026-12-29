@@ -1,0 +1,74 @@
+/* Схема остаётся рядом с объёмной моделью той же ситуации. */
+.sim.sx-on .sim-stage>:not(.sx-scene,.sim-float){visibility:hidden}
+.sim.sx-on .sim-stage{display:flex;flex-direction:column;isolation:auto;background:var(--bg)}
+.sim.sx-on .sim-stage .sim-float{display:none}
+.sim.sx-on .sim-dock,.sim.sx-on .sim-tools{display:none}
+.sim.sx-on .sim-game{position:relative}
+.sim.sx-on.sl-open .sim-game{margin-right:min(480px,47%)}
+.sx-scene{position:relative;display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;background:radial-gradient(ellipse at 42% 34%,#f7f8f6 5%,#dce4e9 73%,#c2d0d8 115%);color:#182d3e}
+.sx-window{flex:1;min-height:0;position:relative;touch-action:none;cursor:grab;user-select:none;order:2}
+.sx-window:active{cursor:grabbing}
+.sx-window canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.sx-bar,.sx-caption{display:flex;align-items:center;justify-content:center;gap:12px}
+.sx-bar{order:1;padding:16px 10px 0}
+.sx-bar button,.sx-caption button{display:inline-flex;align-items:center;justify-content:center;color:#142e43;background:#ffffffbc;gap:8px;min-height:44px;min-width:44px;border:0;border-radius:9px;font-size:15px;line-height:1.16;font-weight:600;padding:6px 12px;transition:background .16s,transform .12s}
+.sx-bar .ic,.sx-caption .ic{width:20px;height:20px;flex-shrink:0}
+.sx-bar [aria-pressed=true]{color:white;background:#0969da}
+.sx-bar [data-ex=reset],.sx-bar [data-ex=full],.sx-caption button{background:transparent}
+.sx-bar [data-ex=full][aria-pressed=true]{background:#21547f}
+.sx-caption button span,.sx-bar :is([data-ex=reset],[data-ex=full]) span{display:none}
+.sx-bar button:active,.sx-caption button:active{transform:scale(.94)}
+.sx-caption{order:3;align-self:center;max-width:min(740px,96%);width:100%;background:#fffffff0;border-radius:12px;margin:6px 12px 20px;box-shadow:0 3px 8px #1323330a;min-height:98px}
+.sx-caption output{display:grid;line-height:1.35;gap:4px;flex:1;padding:12px 0;font-size:16px}
+.sx-caption strong{font-size:20px}
+.sx-match{fill:#fff!important;stroke:#0969da;stroke-width:6px;paint-order:stroke;stroke-linejoin:round}
+.sim.sx-on :is(.sl-art,.sj-figure) svg text{cursor:pointer}
+.sim.sx-on .sim-stage:has(.sim-guide .sj-figure){flex-direction:row-reverse}
+.sim.sx-on .sim-stage:has(.sim-guide .sj-figure) .sim-float{display:flex;position:static;align-items:stretch;flex:none;width:min(440px,44vw);max-height:none;pointer-events:auto;background:var(--bg);border-left:1px solid var(--border);overflow:auto}
+.sim.sx-on .sim-float .sim-guide .sim-learn{display:grid;width:auto;max-height:none;max-width:100%;border:0;box-shadow:none;padding:18px;gap:14px;background:var(--bg);color:var(--fg)}
+.sim.sx-on .sim-guide .sim-learn .sj-figure{display:grid;grid-template-columns:1fr;margin:0}
+.sim.sx-on .sim-guide .sim-learn .sj-figure :is(img,svg){max-height:200px}
+.sim .sl-figure>small{font-size:14px;display:block;margin-bottom:8px;color:var(--fg-muted)}
+.sim .sl-figure+.sx-title{font-size:14px;color:var(--fg-muted);display:block;padding-top:12px;border-top:1px solid var(--border)}
+.sim .sl-figure+.sx-title+h2{margin-top:4px}
+.sim.sx-large .sim-body{z-index:11}
+.sim.sx-large .sx-scene.large{position:fixed;inset:0;z-index:15}
+.sim.sx-large .sim-stage{overflow:visible}
+.sim.sx-large :is(.sl-host,.sim-sheet,.sim-float){visibility:hidden}
+@media(min-width:831px) and (max-width:1100px){
+ .sx-bar{gap:4px}.sx-bar button{font-size:14px;padding-inline:8px}
+}
+@media(max-width:830px) and (min-height:601px),(max-width:600px){
+ .sim.sx-on.sl-open .sim-game{margin-right:0;margin-bottom:0}
+ .sim.sx-on.sl-open .sim-stage{margin-bottom:0;flex:none;height:47%}
+ .sim.sx-on.sl-open .sl-panel{height:53%}
+ .sim.sx-on .sim-stage:has(.sim-guide .sj-figure){flex-direction:column-reverse}
+ .sim.sx-on .sim-stage:has(.sim-guide .sj-figure) .sim-float{height:52%;width:100%;border-top:1px solid var(--border)}
+ .sim.sx-on .sim-lesson .sim-learn-main{position:sticky;bottom:0}
+ .sim.sx-on .sim-float .sim-guide .sim-learn{padding:10px 14px;gap:9px}
+ .sim.sx-on .sim-sheet{flex-basis:53%}
+ .sx-bar{gap:2px;padding:4px 3px 0;justify-content:space-evenly}
+ .sx-bar button{font-size:13px;gap:3px;padding-inline:6px}
+ .sx-bar .ic{width:16px;height:16px}
+ .sx-bar button[data-ex=act]{max-width:43%}
+ .sx-caption{gap:2px;margin:2px 6px 6px;min-height:62px;border-radius:8px}
+ .sx-caption output{gap:2px;padding:5px 0;font-size:13px;max-height:91px;overflow:auto}
+ .sx-caption strong{font-size:15px}
+ .sx-caption button{padding:4px;min-width:36px}
+ .sx-scene.large .sx-caption output{font-size:16px;max-height:140px;padding-block:12px}
+ .sx-scene.large .sx-caption strong{font-size:18px}
+}
+@media(max-width:480px),(max-height:560px){
+ .sim.sx-on .sim-top{display:none}
+ .sx-caption strong{font-size:14px}
+ .sx-bar button{min-height:38px;min-width:34px}
+}
+@media(hover:hover){
+ .sx-bar button:hover,.sx-caption button:hover{background:#fff;color:#0969da}
+}
+@media(prefers-reduced-motion:reduce){.sx-bar button,.sx-caption button{transition:none}}
+
+.sim .sj-goal>.btn[data-act=verify-work]:not([data-primary]){justify-self:end}
+.sim .sj-goal .sj-foot>[data-primary]{min-height:44px;padding-inline:16px}
+.sim .sj-goal .sj-foot{justify-content:space-between}
+@media(max-width:370px){.sim .sj-goal .sj-foot>[data-primary]{padding-inline:7px}}

@@ -18,28 +18,34 @@
     return xs.map(x=>'<option value="'+x+'" '+(x===current?'selected':'')+'>'+esc(labels[x]||String(x).replace('.',','))+'</option>').join('');
   }
   function menu(state){
-    return '<nav class="sj-menu" aria-label="Практические комнаты">'+Object.entries(J.rooms).map(([room,title])=>
+    return '<button class="sb-entry" data-act="station">'+icon('tool')+'Монтаж в 3D</button>'+S.simJourney.menu(state)+'<nav class="sj-menu"  aria-label="Практические комнаты">'+Object.entries(J.rooms).map(([room,title])=>
       `<h3>${icon(room==='kitchen'?'kitchen':room==='shop'?'tool':'home')}${title}</h3>`+
-      Object.entries(J.tasks).filter(([,d])=>d.room===room).map(([key,d])=>`<a href="#sim.job-${key}" data-go="sim.job-${key}" class="sim-learn-item"><span>${d.name}${state.jobs?.[key]?.field.done?' ✓':state.jobs?.[key]?' · продолжить':''}</span>${icon('next')}</a>`).join('')
+      Object.entries(J.tasks).filter(([,d])=>d.room===room).map(([key,d])=>`<a href="#sim.job-${key}" data-go="sim.job-${key}" class="sim-learn-item"><span>${d.name}${S.simJourney.completed(key,state.jobs?.[key]?.field)?' ✓':state.jobs?.[key]?' · продолжить':''}</span>${icon('next')}</a>`).join('')
     ).join('')+'</nav>';
   }
   function entry(lesson){
     const row=Object.entries(J.tasks).find(([,x])=>x.lesson===lesson);
-    if(!row)return '';
-    return `<a class="btn sim-entry" style="grid-column:1/-1;justify-self:start;white-space:normal;text-align:left" href="#sim.job-${row[0]}" data-go="sim.job-${row[0]}">${icon('hand')}Практика · ${row[1].name}</a>`;
+    if(!row){
+      const route=S.simJourney?.route(lesson);
+      return route?'<a class="btn sim-entry" style="grid-column:1/-1;justify-self:start" href="#'+route+'" data-go="'+route+'">'+(S.cubeIcon||icon('hand'))+'Войти в мир</a>':'';
+    }
+    return `<a class="btn sim-entry" style="grid-column:1/-1;justify-self:start;white-space:normal;text-align:left" href="#sim.job-${row[0]}" data-go="sim.job-${row[0]}">${S.cubeIcon||icon('hand')}Войти в мир</a>`;
   }
   function goal(w,id,feedback){
-    const t=J.tasks[id],f=w.field;
+    const t=S.simJourney.task(w,id),f=w.field;
+    const series=id==='project',more=series&&f.round.index+1<f.round.length;
+    const first=!feedback&&!f.done;
+    const stage=t.tab==='sample'?btn('station','К стенду','tool','',first?'data-primary':''):btn('power','К столу','plug','',first?'data-primary':'');
     return `<div class="sj-goal"><small>${J.rooms[t.room]} · самостоятельная работа</small><h3>${t.name}</h3>
-      <p>${t.brief}</p>${t.question?'<div class="sj-powers">'+t.question.map(key=>{const p=J.item(key);return '<span>'+sketch(key)+p.name+' · '+p.w+' Вт</span>';}).join('')+'</div>':''}
+      ${series?S.simJourney.series(f):''}<p>${t.brief}</p>${t.question?'<div class="sj-powers">'+t.question.map(key=>{const p=J.item(key);return '<span>'+sketch(key)+p.name+' · '+p.w+' Вт</span>';}).join('')+'</div>':''}
       ${t.input?`<label class="sj-input">${t.input}<input class="inp" data-sj-answer maxlength="14" inputmode="decimal" value="${esc(f.answer)}" placeholder="Твой ответ"></label>`:''}
       ${feedback?'<div class="sj-results" role="status">'+J.goals(w,id).map(g=>'<div class="'+(g.ok?'ok':'')+'">'+icon(g.ok?'check':'dot')+g.name+'</div>').join('')+'</div>':''}
       ${f.done?'<p class="sj-outcome">'+t.result+'</p>':''}
-      ${f.done?btn('jobs','Другие задания','next','','data-primary'):btn('verify-work','Проверить','check','','data-primary')}
-      <div class="sj-foot">${btn('power','К столу','plug')}<a data-go="lesson.${t.lesson}" href="#lesson.${t.lesson}">К уроку</a>${btn('retry-job','Сначала','refresh')}</div>
-      ${btn('leave-job','Свободный осмотр','home')}</div>`;
+      ${f.done?more?btn('next-stage','Следующий этап','next','','data-primary'):btn('jobs','Другие задания','next','','data-primary'):btn('verify-work','Проверить','check','',first?'':'data-primary')}
+      <div class="sj-foot">${stage}<a data-go="lesson.${t.lesson}" href="#lesson.${t.lesson}">К уроку</a>${btn('retry-job','Сначала','refresh')}</div>
+      ${S.simJourney.figure(t.lesson)}${btn('leave-job','Свободный осмотр','home')}</div>`;
   }
-  const taskBadge=(w,id)=>`<button type="button" data-act="goal" class="sj-task"><span>${J.rooms[w.field.room]} · ${w.field.done?'Готово ✓':'Задание'}</span><b>${J.tasks[id].name}</b>${icon('next')}</button>`;
+  const taskBadge=(w,id)=>`<button type="button" data-act="goal" class="sj-task"><span>${J.rooms[w.field.room]} · ${S.simJourney.completed(id,w.field)?'Готово ✓':w.field.done?'Этап пройден':'Задание'}</span><b>${J.tasks[id].name}</b>${icon('next')}</button>`;
   function list(w,query,cat){
     const rows=J.search(query,cat);
     return rows.length?rows.map(t=>`<button type="button" class="sj-tool" data-act="equip" data-id="${t.id}" ${sel(w.field.tool===t.id)}>${icon(t.id==='hand'?'hand':t.cat==='instr'?'meter':'tool')}<span>${esc(t.name)}</span>${icon(t.id===w.field.tool?'check':'next')}</button>`).join(''):
@@ -123,19 +129,13 @@
       ${ref?ref.points.map(p=>'<p>'+esc(p)+'</p>').join('')+`<p><a target="_blank" rel="noopener" href="${esc(ref.standard)}">ГОСТ IEC 60898-1 ↗</a> · <a target="_blank" rel="noopener" href="${esc(ref.iek)}">IEK ↗</a></p>`:''}</details>`;
   }
   function sample(w){
-    const f=w.field,n=Math.round(f.cut*100),mark=Math.round(f.mark*100);
-    return `<div class="sj-title"><h3>Заготовка</h3>${btn('zoom-bench','Крупно','eye','sample')}</div>
-      <small>Отдельный образец вне цепи. В начале 100 см.</small>
-      <div class="sj-ruler"><div style="width:${n}%"><i class="${f.attached?'attached':f.stripped?'stripped':''}"></i></div><b style="left:${mark}%"></b></div>
-      <label class="sj-cut">Метка <output data-sj-cm>${mark} см</output><input type="range" min="5" max="${Math.max(n-5,5)}" step="5" value="${mark}" data-sj-mark aria-label="Метка на образце, см"></label>
-      <strong>${f.crimped?'Наконечники обжаты':f.attached?'Наконечники надеты':f.stripped?'Жилы открыты':'Оболочка цела'}${f.measure?' · '+n+' см':''}</strong>
-      ${btn('use-tool',f.tool==='hand'?'Надеть наконечники':'Применить к образцу','hand','sample','data-primary')}
-      ${btn('fresh-sample','Новая заготовка','refresh')}`;
+    return '<div class="sj-title"><h3>Монтаж · '+Math.round(w.field.cut*100)+' см</h3></div>'+
+      btn('station','К стенду','tool','','data-primary')+'<small>Выбери инструмент на коврике и подведи к проводу. Отдельная заготовка вне цепи.</small>';
   }
   function render(w,playing,control,blind,goalId){
     const f=w.field,r=W.read(w);
     return `<div class="sj-lab"><div class="sj-title">${goalId?taskBadge(w,goalId):`<select class="inp" data-sj="room" aria-label="Комната">${options(Object.keys(J.rooms),f.room,J.rooms)}</select>`}${btn('jobs','Задания','target')}</div>
-      <div class="sj-tabs">${[['plug','Приборы','plug'],['line','Линии','cable'],['heat','Нагрев','flame'],['sample','Образец','tool']].map(([id,t,g])=>btn('work-tab',t,g,id,sel(f.tab===id))).join('')}</div>
+      <div class="sj-tabs">${[['plug','Приборы','plug'],['line','Линии','cable'],['heat','Нагрев','flame'],['sample','Монтаж','tool']].map(([id,t,g])=>btn('work-tab',t,g,id,sel(f.tab===id))).join('')}</div>
       ${f.tab==='heat'?heat(w,r,playing,blind):f.tab==='line'?branch(w,r,control,blind):f.tab==='sample'?sample(w):plugs(w,r)}
       <div class="sj-toolrow"><span>${icon('tool')}${esc(J.tool(f.tool).name)}</span>${f.tab!=='sample'?btn('use-tool','Проверить '+f.socket,'meter',f.socket):''}</div>
       ${f.memo?'<output class="sj-memo">'+esc(f.memo)+'</output>':''}
