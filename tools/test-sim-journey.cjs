@@ -77,8 +77,8 @@ for (const id of ids) {
   const route = Y.route(id), link = L.entry(id);
   assert(route && !routes.has(route), id);
   routes.add(route);
-  for (const html of [link, menu]) {
-    assert(html.includes('href="#' + route + '"') && html.includes('data-go="' + route + '"'), id);
+  for (const [html,to] of [[link, route],[menu, 'site.'+id]]) {
+    assert(html.includes('href="#' + to + '"') && html.includes('data-go="' + to + '"'), id);
   }
   assert.equal((link.match(/<a\b/g) || []).length, 1, id);
   assert(link.includes('Войти в мир'), id);

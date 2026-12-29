@@ -79,10 +79,14 @@ async function run(browser,width){
       await click(lesson);
       const entry='.reader .sim-entry';
       await $(entry).waitFor();
-      assert.equal(await $(entry).getAttribute('href'),'#'+route);
+      assert.equal(await $(entry).getAttribute('href'),'#site.'+id);
       assert.match(await $(entry).innerText(),/Войти в мир/);
       assert.equal((await $('.reader h1').innerText()).trim(),title);
       await click(entry);
+      await $('.st-stage canvas').waitFor();
+      assert.equal(new URL(page.url()).hash,'#site.'+id);
+      assert((await $('.st-brief p').innerText()).length>25);
+      await click('.st-head a[data-go="'+route+'"]');
       await $(art).waitFor();
       await $('.sx-window canvas').waitFor();
       assert(await $('[data-ex=split]').isVisible(),'Макет недоступен');

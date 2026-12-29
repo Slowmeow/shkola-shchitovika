@@ -77,8 +77,8 @@
   function menu(state){
     let n=0;
     const rows=Object.entries(S.lessonIndex||{}).map(([id,l])=>{
-      const target=route(id);if(!target)return '';
-      const done=S.simWorld.restore(id,state.worlds?.[id])?.done||state.progress[id]===4||
+      const target=Object.hasOwn(S.simSiteCases||{},id)?'site.'+id:route(id);if(!target)return '';
+      const done=state.sites?.[id]?.done||S.simWorld.restore(id,state.worlds?.[id])?.done||state.progress[id]===4||
         Object.keys(J.tasks).some(k=>J.tasks[k].lesson===id&&completed(k,state.jobs?.[k]?.field));
       if(done)n++;
       return '<a class="sim-learn-item" data-go="'+target+'" href="#'+target+'"><span>'+esc(l.title)+'</span>'+S.icon(done?'check':'next')+'</a>';

@@ -166,7 +166,7 @@
           <div class="read-sound" role="group" aria-label="Слушать"><button class="btn" type="button" data-listen aria-label="Слушать урок" title="Слушать весь урок">${S.icon('volume')}Урок</button><button type="button" class="btn" data-hear-section aria-label="Слушать текущую часть" title="Слушать текущую часть">Часть</button></div>
           </div>
           <div class="seg"><button data-play-tab>Игра</button><button data-read>Теория</button>${l.problems?.length?'<button data-read>Задачи</button>':''}${l.quiz?.length?'<button data-read>Тест</button>':''}</div>
-          ${S.simLessons?.entry(l.id)||''}
+          ${S.simSite?.entry(l.id)||S.simLessons?.entry(l.id)||''}
           <div class="bar read-progress"><i></i></div>
         </div>
         <article class="prose">${l.html}</article>

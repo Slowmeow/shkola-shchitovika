@@ -49,7 +49,7 @@
         const a=i*pi/15;
         box(d,32*Math.sin(a),32*Math.cos(a),5,i%3?1:2,i%3?4:8,1,dark).rotation.z=-a;
       }
-      label(d,unit,0,-17,41,13);
+      label(d,unit,0,-17,5,41,13);
       const pivot=at(d,0,0,7);
       box(pivot,0,12,0,2.6,36,2,red,1);
       cyl(d,0,0,9,4,4,ink,'z');

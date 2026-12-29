@@ -8,12 +8,18 @@
   const idAttr=id=>'data-id="'+esc(id)+'"';
   const selected=v=>' aria-pressed="'+!!v+'"';
   const storedState=mode=>({c:C.create(mode),routing:R.create(),prices:{},camera:null});
-  const defaults=()=>({v:1,worlds:{},studios:{},jobs:{},jobId:'',free:storedState('ready'),trial:null,task:null,practice:false,lab:null,learn:null,learning:false,progress:{},history:[],
+  const defaults=()=>({v:1,sites:{},worlds:{},studios:{},jobs:{},jobId:'',free:storedState('ready'),trial:null,task:null,practice:false,lab:null,learn:null,learning:false,progress:{},history:[],
     marks:true,hints:true,forecast:true,explain:true,energy:'normal',risk:U.initial(),flat:false});
   function readSave(raw){
     const fail=()=>{throw Error('Не удалось прочитать учебную копию. Сохранилась прежняя сцена.');};
     if(raw?.v!==1)fail();
     const out=defaults();
+    if(S.simSiteNet&&raw.sites)for(const [id,m] of Object.entries(S.simSiteCases||{})){
+      const v=raw.sites[id];
+      if(!v)continue;
+      const clean=S.simSiteNet.read(m,v);
+      if(clean)out.sites[id]=clean;
+    }
     for(const id of Object.keys(S.simLevels||{})){
       const world=raw.worlds?.[id];
       if(world&&typeof world==='object'&&JSON.stringify(world).length<12000){
@@ -76,7 +82,7 @@
     if(Array.isArray(raw.history))out.history=raw.history.slice(-12).filter(n=>typeof n==='string'&&n.length<120);
     return out;
   }
-  S.simulation={readSave,defaults,lessonProgress:()=>{
+  S.simulation={readSave,defaults,slot,lessonProgress:()=>{
     try{return JSON.parse(localStorage.getItem(slot))?.progress||{};}catch{return {};}
   }};
   const titles={power:'Рабочий стол',bag:'Инструменты',goal:'Задание',jobs:'Самостоятельная работа',lessons:'Практика по урокам',circuit:'Схема света',route:'Прокладка',bus:'Компоновка',risk:'Опыт с зажимом',cost:'Щит и участок до коробки',settings:'Управление и копия',papers:'Паспорта и руководства',part:'Деталь',tasks:'Тренировка'};

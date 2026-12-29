@@ -58,7 +58,7 @@ const sizes=process.argv.length>3?process.argv.slice(3).map(Number):[1440,390,32
       await page.keyboard.press('b');assert(!(await read()).free.tape.on);
       await act('close');await act('route');await click('[data-rt=zoom]');await click('.sim-conduit summary');await checkLayout();
       await click('[data-rt=section]');await checkLayout();await act('close');
-      await page.goto(url+'#lesson.mcb',{timeout:100000});await click('.sim-entry');await ready();
+      await page.goto(url+'#lesson.mcb',{timeout:100000});await click('.sim-entry');await click('.st-head a[data-go="sim.mcb"]');await ready();
       await act('learn-find');await act('learn-next');await act('toggle','QF2');await act('learn-check','0');
       assert.equal((await read()).progress.mcb,4);await checkLayout();
       assert.equal(await page.evaluate(()=>JSON.stringify(SHK.store.data.draft)),draft);
