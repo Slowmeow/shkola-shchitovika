@@ -382,7 +382,7 @@
       if (sel) o.marks.selected = mark;
       else o.marks.push(mark);
     }
-    const desc = [w.num ? '№ ' + w.num : '', K.endName(P, w.a), '→', K.endName(P, w.b), w.mm2 ? S.fmt(w.mm2, 2) + ' мм²' : ''].filter(Boolean).join(' ');
+    const desc = o.blind ? w.cond : [w.num ? '№ ' + w.num : '', K.endName(P, w.a), '→', K.endName(P, w.b), w.mm2 ? S.fmt(w.mm2, 2) + ' мм²' : ''].filter(Boolean).join(' ');
     return `<g data-wire="${esc(w.id)}"><title>${esc(desc)}</title>${s}</g>`;
   }
 
@@ -427,7 +427,7 @@
       </g>`;
     }
     cs.forEach((c) => { const p = K.feedPt(P, c); s += `<path d="M${p.x} -21 L${p.x} ${p.y}" style="stroke:${K.COND_COL[c]};stroke-width:2.2"/><circle cx="${p.x}" cy="${p.y}" r="1.8" data-feed="${c}" style="fill:${K.COND_COL[c]};stroke:#1c1f1d;stroke-width:0.4;cursor:crosshair"/>${o.interactive ? `<rect x="${p.x - 2.2}" y="${p.y - 4}" width="4.4" height="8" data-feed="${c}" style="fill:transparent;cursor:crosshair"><title>Ввод ${c}</title></rect>` : ''}`; });
-    s += t(x0 + cs.length * 3 + 8, -30, `Ввод ${P.feed.phases === 3 ? '3ф' : '1ф'}: ${cs.join(', ')}`, 4, { a: 'start', wt: 700, f: 'var(--fg, #2b2f2c)' });
+    if (!o.blind) s += t(x0 + cs.length * 3 + 8, -30, `Ввод ${P.feed.phases === 3 ? '3ф' : '1ф'}: ${cs.join(', ')}`, 4, { a: 'start', wt: 700, f: 'var(--fg, #2b2f2c)' });
     return s;
   }
 

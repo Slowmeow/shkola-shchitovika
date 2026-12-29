@@ -60,6 +60,7 @@ html = re.sub(r'url\((fonts/[^)]+)\)', lambda m: 'url(' + data(m[1], 'font/woff2
 html = html.replace('</style>', '/*\n' + (ROOT / 'fonts/OFL.txt').read_text('utf8') + '\n*/\n</style>')
 html = re.sub(r'<script src="(js/[\w.-]+\.js)\?v=[^"]*"></script>', include, html)
 html = html.replace('download target="_blank" rel="noopener"', 'download="shkola-shchitovika.apkg" target="_blank" rel="noopener"')
+html = re.sub(r'"src": "(anki/media/shk-real-[a-z0-9-]+.webp)"', lambda m: '"src": "'+data(m[1],'image/webp')+'"', html)
 if '<script src=' in html:
     raise SystemExit('Не все скрипты встроены.')
 if len(sys.argv) == 3:

@@ -89,6 +89,7 @@
       return true;
     }
     const A={T,group,box,cyl,text,session,ports:new Map(),parts:[],shared:new Map(),reuseWire};
+    if(session?.controls)A.simCopies=new Map();
     const back=group('case','body');
     box(back,W/2,H/2,-5,W+15,H+15,10,'#c4cbd0',3,.18);
     box(back,W/2,H/2,.01,W,H,.5,'#dae0e3',.2,.12);
@@ -186,7 +187,35 @@
         const mesh=new T.Mesh(geo,mat);mesh.castShadow=mesh.receiveShadow=!mat.map; o.add(mesh);
       }
     }
-    groups.forEach(batch);
+    const handles=new Map();
+    for(const o of groups){
+      const copy=A.simCopies?.get(o);
+      if(copy){
+        // Мастер уже объединён. Клоны используют те же неизменяемые буферы,
+        // но сохраняют собственный ID, позицию, угол рычага и видимость флага.
+        batch(o);
+        const {master,dx,dy}=copy;
+        const place=part=>{
+          const m=part.clone();
+          m.position.x+=dx;m.position.y+=dy;o.add(m);
+          return m;
+        };
+        for(const m of master.children)if(m.isMesh&&!m.material.map)place(m);
+        const {handle,flags}=handles.get(master.userData.id);
+        handles.set(o.userData.id,{handle:place(handle),flags:place(flags)});
+        continue;
+      }
+      const parts=o.children.filter(m=>m.userData.pivot||m.userData.flag);
+      if(!parts.length){batch(o);continue;}
+      const handle=new T.Group(),flags=new T.Group();
+      for(const m of parts)(m.userData.flag?flags:handle).add(m);
+      const pivot=new T.Vector3(...handle.children[0].userData.pivot);
+      handle.position.copy(pivot);
+      for(const m of handle.children)m.position.sub(pivot);
+      batch(o);batch(handle);batch(flags);
+      o.add(handle,flags);
+      handles.set(o.userData.id,{handle,flags});
+    }
     // Геометрия одной серии загружается на видеокарту один раз для всех её экземпляров.
     for(const {o,geo,X,Y,z0} of A.parts){
       const m=new T.Mesh(geo,plastics);
@@ -235,6 +264,6 @@
       textures.forEach(t=>{t.dispose();t.image.width=t.image.height=1;});
       for(const m of [plastics,metals,...pages.map(p=>p.mat)])m.dispose();
     }
-    return {root,groups,devices,lookup,deviceBounds,allBounds,dispose,relocate,session,W,H};
+    return {root,groups,devices,lookup,handles,deviceBounds,allBounds,dispose,relocate,session,W,H};
   };
 })();

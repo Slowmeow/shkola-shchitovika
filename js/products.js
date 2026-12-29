@@ -175,6 +175,7 @@
     const pages=new Set(d.docs.filter(([,u])=>u.includes('#page=')).map(([,u])=>baseDoc(u)));
     return d.docs.filter(([,u])=>!pages.has(u));
   };
+  S.productDocs=docsFor;
   function sizeWarning(d){
     if(!d.sizeNote)return '';
     return `<div class="size-note"><b>3D · ${d.mesh.map(n=>S.fmt(n,2)).join(' × ')} мм</b>Размер сетки с выступами отличается от каталога. Для установки проверь чертёж.</div>`;

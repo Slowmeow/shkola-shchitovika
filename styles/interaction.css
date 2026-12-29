@@ -1,0 +1,129 @@
+/* Одинаковый отклик на переход, выбор и нажатие в Школе.
+   Размеры, палитра и размещение действий остаются за экранами. */
+@media screen {
+  :where(button:enabled,a[href],summary,[role="button"],[role="tab"]):not([aria-disabled="true"]):active {
+    filter:brightness(.92);
+  }
+  .guide .quick-paths>a:not(:hover) {
+    background:var(--bg-subtle);
+    border-color:transparent;
+  }
+  .guide .welcome-board .pg-home>.btn:not(.primary,:hover) {
+    background:var(--bg);
+    color:var(--accent);
+    box-shadow:none;
+    border-color:transparent;
+  }
+  .topbar :where(a,button):focus-visible {
+    outline-color:var(--hdr-fg);
+  }
+  .guide .welcome-study .btn:active {filter:brightness(.93)}
+  .pop button:focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:-2px;
+  }
+  :where(.sheet-body,.reader,.guide,.bench,.learn-plan) details.acc[open]>summary {
+    color:var(--accent);
+  }
+  details.acc[open]>summary::after {
+    border-color:currentColor;
+  }
+  /* Общий фон показывает границу группы. Внутри выделяется только выбор. */
+  :where(.setting,.sheet-body,.bench,.reader,.ed-props) .seg {
+    border-color:transparent;
+  }
+  :where(.setting,.sheet-body,.bench,.ed-props) .seg>button[aria-pressed=true] {
+    color:var(--accent);
+    border-color:transparent;
+  }
+  :where(.sheet-body,.guide,.reader,.bench,.ed-props) .chips>.chip[aria-pressed=false]:not(:hover),
+  :where(.reader,.guide,.sheet-body,.bench) .row:where(:not(.welcome-study *)):has(>.btn.primary)>.btn:where(:not(.primary,.danger,.game,.purple,.ghost,[aria-pressed=true],[aria-expanded=true])):not(:hover),
+  :where(.voice-sheet .tts-bar,.reader .read-sound,.vol-history)>.btn:where(:not(.primary,.danger,[aria-pressed=true])):not(:hover) {
+    border-color:transparent;
+    box-shadow:none;
+  }
+  :where(.sheet-body,.guide,.reader,.bench,.pop,.ed-props) button.btn:where(:not(.primary,.danger,.game,.purple)):is([aria-pressed=true],[aria-expanded=true]) {
+    background-color:var(--accent-subtle);
+    border-color:var(--accent-muted);
+    color:var(--accent);
+    box-shadow:none;
+  }
+  :is(.sheet-body,.reader,.guide,.bench) .opt:enabled:not(.sel,.right,.wrong,:hover,:focus-visible) {
+    border-color:var(--border-muted);
+  }
+}
+@media screen and (max-width:540px) {
+  /* На телефоне длинное название помещается целиком под 3D и гидом. */
+  .guide .welcome-board .pg-home a[data-go=sim] {
+    flex-basis:100%;
+    overflow-wrap:normal;
+  }
+}
+@media screen and (hover:hover) and (pointer:fine) {
+  :where(.tabs-in,.seg,.pop)>:is(button:enabled,a):where(:not([aria-pressed=true],[aria-selected=true])):hover {
+    color:var(--accent);
+  }
+  :where(details.acc,.mod)>summary:hover,
+  :where(.quick-paths,.practice-links)>a:hover {
+    color:var(--accent);
+  }
+  :where(.crumbs,.prose,.sec-title,.sheet-body) a:where(:not(.btn,.cta,.li,.card)):hover {
+    text-decoration:underline;
+    text-underline-offset:.18em;
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  :where(button,a[href],summary,[role="tab"],.opt .mk,.tab .ic) {
+    transition:background-color .13s ease,border-color .13s ease,color .13s ease,filter .1s ease;
+  }
+  .btn:where(:not(.game,.sim *,.rt-lab *)),.seg>button,.chip,.icon-btn,.hbtn {
+    transition:background-color .13s ease,border-color .13s ease,color .13s ease,filter .1s ease,scale .12s ease;
+  }
+  :where(.btn,.seg>button,.chip,.icon-btn,.hbtn):where(:not(.game,.sim *,.rt-lab *,:disabled,[aria-disabled=true])):active {
+    scale:.98;
+    transition-duration:55ms;
+  }
+  .reader .prob details>summary::after {transition:transform .16s ease}
+  /* Только прозрачность у корня. Его потомки с position:fixed должны
+     оставаться привязанными к окну при смене экрана. */
+  #view[data-screen]:not([data-screen=sim]) {
+    animation:shk-page .15s ease-out;
+  }
+  .pop[role=menu],.sheet-bg>.sheet,.sheet-body .expl:not([hidden]),
+  :where(.q,.quiz)>.expl:not([hidden]),.reader .prose>[data-chapter]:not([hidden]) {
+    animation:shk-reveal .16s ease-out;
+  }
+  .tab[aria-current=page]::before,.tabs-in [aria-selected=true]::after {
+    animation:shk-marker .16s ease-out;
+  }
+  @keyframes shk-page {from {opacity:.68}}
+  @keyframes shk-reveal {from {opacity:.4;translate:0 5px}}
+  @keyframes shk-marker {from {opacity:.35;scale:.7}}
+  @media (max-width:759px) {
+    .sheet-bg>.sheet {animation:slideUp .19s cubic-bezier(.2,.8,.25,1)}
+  }
+  /* Открывается и вложенный раздел. После перехода высота снова
+     определяется содержимым, без максимума для больших схем и списков. */
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+    :where(details.acc,details.mod,.prob details,.sheet-body details,.guide details,.reader details,.bench details)::details-content {
+      interpolate-size:allow-keywords;
+      block-size:0;
+      overflow:clip;
+      transition:block-size .17s ease-out,content-visibility .17s allow-discrete;
+    }
+    :where(details.acc,details.mod,.prob details,.sheet-body details,.guide details,.reader details,.bench details)[open]::details-content {
+      block-size:auto;
+      overflow:visible;
+      transition:block-size .17s ease-out,content-visibility .17s allow-discrete,overflow 0s .17s allow-discrete;
+    }
+  }
+  @supports not ((interpolate-size:allow-keywords) and selector(details::details-content)) {
+    :where(details.acc,details.mod,.prob details)[open]>:not(summary) {animation:shk-reveal .16s ease-out}
+  }
+}
+@media (forced-colors:active) {
+  :where(.seg,.chips,.tabs-in)>:is([aria-pressed=true],[aria-selected=true]) {
+    outline:2px solid Highlight;
+    outline-offset:-2px;
+  }
+}

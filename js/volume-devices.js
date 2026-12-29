@@ -13,6 +13,7 @@
     // Углубления зажимов. Прямоугольная площадка с фаской, внутренней стенкой
     // и затенённым дном. Детали одного типоразмера используют общую геометрию.
     const wells = new Map(), caps = new Map();
+    const templates = A.simCopies ? new Map() : null;
     function well(width, color, k, depth) {
       const key = width + '/' + color + '/' + depth;
       if (wells.has(key)) return wells.get(key);
@@ -56,7 +57,10 @@
       caps.set(key, geo);
       return geo;
     }
-    for (const d of P.devs) {
+    for (const device of P.devs) {
+      // Карман одного модуля узкий. В копии и в карточке остаётся полный текст.
+      const letters = A.session?.blind && device.label ? Array.from(device.label) : null;
+      const d = letters?.length > 10 ? { ...device, label: letters.slice(0, 10).join('').trimEnd() + '…' } : device;
       const o = group('device', d.id), g = K.devGeo(d), w = g.w, h = g.h;
       const X = g.x + w / 2, Y = g.y + h / 2, t = d.type, spec = K.spec(d) || {};
       const fam = d.brand || spec.brand, pe = d.cond === 'PE', terms = K.termNames(d);
@@ -65,10 +69,29 @@
         box(o, X + x, Y + y, z, Math.max(.1, a), Math.max(.1, l), dep, color, rad, metal);
       const c = (x, y, z, r, dep, color, metal = 0, axis = 'z') =>
         cyl(o, X + x, Y + y, z, r, dep, color, axis, metal);
-      function print(x, y, z, str, width, height, color = ink, wt = 600) {
+      let template;
+      function print(x, y, z, str, width, height, color = ink, wt = 600, field) {
         if (!str) return;
+        if (template) template.labels.push({ x, y, z, str, width, height, color, wt, field });
         const v = String(str);
         return text(o, X + x, Y + y, z + .08, Math.max(.8, Math.min(width, height * .7 * v.length)), height, v, color, wt);
+      }
+      // В учебном щите десятки одинаковых однополюсных ВА47-29.
+      // Геометрию строим один раз, а шильдики каждого экземпляра печатаем
+      // в его координатах. Длина ID влияет и на ширину плашки под ним.
+      if (templates && A.session.controls.has(d.id) && d.sid === 'iek-va4729' &&
+          fam === 'iek' && t === 'mcb' && d.poles === 1 && h >= 75) {
+        const key = JSON.stringify([w, h, d.id.length, !!d.label, d.In, d.curve, K.faceOf(d), K.artOf(d)]);
+        const source = templates.get(key);
+        if (source) {
+          A.simCopies.set(o, { master: source.o, dx: X - source.X, dy: source.Y - Y });
+          for (const p of source.labels) {
+            print(p.x, p.y, p.z, p.field ? d[p.field] : p.str, p.width, p.height, p.color, p.wt);
+          }
+          continue;
+        }
+        template = { o, X, Y, labels: [] };
+        templates.set(key, template);
       }
       function screw(x, y, z, k = 1, recessed = false) {
         if (!recessed) c(x, y, z, k * 3.8, .26, seam);
@@ -79,9 +102,9 @@
           b(x, y, z + .66, (a ? 3.2 : 5.2) * k, .72 * k, .11, '#39414a').rotation.z = angle + a;
         }
       }
-      function card(y, z, str, width, height, bg = '#fff9e8') {
+      function card(y, z, str, width, height, bg = '#fff9e8', field) {
         b(0, y, z, width, height, .26, bg);
-        print(0, y, z + .13, str, width - .8, height * .8, ink, 750);
+        print(0, y, z + .13, str, width - .8, height * .8, ink, 750, field);
       }
       const idColor = P.view && P.view.stickers ? '#ffe54e' : '#f5f6ef';
       const bus = t === 'dbus', tb = t === 'tb', plate = t === 'meter' && d.mount === 'panel';
@@ -197,11 +220,11 @@
       } else b(0, 0, 63, fw, fh, 18, ivory, 1);
       if (t === 'blank') continue;
       if (h >= 75) {
-        card(profiled ? -25.6 : -27, ledge + .21, d.id, Math.min(w - 1.4, 5 + d.id.length * 2.9), profiled ? 4.1 : 5.2, idColor);
+        card(profiled ? -25.6 : -27, ledge + .21, d.id, Math.min(w - 1.4, 5 + d.id.length * 2.9), profiled ? 4.1 : 5.2, idColor, 'id');
         if (d.label) {
           // Карман для подписи на нижней кромке, выведен к лицевой плоскости.
           b(0, 24.7, front - 6, fw - .5, 5.3, 10, '#a9b5b9', .53);
-          card(24.77, front - .87, d.label, fw - 1, 4.65);
+          card(24.77, front - .87, d.label, fw - 1, 4.65, undefined, 'label');
         }
       }
       const brand = brands[fam] && S.edLib.BRANDS[fam].name;
@@ -301,6 +324,12 @@
       if (breaker) {
         const test = t === 'rcd' || t === 'rcbo';
         const color = t === 'sw' ? '#c33129' : fam === 'iek' ? '#f6ad16' : ['ekf','sys'].includes(fam) ? blue : '#303945';
+        // У учебной копии выделяем подвижные части до объединения геометрии.
+        const live = A.session?.controls?.has(d.id);
+        const handlePart = m => {
+          if (live) m.userData.pivot = [X, -Y + 2.2, 72.46];
+          return m;
+        };
         const count = test ? 1 : n, wide = w / count;
         const hx = test ? -w * .17 : 0, hw = test ? Math.min(w * .46, 18) : wide * .68;
         for (let i = 0; i < count; i++) {
@@ -309,18 +338,19 @@
           b(x, -2.4, 72.34, hw, 13.3, .48, '#222831', .21);
           c(x, -2.2, 72.25, 4.22, hw - .92, '#43505a', 0, 'x');
           c(x, -2.2, 72.46, 4.32, hw - 2.1, color, 0, 'x');
-          b(x, -3.7, 76.9, hw - 2.5, 3.86, 7.65, color, .58).rotation.x = -.45;
+          handlePart(b(x, -3.7, 76.9, hw - 2.5, 3.86, 7.65, color, .58)).rotation.x = -.45;
           b(x, -11.75, 72.09, 4.35, 2.12, .23, dark);
-          b(x, -11.75, 72.23, 3.38, 1.45, .17, '#c42a29');
+          const lamp=b(x, -11.75, 72.23, 3.38, 1.45, .17, '#c42a29');
+          if (live) lamp.userData.flag=true;
           print(x, 2.98, 72.65, 'O', 3, 2.1, ivory);
         }
         const span = (count - 1) * wide + hw + .4;
         const tilt = -.21;
-        b(hx, -5.23, 80.4, span, 5.35, 3.7, color, .94).rotation.x = tilt;
+        handlePart(b(hx, -5.23, 80.4, span, 5.35, 3.7, color, .94)).rotation.x = tilt;
         for (const a of [-1.62, -.54, .54, 1.62]) {
           const y = -5.23 + Math.cos(tilt) * a + Math.sin(tilt) * 1.85;
           const z = 80.4 - Math.sin(tilt) * a + Math.cos(tilt) * 1.85;
-          c(hx, y, z, .29, span - 1.68, color, 0, 'x');
+          handlePart(c(hx, y, z, .29, span - 1.68, color, 0, 'x'));
         }
         if (test) {
           const x = w * .29, r = Math.min(4, w * .154);

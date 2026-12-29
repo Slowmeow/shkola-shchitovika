@@ -207,11 +207,13 @@
     } else P.wires.forEach((w) => { if (w.num == null || w.num === '') w.num = nextWireNum(P); });
   }
   /* длина провода: трасса + 0,1 м на разделку, плюс запас в процентах */
-  function wireLen(P, w, i) {
+  function wireLen(P, w, i, metres) {
     const pts = route(P, w, i < 0 ? P.wires.indexOf(w) : i);
     if (!pts) return 0;
     const slack = w.slack != null && w.slack !== '' ? Number(w.slack) : P.slack != null ? Number(P.slack) : 0;
-    return Math.round((pathLen(pts) / 1000 + 0.1) * (1 + slack / 100) * 100) / 100;
+    // У учебного жгута есть пространственная трасса вместо плоской проекции.
+    const length = Number.isFinite(metres) && metres >= 0 ? metres : pathLen(pts) / 1000;
+    return Math.round((length + 0.1) * (1 + slack / 100) * 100) / 100;
   }
   const WCOL = { brown: ['коричневый', '#8A5426'], black: ['чёрный', '#1D1D1D'], grey: ['серый', '#8E9497'], blue: ['синий', '#2A6CD6'], lblue: ['голубой', '#5FB0E8'], yg: ['жёлто-зелёный', '#2F9B4A'], red: ['красный', '#D0312D'], white: ['белый', '#F2F2F2'] };
   const CONDCOL = { L: 'коричневый', L1: 'коричневый', L2: 'чёрный', L3: 'серый', N: 'синий', PE: 'жёлто-зелёный', PEN: 'жёлто-зелёный с синими метками' };
@@ -861,7 +863,7 @@
   }
 
   /* ---------- спецификация: наименование, артикул, количество ---------- */
-  function bom(P) {
+  function bom(P, paths) {
     sync(P);
     const rows = {};
     const add = (k, name, n, unit, art) => { rows[k] = rows[k] || { name, qty: 0, unit: unit || 'шт', art: art || '' }; rows[k].qty += n; };
@@ -879,7 +881,7 @@
         add('mount-' + mount, FASTENERS[mount] + ' · эскиз', 1);
         if (mount === 'pad') add('mount-tie', FASTENERS.tie + ' · эскиз', 1);
       }
-      const L = wireLen(P, w, i);
+      const L = wireLen(P, w, i, paths?.get?.(w.id));
       if (!L) return;
       const k = (w.mark || MARK) + '|' + (w.mm2 || 2.5) + '|' + wireColor(w);
       lens[k] = (lens[k] || 0) + L;

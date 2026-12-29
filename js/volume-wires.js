@@ -123,10 +123,22 @@
       const o = group('feed', id), first = point(cores[0]), last = point(cores[cores.length - 1]);
       const x = (first.x + last.x) / 2, y = first.y, z = 32;
       const radius = r * (cores.length > 3 ? 3.1 : 2.55) + 1.1;
-      cyl(o, x, y - sign * 18, z, radius, 21, '#373d43', 'y');
+      const inRoom=!!A.session?.controls;
+      cyl(o, x, y - sign * 18, z, radius, 21, inRoom?'#1e2022':'#373d43', 'y');
+      if(inRoom){
+        // Продолжение оболочки в стену. Условный ввод, радиусы не для расчёта.
+        const end=y-sign*28, wall=-12;
+        const arc=new T.QuadraticBezierCurve3(vec(x,end,z),vec(x,end-sign*29,z),vec(x,end-sign*29,wall));
+        o.add(new T.Mesh(new T.TubeGeometry(arc,16,radius,16,false),material('#1e2022')));
+        cyl(o,x,end-sign*29,wall+1,radius+2.35,2.4,'#545955','z',.1);
+        cyl(o,x,end-sign*29,wall+2,radius+1.25,2.1,'#24292c');
+        cyl(o,x,y-sign*8.15,z,radius*.87,1.8,'#bbb8ad','y');
+      }
       cyl(o, x, y - sign * 8, z, radius + .22, 1.3, '#525a61', 'y');
-      cyl(o, x, y - sign * 18, z, radius + .24, 8.6, '#efede6', 'y');
-      text(o, x, y - sign * 18, z + radius + .36, radius * 1.56, 4.4, String(label), '#202936', 700);
+      if (!A.session?.blind) {
+        cyl(o, x, y - sign * 18, z, radius + .24, 8.6, '#efede6', 'y');
+        text(o, x, y - sign * 18, z + radius + .36, radius * 1.56, 4.4, String(label), '#202936', 700);
+      }
       cores.forEach((c, i) => {
         const p = point(c), offset = p.x - x;
         const packed = cores.length > 3 ? .64 : .93;

@@ -24,6 +24,12 @@ for folder, pattern in (('js', '*.js'), ('img', '*.webp'), ('img', '*.gif'), ('i
 assets.extend(['audio/panel-guide.mp3', 'vendor/three-r160.min.js', 'razbory/index.json'])
 assets += sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'anki/short').glob('shk2-*') if p.suffix in ('.png','.gif'))
 
+# Настоящие фото с атрибуцией из общего набора Anki.
+photos = json.loads((ROOT / 'anki/media/real.json').read_text('utf8'))
+gallery = {k:dict(photos[k], src='anki/media/'+photos[k]['file']) for k in ('mcb-1p','busbars-n-pe','comb','board')}
+assets.extend(row['src'] for row in gallery.values())
+app = app.replace('<script src="js/simulation.js">', '<script>window.SHK.simMedia='+json.dumps(gallery,ensure_ascii=False).replace('<',r'\u003c')+';</script>\n<script src="js/simulation.js">')
+
 h = hashlib.sha1()
 h.update(app.encode('utf-8'))
 h.update((ROOT/'tools/page_policy.py').read_bytes())

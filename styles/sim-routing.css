@@ -1,0 +1,85 @@
+/* Прокладка. На первом плане всегда образец, под ним управление и материалы. */
+.rt-lab{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;font:14px/1.45 var(--font-body);color:var(--fg);text-align:left;container:route / inline-size}
+.rt-lab .rt-row,.rt-lab .rt-tabs,.rt-lab .rt-metrics,.rt-lab .rt-tip,.rt-lab .rt-tools{display:flex;align-items:center;gap:8px;min-width:0}
+.rt-lab :is(button,select){min-width:0;max-width:100%;margin:0;min-height:40px;padding:6px 8px;font:600 14px/1.2 var(--font-body);color:var(--fg);border:0;background:transparent;box-shadow:none;cursor:pointer;transition:background .12s,color .12s,transform .12s}
+.rt-lab button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--r)}
+.rt-lab .rt-ico{flex:none;display:inline-block;width:18px;height:18px;pointer-events:none}
+.rt-lab button:hover,.rt-lab .rt-choice:hover{background:var(--btn-hover)}
+.rt-lab button:active:not(:disabled){transform:scale(.94);background:var(--btn-active)}
+.rt-lab button:disabled{opacity:.42;cursor:default}
+.rt-lab button[aria-pressed=true]{color:var(--accent);background:var(--accent-subtle)}
+.rt-lab button.rt-main{background:var(--btn-pri);color:var(--btn-pri-fg);font-size:15px;min-height:44px;padding-inline:14px}
+.rt-lab button.rt-main:is(:hover,:active){background:var(--btn-pri-hover)}
+.rt-lab :is(input,select,button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.rt-lab .rt-tabs{gap:4px;border-bottom:1px solid var(--border-muted);margin-top:-7px}
+.rt-lab .rt-tabs button{position:relative;flex:1 1 auto;padding:5px 1px 8px;gap:5px;min-height:39px;color:var(--fg-muted);white-space:nowrap}
+.rt-lab .rt-tabs button:last-child{flex:0 0 36px}
+.rt-lab .rt-tabs button[aria-pressed=true]{color:var(--accent);background:none}
+.rt-lab .rt-tabs button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 -1px;height:2px;border-radius:2px;background:var(--accent)}
+.rt-lab [data-picture]{background-color:var(--bg-subtle);background-image:radial-gradient(var(--border-muted) .9px,transparent 1px);background-size:15px 15px;border-radius:var(--r)}
+.rt-lab [data-picture]>svg{display:block;width:100%;height:auto;max-height:264px;user-select:none;touch-action:pan-y;font:600 13px var(--font-body)}
+.rt-lab [data-pin]{cursor:grab;touch-action:none;outline:none}
+.rt-lab [data-pin]:active{cursor:grabbing}
+.rt-lab [data-pin] text{pointer-events:none}
+.rt-lab .rt-dot{stroke:var(--accent);stroke-width:1.75;fill:var(--bg)}
+.rt-lab [data-pin][aria-pressed=true] .rt-dot{fill:var(--accent);stroke:var(--bg);stroke-width:2}
+.rt-lab [data-pin]:focus-visible circle:first-child{stroke:var(--accent);stroke-width:2}
+.rt-lab .rt-pull{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:3px 14px;align-items:center}
+.rt-lab .rt-pull button{grid-area:1/2/3/3;min-width:126px}
+.rt-lab .rt-metrics{justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums}
+.rt-lab .rt-swatch{display:inline-block;width:10px;height:7px;vertical-align:1px;border-radius:4px;background:#337996;margin-right:4px}
+.rt-lab .rt-lead{height:3px;vertical-align:3px;background:#d08e37}
+.rt-lab input[type=range]{accent-color:var(--accent);flex:1 1 0;min-width:0;width:100%;padding:0;cursor:pointer;margin:0;height:26px}
+.rt-lab .rt-pick{border-block:1px solid var(--border-muted);padding:4px 0}
+.rt-lab .rt-choice{position:relative;display:flex;align-items:center;flex:1;min-width:0;max-width:100%;border-radius:var(--r);color:var(--fg-muted);transition:background .14s}
+.rt-lab .rt-choice>.rt-ico{position:absolute;left:4px;color:currentColor}
+.rt-lab .rt-choice>.rt-ico:last-child{left:auto;right:4px;width:15px}
+.rt-lab .rt-choice:focus-within{color:var(--accent)}
+.rt-lab select{appearance:none;display:block;width:100%;font-weight:550;min-height:39px;padding:8px 23px 8px 30px;border-radius:var(--r);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rt-lab option{color:var(--fg);background:var(--bg)}
+.rt-lab .rt-zoom{color:var(--accent);padding:7px 4px;flex-shrink:0}
+.rt-lab .rt-tools{justify-content:space-between;gap:4px}
+.rt-lab .rt-tools button{flex:1;flex-direction:column;gap:4px;padding:6px 1px;font-size:13px}
+.rt-lab .rt-tools button .rt-ico{width:20px;height:20px}
+.rt-lab .rt-actions button{flex:1 1 auto;padding-inline:5px}
+.rt-lab .rt-actions button:last-child{margin-left:auto}
+.rt-lab .rt-plans button{flex:1 0 auto;padding-inline:5px;border-bottom:2px solid transparent;border-radius:0;font-variant-numeric:tabular-nums}
+.rt-lab .rt-plans button[aria-pressed=true]{background:none;border-color:var(--accent)}
+.rt-lab .rt-distance{gap:14px}
+.rt-lab .rt-angles{justify-content:space-between}
+.rt-lab .rt-angles button{flex:1}
+.rt-lab .rt-size{font-size:14px;font-weight:600;white-space:nowrap;color:var(--fg-muted)}
+.rt-lab .rt-note,.rt-lab .rt-sources{font-size:13px;color:var(--fg-muted)}
+.rt-lab .rt-note+.rt-note{margin-top:-4px}
+.rt-lab .rt-conflict{color:var(--danger);font-weight:600}
+.rt-lab details{padding:4px 0;border-top:1px solid var(--border-muted)}
+.rt-lab summary{cursor:pointer;font-weight:600}
+.rt-lab .rt-sources{display:grid;gap:8px;overflow-wrap:anywhere;padding-block:8px}
+.rt-lab .rt-cable{width:100%;aspect-ratio:1.55;display:grid;place-items:center;overflow:hidden;border-radius:var(--r);background:radial-gradient(ellipse at 42% 34%,#f6fafc,#bbc9d6);color:#182635;contain:size}
+.rt-lab .rt-cable canvas{display:block;touch-action:none;cursor:grab}
+.rt-lab .rt-cable canvas:active{cursor:grabbing}
+.rt-lab .rt-cable canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rt-lab .rt-cable svg{height:100%;max-height:140px}
+@container route (max-width:362px){
+  .rt-lab .rt-pull{gap:3px 10px}
+  .rt-lab .rt-metrics{grid-column:1/-1}
+  .rt-lab .rt-pull button{grid-area:2/2;min-width:112px}
+  .rt-lab .rt-tabs button,.rt-lab .rt-row button,.rt-lab select{font-size:13px}
+  .rt-lab .rt-tabs button{gap:3px}
+  .rt-lab .rt-tabs button:last-child{flex-basis:30px}
+  .rt-lab .rt-row,.rt-lab .rt-tabs{gap:4px}
+  .rt-lab .rt-ico{width:16px;height:16px}
+  .rt-lab .rt-size{font-size:13px}
+  .rt-lab button.rt-main{padding-inline:9px}
+  .rt-lab .rt-zoom{font-size:13px}
+}
+@container route (max-width:284px){
+  .rt-lab .rt-tabs button:not(:last-child) .rt-ico{display:none}
+  .rt-lab .rt-row{flex-wrap:wrap}
+  .rt-lab .rt-choice{min-width:86px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .rt-lab .rt-flash{animation:rt-flash .28s ease-out}
+  @keyframes rt-flash{0%{box-shadow:inset 0 0 0 2px var(--accent-muted)}100%{box-shadow:inset 0 0 0 0 transparent}}
+}
+@media (prefers-reduced-motion:reduce){.rt-lab :is(button,select){transition:none}.rt-lab button:active:not(:disabled){transform:none}}

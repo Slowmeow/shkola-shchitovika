@@ -68,7 +68,7 @@
           <h2>${esc(follow?.title||'Итоговый экзамен')}</h2>
           <p>${follow?follow.min+' мин · Теория и практика':'Проверь знания по всем разделам'}</p>
           <div class="row"><a class="btn primary" href="#${follow?'lesson.'+follow.id:'game.exam'}" data-go="${follow?'lesson.'+follow.id:'game.exam'}">${S.icon('book')}${done||store.data.last?'Продолжить':'Начать'}</a>${follow?`<button class="btn" data-listen-id="${follow.id}">${S.icon('volume')}Слушать</button>`:''}</div></div>
-          <div class="welcome-board">${S.art('board')}<div><h2>Собрать щит</h2><p>${esc(model.cfg.name)}</p><div class="pg-home"><a class="btn primary" href="#builder" data-go="builder">Открыть щит</a><a class="btn" href="#builder.3d" data-go="builder.3d">3D</a><a class="btn" href="#builder.guide" data-go="builder.guide">Гид</a></div></div></div>
+          <div class="welcome-board">${S.art('board')}<div><h2>Собрать щит</h2><p>${esc(model.cfg.name)}</p><div class="pg-home"><a class="btn primary" href="#builder" data-go="builder">Открыть щит</a><a class="btn" href="#builder.3d" data-go="builder.3d">3D</a><a class="btn" href="#builder.guide" data-go="builder.guide">Гид</a><a class="btn" href="#sim" data-go="sim">Тренажёр</a></div></div></div>
         </div>
         <div class="quick-paths">${[['editor','layers','Редактор'],['ref.norms','doc','Нормы'],['ref.formulas','calc','Расчёты'],['lab.films','play','Видео и GIF']].map(([r,ic,t])=>`<a href="#${r}" data-go="${r}">${S.icon(ic)}${t}</a>`).join('')}</div>
         ${S.labEntry()}
@@ -166,6 +166,7 @@
           <div class="read-sound" role="group" aria-label="Слушать"><button class="btn" type="button" data-listen aria-label="Слушать урок" title="Слушать весь урок">${S.icon('volume')}Урок</button><button type="button" class="btn" data-hear-section aria-label="Слушать текущую часть" title="Слушать текущую часть">Часть</button></div>
           </div>
           <div class="seg"><button data-play-tab>Игра</button><button data-read>Теория</button>${l.problems?.length?'<button data-read>Задачи</button>':''}${l.quiz?.length?'<button data-read>Тест</button>':''}</div>
+          ${S.simLessons?.entry(l.id)||''}
           <div class="bar read-progress"><i></i></div>
         </div>
         <article class="prose">${l.html}</article>
@@ -331,7 +332,7 @@
           <a href="#photos" data-go="photos">${S.icon('photo')}Щиты с фото</a>
           ${S.exams ? `<a href="#exam" data-go="exam">${S.icon('exam')}Экзамены</a>` : ''}
         </nav>
-        ${arg==='games'?S.labEntry():''}<section ${arg==='games'?'hidden':''} class="mission-list"><div class="guide-head"><h2 class="h3">Выбери объект</h2><span>${pdone} из ${projs.length}</span></div>
+        ${arg==='games'?S.labEntry():''}<a href="#sim" data-go="sim" class="btn">${S.icon("game")}Тренажёр электрика · 3D</a><section ${arg==='games'?'hidden':''} class="mission-list"><div class="guide-head"><h2 class="h3">Выбери объект</h2><span>${pdone} из ${projs.length}</span></div>
           <div class="missions">${projs.map((p,i) => { const ok = p.control ? store.data.xp['ctl:' + p.control] : store.data.xp['ps:' + p.id]; return `<a href="#project.${p.id}" data-go="project.${p.id}"><div class="mission-img">${S.siteArt(p.id)}</div><div><small>${ok?'✓ Пройдено':`Уровень ${p.level} · +${p.control?25:40} XP`}</small><b>${esc(p.title)}</b><span>${esc(p.sub)}</span></div>${S.icon('next')}</a>`; }).join('')}</div></section>
         <section ${arg==='games'?'':'hidden'} style="margin-top:24px"><div class="sec-title">${S.icon('game')}Мини-игры <span class="counter">${S.gameOrder.length}</span></div>
           <div class="grid games">${S.gameOrder.map((id) => { const c = GAMEC[id] || ['#1f6feb', '#54aeff']; const best = store.data.games[id] || 0; return `<a class="arcade" href="#game.${id}" data-go="game.${id}">${id === 'exam' ? '<span class="boss">БОСС</span>' : ''}<span class="art" style="--g1:${c[0]};--g2:${c[1]}">${S.icon(g[id].icon)}${best ? `<span class="lvlb">${best}%</span>` : ''}</span><span class="bd"><b>${esc(g[id].title)}</b><p>${esc(g[id].sub)}</p><span class="ft">${best ? `${medal(best)}<span>${best}%</span>` : '<span class="badge info">новая</span>'}<span class="play">ИГРАТЬ ▶</span></span></span></a>`; }).join('')}</div></section>
