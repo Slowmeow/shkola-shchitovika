@@ -17,16 +17,17 @@
   document.addEventListener('click',e=>{if(e.target.closest('[data-attribution]'))S.openCredits();});
   const map={boards:[30,31],din:[23,32],layout:[30,31],assembly:[30,31],old_panel:[9,5],'old-panel':[9,5],vru:[5,24],'three-panel':[5,24],mcb:[0,32],'mcb-curves':[0],rcd:[4],rcbo:[4,0],cables:[16],resistivity:[16],connections:[16],meter:[20],instruments:[20],testing:[20],motors:[14,13],contactor:[23],'tools-safety':[20],'rcd-test':[4],'wiring-rcd':[4],'gd-house3':[30,31],'gd-flat':[30,31],selectivity:[32],leak:[4],input:[5],control:[23],kz:[0]};
   const features={
-    0:[[96,62,'Рычаг','Рычаг служит для ручного управления. Механизм свободного расцепления позволяет отключить цепь даже при удержании рычага.'],[74,67,'Механизм','Передаёт движение от рычага или расцепителя к контактам.'],[46,54,'Контакты','При размыкании контактов цепь прерывается. Между контактами может возникать дуга.'],[34,10,'Клеммы','Верхняя и нижняя клеммы соединяют аппарат с внешней цепью. Назначение выводов проверь по маркировке.'],[33,76,'Биметалл','При длительной перегрузке пластина нагревается и изгибается. Она запускает механизм отключения.'],[10,82,'Винт калибровки','Это заводская настройка. При монтаже её не меняют.'],[60,36,'Электромагнит','Большой ток через катушку вызывает быстрое срабатывание электромагнитного расцепителя.'],[31,33,'Дугогасительная камера','Металлические пластины делят дугу на короткие участки и помогают её погасить.']],
-    16:[[60,44,'Изоляция','Цвет изоляции помогает различать жилы. Назначение установленного проводника требует проверки.'],[81,26,'Жила','Металлическая часть проводит ток. Допустимая нагрузка зависит и от условий прокладки.'],[28,61,'Оболочка','Общая оболочка защищает изолированные жилы от внешних воздействий.']],
-    20:[[62,27,'Дисплей','Результат читают вместе с обозначением единицы и выбранным режимом.'],[63,60,'Переключатель','Положение переключателя задаёт режим измерения. Сверь допустимые режимы и категорию прибора с инструкцией.'],[85,56,'Щупы','У щупов свои допустимые напряжения и категория измерений. Повреждённые щупы использовать нельзя.']]
+    0:[[96,62,'Рычаг','Даже если держать рычаг, механизм защиты может разомкнуть цепь.'],[74,67,'Механизм','Передаёт движение от рычага или расцепителя к контактам.'],[46,54,'Контакты','При размыкании контактов цепь прерывается. Между контактами может возникать дуга.'],[34,10,'Клеммы','Клеммы соединяют аппарат с цепью. Проверь маркировку выводов.'],[33,76,'Биметалл','Пластина нагревается и изгибается, запуская отключение.'],[10,82,'Винт калибровки','Это заводская настройка. При монтаже её не меняют.'],[60,36,'Электромагнит','Большой ток в катушке быстро приводит в действие расцепитель.'],[31,33,'Дугогасительная камера','Металлические пластины делят дугу на короткие участки и помогают её погасить.']],
+    16:[[39,61,'Изоляция','Цвет изоляции помогает различать жилы. Назначение установленного проводника требует проверки.'],[81,26,'Жила','Металлическая часть проводит ток. Допустимая нагрузка зависит и от условий прокладки.'],[10,67,'Оболочка','Общая оболочка защищает изолированные жилы от внешних воздействий.']],
+    20:[[64,34,'Дисплей','Результат читают вместе с обозначением единицы и выбранным режимом.'],[62,60,'Переключатель','Положение переключателя задаёт режим измерения. Сверь допустимые режимы и категорию прибора с инструкцией.'],[85,56,'Щупы','У щупов свои допустимые напряжения и категория измерений. Повреждённые щупы использовать нельзя.']]
   };
-  const full=(m,interactive=false)=>{
+  const full=(m,interactive=false,game=false)=>{
     const video=/\.(mp4|webm)$/i.test(m.filename),gif=/\.gif$/.test(m.filename);
     const n=Number(m.filename.match(/wiki-(\d+)/)?.[1]),pts=interactive&&features[n];
     const visual=video?`<video controls playsinline muted preload="none" src="${asset(m)}"></video>`:
       gif?`<button class="film-start" data-play-gif><span>▶</span> Смотреть анимацию</button>`:
-      `<div class="real-image"><img src="${asset(m)}" alt="${esc(m.title)}">${pts?pts.map(([x,y,name],i)=>`<button class="part-pin" type="button" style="left:${x}%;top:${y}%" data-pin="${i}" aria-label="${esc(name)}" aria-pressed="${i===0}">${i+1}</button>`).join(''):''}</div>`;
+      `<div class="real-image"><img src="${asset(m)}" alt="${esc(m.title)}">${pts?[...pts,...(n===0?[[47,69,pts[2][2],null,2],[41,90,pts[3][2],null,3]]:[])].map(([x,y,name,,key],index)=>{const i=key??index;return `<button class="part-pin" type="button" style="left:${x}%;top:${y}%" data-pin="${i}" aria-label="${esc(name)}" aria-pressed="${i===0}">${i+1}</button>`;}).join(''):''}</div>`;
+    if(game)return `<figure class="real-figure labelled">${visual}</figure>`;
     return `<figure class="real-figure${pts?' labelled':''}">${visual}
       ${pts?`<div class="pin-desc" aria-live="polite"><b>${pts[0][2]}</b><span>${pts[0][3]}</span></div>`:''}
       <figcaption>${esc(m.title)}</figcaption>${credit(m)}</figure>`;
@@ -55,35 +56,78 @@
       }else if(b.hasAttribute('data-stop'))frame(list.indexOf(current));
       if(b.hasAttribute('data-pin')){
         const n=Number(current.filename.match(/wiki-(\d+)/)[1]),point=features[n][+b.dataset.pin];
-        lab.querySelectorAll('[data-pin]').forEach(x=>x.setAttribute('aria-pressed',String(b===x)));
+        lab.querySelectorAll('[data-pin]').forEach(x=>x.setAttribute('aria-pressed',String(b.dataset.pin===x.dataset.pin)));
         const desc=lab.querySelector('.pin-desc');desc.querySelector('b').textContent=point[2];desc.querySelector('span').textContent=point[3];
       }
     });
     frame(0);mount.append(lab);
   };
-  // Тренировка по реальной фотографии. Прогресс хранится отдельно от оценок курса.
-  const tasks=[
-    [7,'Найди расцепитель, который быстро реагирует на большой ток короткого замыкания.'],
-    [5,'Какая деталь изгибается при длительной перегрузке?'],
-    [8,'Где гаснет электрическая дуга?'],
-    [4,'К чему присоединяют проводники?'],
-    [1,'Чем вручную переключают аппарат?'],
-    [3,'Что размыкается при отключении?'],
-    [2,'Что передаёт движение от рычага к контактам?'],
-    [6,'Какой винт настраивают на заводе?']
+  // У каждой фотографии свой прогресс. Для автомата сохранён первый ключ.
+  const rounds=[
+    {id:1,route:'lab',name:'Автомат',pic:0,points:20,tasks:[
+      [7,'Что срабатывает при большом токе короткого замыкания?'],
+      [5,'Что изгибается при длительной перегрузке?'],
+      [8,'Где гаснет электрическая дуга?'],
+      [4,'К чему присоединяют проводники?'],
+      [1,'Чем вручную переключают аппарат?'],
+      [3,'Что размыкается при отключении?'],
+      [2,'Что передаёт движение от рычага к контактам?'],
+      [6,'Какой винт настраивают на заводе?']
+    ]},
+    {id:2,route:'lab.cable',name:'Кабель',pic:16,points:10,tasks:[
+      [2,'Найди металл, по которому идёт ток.'],
+      [3,'Что защищает все три жилы снаружи?'],
+      [1,'Что отделяет соседние жилы друг от друга?']
+    ]},
+    {id:3,route:'lab.meter',name:'Мультиметр',pic:20,points:10,tasks:[
+      [2,'Чем выбирают режим измерения?'],
+      [1,'Где видны число и единица измерения?'],
+      [3,'Найди пару щупов с проводами.']
+    ]}
   ];
+  const brief={
+    0:['Рычаг управляет контактами вручную.','Он приводит контакты в движение.','Контакты расходятся и разрывают цепь.','Обе клеммы служат для подключения.','От нагрева пластина изгибается.','Его положение задаёт завод.','Большой ток в катушке быстро запускает отключение.','Пластины делят дугу на части и помогают её погасить.'],
+    16:['Изоляция разделяет жилы. По одному цвету нельзя судить об их назначении.','Металлическая жила проводит ток.','Оболочка защищает жилы снаружи.'],
+    20:['Смотри и на число, и на единицу измерения.','Поворотом ручки выбирают режим.','Щупы соединяют прибор с точками измерения.']
+  };
   const films=S.media.filter(m=>m.filename.startsWith('motion-')).sort((a,b)=>Number(b.filename.endsWith('.mp4'))-Number(a.filename.endsWith('.mp4')));
-  let completed=0,chosen=0;
-  try{const saved=Number(localStorage.getItem('shk:lab:1'));if(Number.isInteger(saved)&&saved>=0&&saved<=tasks.length)completed=saved;}catch(_){}
-  const save=n=>{completed=n;try{localStorage.setItem('shk:lab:1',String(n));}catch(_){}};
-  S.labEntry=()=>`<a href="#lab" data-go="lab" class="lab-entry">${picture(0)}<span><small>${completed===tasks.length?'Пройдено':`Тренировка · ${completed} из ${tasks.length}`}</small><b>Что внутри автомата?</b><span>Найди детали на фото</span></span>${S.icon('next')}</a>`;
+  let chosen=0;
+  const roundFor=arg=>rounds.find(r=>r.route==='lab.'+arg)||rounds[0];
+  const storageKey=r=>'shk:lab:'+r.id;
+  const awardKey=r=>'lab:'+r.id;
+  for(const r of rounds){
+    r.count=0;
+    try{
+      const n=Number(localStorage.getItem(storageKey(r)));
+      if(Number.isInteger(n)&&n>=0&&n<=r.tasks.length)r.count=n;
+    }catch(_){}
+  }
+  const done=r=>r.count===r.tasks.length;
+  const total=rounds.reduce((sum,r)=>sum+r.tasks.length,0);
+  S.labEntry=()=>{
+    const r=rounds.find(r=>!done(r))||rounds[0];
+    const score=rounds.reduce((sum,x)=>sum+x.count,0);
+    return `<a href="#${r.route}" data-go="${r.route}" class="lab-entry">${picture(r.pic)}<span><small>${score===total?'Пройдено':`Тренировка · ${score} из ${total}`}</small><b>Найди деталь на фото</b><span>Автомат, кабель и мультиметр</span></span>${S.icon('next')}</a>`;
+  };
+  function roundBoard(active){
+    const stages=rounds.map(r=>`<a href="#${r.route}" data-go="${r.route}" aria-current="${r===active?'step':'false'}">
+      ${picture(r.pic)}<span>${r.name}<small>${done(r)?'✓ Готово':`${r.count} из ${r.tasks.length}`}</small></span></a>`).join('');
+    const m=photo(active.pic);
+    return `<nav class="lab-stages" aria-label="Раунды">${stages}</nav>
+      <div class="find-part" data-round="${active.id}">
+        <div class="lab-goal"><div data-count></div><h2 data-task aria-live="polite"></h2></div>
+        <div data-macro>${full(m,true,true)}</div>
+        <div class="lab-reply" aria-live="polite"></div>
+      </div>
+      <details class="lab-attribution"><summary>${esc(m.title)}</summary>${credit(m)}</details>`;
+  }
   S.view('lab',{
     tab:'practice',parent:'practice',
     render(arg){
       const cinema=arg==='films';
       return `<div class="wrap lab-view"><div class="guide-head"><h1 class="h1">Лаборатория</h1></div>
         <nav class="lab-nav" aria-label="Режим лаборатории"><a href="#lab" data-go="lab" aria-current="${cinema?'false':'page'}">Найди деталь</a><a href="#lab.films" data-go="lab.films" aria-current="${cinema?'page':'false'}">Видео и GIF · ${films.length}</a></nav>
-        ${cinema?`<div class="cinema"><div data-film></div><div class="film-list">${films.map((m,i)=>`<button data-film-index="${i}"><span>${m.filename.endsWith('.mp4')?'▶':'GIF'}</span>${esc(m.title)}</button>`).join('')}</div></div>`:`<div class="find-part"><section><div data-count></div><h2 data-task></h2><div class="lab-reply" aria-live="polite"></div></section><div data-macro>${full(photo(0),true)}</div></div>`}</div>`;
+        ${cinema?`<div class="cinema"><div data-film></div><div class="film-list">${films.map((m,i)=>`<button data-film-index="${i}"><span>${m.filename.endsWith('.mp4')?'▶':'GIF'}</span>${esc(m.title)}</button>`).join('')}</div></div>`:roundBoard(roundFor(arg))}</div>`;
     },
     mount(root,arg){
       if(arg==='films'){
@@ -107,25 +151,86 @@
         });
         open(chosen);return;
       }
-      const count=root.querySelector('[data-count]'),title=root.querySelector('[data-task]'),reply=root.querySelector('.lab-reply');
-      const pins=[...root.querySelectorAll('[data-pin]')];
-      const draw=()=>{
-        count.innerHTML=`<span>${completed} из ${tasks.length}</span><div class="bar"><i style="width:${100*completed/tasks.length}%"></i></div>`;
-        pins.forEach((b,i)=>{b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Деталь '+(i+1));b.classList.remove('correct');});
-        title.textContent=tasks[completed]?.[1]||'Все восемь деталей найдены';
-        reply.innerHTML=completed===tasks.length?'Заодно можно посмотреть, как срабатывает УЗО.<div class="row"><a class="btn primary" data-go="lab.films" href="#lab.films">К видео</a><button type="button" class="btn" data-again>Сначала</button></div>':'';
+      const round=roundFor(arg), tasks=round.tasks, points=features[round.pic];
+      const board=root.querySelector('.find-part'), count=board.querySelector('[data-count]');
+      const title=board.querySelector('[data-task]'), reply=board.querySelector('.lab-reply');
+      const pins=[...board.querySelectorAll('[data-pin]')];
+      const save=n=>{
+        round.count=n;
+        try{localStorage.setItem(storageKey(round),String(n));}catch(_){}
+      };
+      const progress=()=>{
+        const status=`${round.count} из ${tasks.length}`;
+        root.querySelector('.lab-stages [aria-current=step] small').textContent=done(round)?'✓ Готово':status;
+        const got=!!S.store.data.xp[awardKey(round)];
+        count.innerHTML=`<span>${status}</span><div class="lab-track" aria-hidden="true">${tasks.map((_,i)=>`<i class="${i<round.count?'lit':''}"></i>`).join('')}</div><b>${got?'✓ ':'+'}${round.points} XP</b>`;
       };
       let ready=false;
-      root.addEventListener('click',e=>{
+      const draw=()=>{
+        ready=false;
+        board.dataset.result=done(round)?'done':'';
+        progress();
+        pins.forEach(b=>{
+          const i=+b.dataset.pin,found=tasks.slice(0,round.count).some(t=>t[0]===i+1);
+          b.setAttribute('aria-pressed','false');
+          b.setAttribute('aria-label',found?points[i][2]+' · найдено':'Деталь '+(i+1));
+          b.classList.toggle('found',found);
+          b.classList.remove('correct');
+          b.textContent=found?'✓':i+1;
+        });
+        title.textContent=tasks[round.count]?.[1]||'Все детали найдены!';
+        if(!done(round)){
+          reply.innerHTML=`<span class="lab-tip">Выбери номер на фото<span>или нажми клавишу от 1 до ${tasks.length}</span></span>`;
+          return;
+        }
+        const next=rounds.find(r=>!done(r));
+        reply.innerHTML=`<b>${next?'Раунд пройден':'Три раунда пройдены'}</b><div class="round-actions"><a class="btn" data-go="${next?.route||'lab.films'}" href="#${next?.route||'lab.films'}">${next?next.name:'К видео'} ${S.icon('next')}</a><button type="button" class="btn" data-again>Сначала</button></div>`;
+      };
+      function choose(pin){
+        if(ready)return;
+        const i=+pin.dataset.pin, point=points[i];
+        pins.forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.pin===i)));
+        if(done(round)){
+          reply.querySelector('b').textContent=point[2];
+          let info=reply.querySelector('.lab-info');
+          if(!info){info=document.createElement('span');info.className='lab-info';reply.querySelector('b').after(info);}
+          info.textContent=point[3];return;
+        }
+        const correct=i+1===tasks[round.count][0];
+        board.dataset.result=correct?'yes':'no';
+        S.rpg.sfx(correct?'ok':'bad');
+        if(correct){
+          ready=true;
+          pins.filter(x=>+x.dataset.pin===i).forEach(x=>x.classList.add('correct'));
+          save(round.count+1);
+          if(done(round))S.rpg.award(awardKey(round),round.points,'Найди деталь · '+round.name,{quiet:true});
+          progress();
+        }
+        reply.innerHTML=`<b>${correct?'Верно! ':''}${point[2]}</b><span class="lab-info">${brief[round.pic][i]}</span>${correct?`<button class="btn" data-next-part>${done(round)?'Итоги':'Дальше'} ${S.icon('next')}</button>`:'<strong>Попробуй ещё раз</strong>'}`;
+        const next=reply.querySelector('[data-next-part]');
+        if(next)next.focus({preventScroll:true});
+      }
+      board.addEventListener('click',e=>{
         const b=e.target.closest('button');if(!b)return;
-        if(b.hasAttribute('data-again')){save(0);ready=false;draw();return;}
-        if(b.hasAttribute('data-next-part')){ready=false;draw();return;}
-        if(!b.hasAttribute('data-pin')||ready||completed===tasks.length)return;
-        const i=+b.dataset.pin,correct=i+1===tasks[completed][0],point=features[0][i];
-        pins.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-        if(correct){ready=true;b.classList.add('correct');save(completed+1);}
-        reply.innerHTML=`<b>${correct?'Верно! ':''}${point[2]}</b><span>${point[3]}</span>${correct?`<button class="btn primary" data-next-part>${completed===tasks.length?'Итоги':'Дальше'} ${S.icon('next')}</button>`:'<strong>Попробуй ещё раз</strong>'}`;
+        if(b.hasAttribute('data-again')||b.hasAttribute('data-next-part')){
+          if(b.hasAttribute('data-again'))save(0);
+          draw();
+          if(board.getBoundingClientRect().top<60)board.scrollIntoView({block:'start'});
+          return;
+        }
+        if(b.hasAttribute('data-pin'))choose(b);
       });
+      const keys=e=>{
+        if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
+        if(e.target!==document.body&&!root.contains(e.target))return;
+        if(document.querySelector('[role=dialog]:not([hidden]),.sheet-shade')||e.target.closest('input,textarea,select,[contenteditable]'))return;
+        if(/^[1-8]$/.test(e.key)){
+          const b=pins.find(x=>+x.dataset.pin===Number(e.key)-1);
+          if(b){e.preventDefault();choose(b);}
+        }
+      };
+      document.addEventListener('keydown',keys);
+      S.cleanup.push(()=>document.removeEventListener('keydown',keys));
       draw();
     }
   });

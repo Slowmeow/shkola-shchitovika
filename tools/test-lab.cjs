@@ -33,14 +33,29 @@ const fs=require('node:fs');
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,width+' '+route);
         assert(!await page.locator('#view').getByText('Не получилось открыть',{exact:false}).count(),route);
       }
-      await click('[data-pin="1"]');
-      assert.match(await page.locator('.lab-reply').innerText(),/Попробуй/);
-      for(const n of [6,4,7,3,0,2,1,5]){
-        await click('[data-pin="'+n+'"]');
-        assert.match(await page.locator('.lab-reply').innerText(),/Верно/);
-        await click('[data-next-part]');
+      for(const [route,answers] of [['lab','75841326'],['lab.cable','231'],['lab.meter','213']]){
+        await go(route);
+        await page.locator('.find-part img').evaluate(el=>el.decode());
+        const pos=()=>page.locator('.find-part img').evaluate(el=>el.getBoundingClientRect().top);
+        const initial=await pos();
+        await click('[data-pin="0"]');
+        assert.match(await page.locator('.lab-reply').innerText(),/Попробуй/);
+        for(const [index,n] of [...answers].entries()){
+          if(!index)await page.keyboard.press(n);
+          else await click('[data-pin="'+(Number(n)-1)+'"]');
+          assert.match(await page.locator('.lab-reply').innerText(),/Верно/);
+          assert(Math.abs(await pos()-initial)<1,'Сместилась фотография '+route+' '+width);
+          await click('[data-next-part]');
+          if(index===0){
+            await go('practice.games');
+            await go(route);
+            assert.match(await page.locator('[data-count]').innerText(),/1 из/);
+          }
+        }
+        await click('[data-again]');
       }
-      await click('[data-again]');
+      const xp=await page.evaluate(()=>Object.entries(SHK.store.data.xp).filter(([id])=>id.startsWith('lab:')).reduce((n,[,v])=>n+v[0],0));
+      assert.equal(xp,40);
       await go('lab.films');
       for(const b of await page.locator('[data-film-index]').all()){
         await b.click();
