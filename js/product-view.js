@@ -17,12 +17,12 @@
     }
     return {row:{key:'study',size,count,tri},dst,idx};
   }
-  S.studyFor=d=>d.brand==='WAGO'&&Object.hasOwn(S.studyParts,d.art)?S.studyParts[d.art]:null;
+  S.studyFor=d=>(d.brand==='WAGO'||d.brand==='EKF')&&Object.hasOwn(S.studyParts,d.art)?S.studyParts[d.art]:null;
   // Файлы с обратным направлением оси глубины. Разворот затрагивает только просмотр.
   const rearFirst=new Set(['6fda6cd96c7b','c449347af1f9','6b3055f5cc83','3bae69f719c9','2ea60bd1fd4f',
     '2303618e1da7','02b354c33b94','4e635a283f8a','e1d33e366840','142f7584edcd'].map(id=>'part-'+id+':1'));
   S.inspectPart=(el,d)=>{
-    const study=S.studyFor(d);
+    const study=S.studyFor(d),door=study?.door;
     let disposed=false,dispose=()=>{};
     const end=()=>{disposed=true;dispose();el.replaceChildren();};
     el.innerHTML=`<div class="sample-stage"><button type="button" class="btn close-stage" aria-label="Закрыть модель">${S.icon('x')}</button>
@@ -48,7 +48,9 @@
         const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,12000);
         const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
         const mat=new T.MeshStandardMaterial({vertexColors:true,metalness:.1,roughness:.65,side:T.DoubleSide});
-        const object=new T.Mesh(geometry,mat);
+        const mesh=new T.Mesh(geometry,mat);
+        const object=door?new T.Group():mesh;
+        if(door)object.add(mesh);
         scene.add(object,new T.HemisphereLight(0xfffcf4,0xb7cbea,1.58));
         for(const [x,y,z,energy] of [[-2,3,4,1.55],[4,2,-3,1.85],[1,-1,2,.56]]){
           const lamp=new T.DirectionalLight(0xffffff,energy);lamp.position.set(x,y,z);scene.add(lamp);
@@ -57,7 +59,8 @@
         const canvas=renderer.domElement;
         canvas.setAttribute('aria-label','Перетаскивай, чтобы повернуть корпус');
         viewport.hidden=actions.hidden=false;viewport.replaceChildren(canvas);
-        let x=study ? .55:.14,y=study?-.36:-.47,raf=0,held=null;
+        const pitch=door ? .14 : study ? .55 : .14,yaw=door ? -.29 : study ? -.36 : -.47;
+        let x=pitch,y=yaw,raf=0,held=null;
         const draw=()=>{raf=0;object.rotation.set(x,y,0,'YXZ');renderer.render(scene,camera);};
         const refresh=()=>{if(!raf)raf=requestAnimationFrame(draw);};
         const watch=new ResizeObserver(()=>{
@@ -71,43 +74,50 @@
         canvas.onpointerdown=e=>{held={x,y,px:e.clientX,py:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);};
         canvas.onpointermove=e=>{if(held?.id!==e.pointerId)return;y=held.y+(e.clientX-held.px)*.013;x=Math.max(-1.5,Math.min(1.5,held.x+(e.clientY-held.py)*.013));refresh();};
         canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=()=>{held=null;};
-        actions.onclick=e=>{const a=e.target.closest('button')?.dataset.angle;if(!a)return;x=a==='orbit' ? (study ? .55:.14) : 0;y=a==='side' ? -Math.PI/2 : a==='orbit' ? -.47 : 0;refresh();};
+        actions.onclick=e=>{const a=e.target.closest('button')?.dataset.angle;if(!a)return;x=a==='orbit'?pitch:0;y=a==='side' ? -Math.PI/2 : a==='orbit' ? yaw : 0;refresh();};
         const lever=q('[data-hinge]');
         let motion=0;
-        if(study?.hinge){
+        if(door||study?.hinge){
           lever.hidden=false;
-          const [cy,cz]=study.hinge,pos=geometry.attributes.position,normal=geometry.attributes.normal;
+          const [cy,cz]=door?door.slice(1):study.hinge,pos=geometry.attributes.position,normal=geometry.attributes.normal;
+          const shut=door?'Открыть дверь':'Поднять рычаги',opened=door?'Закрыть дверь':'Опустить рычаги';
+          lever.textContent=shut;
           const points=[],orig=pos.array.slice(),origN=normal.array.slice();
           for(let i=0;i<pos.count;i++){
             const offset=i*12;
-            if(entry.dst[offset+9]===255&&entry.dst[offset+10]===120&&entry.dst[offset+11]===10)points.push(3*i);
+            if(door?i>=door[0]:entry.dst[offset+9]===255&&entry.dst[offset+10]===120&&entry.dst[offset+11]===10)points.push(3*i);
           }
           let phase=0;
           lever.onclick=()=>{
             cancelAnimationFrame(motion);
             const from=phase,to=lever.getAttribute('aria-pressed')==='true'?0:1;
             lever.setAttribute('aria-pressed',String(!!to));
-            lever.textContent=to?'Опустить рычаги':'Поднять рычаги';
+            lever.textContent=to?opened:shut;
             const begin=performance.now(),instant=matchMedia('(prefers-reduced-motion: reduce)').matches;
             const update=time=>{
-              const t=instant?1:Math.max(0,Math.min(1,(time-begin)/290));
+              const t=instant?1:Math.max(0,Math.min(1,(time-begin)/(door?550:290)));
               phase=from+(to-from)*t*t*(3-2*t);
-              const co=Math.cos(phase*1.14),si=Math.sin(phase*1.14);
+              const angle=phase*(door?-door[3]*Math.PI/180:1.14),co=Math.cos(angle),si=Math.sin(angle);
               for(const i of points){
-                const y=orig[i+1]-cy,z=orig[i+2]-cz;
-                pos.array[i+1]=cy+y*co+z*si;pos.array[i+2]=cz+z*co-y*si;
-                normal.array[i+1]=origN[i+1]*co+origN[i+2]*si;
-                normal.array[i+2]=origN[i+2]*co-origN[i+1]*si;
+                const j=door?i:i+1,v=orig[j]-cy,z=orig[i+2]-cz;
+                pos.array[j]=cy+v*co+z*si;pos.array[i+2]=cz+z*co-v*si;
+                normal.array[j]=origN[j]*co+origN[i+2]*si;
+                normal.array[i+2]=origN[i+2]*co-origN[j]*si;
               }
               pos.needsUpdate=normal.needsUpdate=true;
-              object.position.y=-phase*entry.row.size[2]*.20;
+              if(door){
+                // Центрируем открытый корпус при любом ракурсе.
+                geometry.computeBoundingBox();
+                geometry.boundingBox.getCenter(mesh.position).negate();
+                camera.zoom=1-.16*phase;camera.updateProjectionMatrix();
+              }else object.position.y=-phase*entry.row.size[2]*.20;
               geometry.computeBoundingSphere();refresh();
               if(t<1)motion=requestAnimationFrame(update);
             };
             update(begin);
           };
         }
-        msg.textContent=study?'Учебная модель Blender · '+entry.row.size.map(x=>S.fmt(x,1)).join(' × ')+' мм. Внешние размеры по техническому листу. Устройство внутри и движение условны.':'Габарит модели · '+entry.row.size.map(x=>S.fmt(x,1)).join(' × ')+' мм. '+(d.kind==='box'?'На размер может влиять открытая дверь. Для установки смотри чертёж.':d.cad.startsWith('part-')?'Геометрия из карточки изделия. Цвета условны.':'Показан корпус серии. Габариты и маркировку проверь по паспорту.');
+        msg.textContent=door?'Учебная модель Blender · 36 мест, 3 ряда. Корпус 330 × 540 × 120 мм. Дверь открывается на 120°. Петли и расположение реек показаны условно.':study?'Учебная модель Blender · '+entry.row.size.map(x=>S.fmt(x,1)).join(' × ')+' мм. Внешние размеры по техническому листу. Устройство внутри и движение условны.':'Габарит модели · '+entry.row.size.map(x=>S.fmt(x,1)).join(' × ')+' мм. '+(d.kind==='box'?'На размер может влиять открытая дверь. Для установки смотри чертёж.':d.cad.startsWith('part-')?'Геометрия из карточки изделия. Цвета условны.':'Показан корпус серии. Габариты и маркировку проверь по паспорту.');
         dispose=()=>{cancelAnimationFrame(motion);watch.disconnect();cancelAnimationFrame(raf);mat.dispose();geometry.dispose();renderer.dispose();renderer.forceContextLoss();};
         el.scrollIntoView({block:'nearest'});
       }catch(e){if(!disposed){msg.textContent='Не удалось показать модель. Проверь файл и доступность WebGL в браузере.';load.hidden=!!study;}}

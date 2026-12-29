@@ -73,10 +73,19 @@ if(folder)fs.mkdirSync(folder,{recursive:true});
    await click('[data-clear]');
    await go('products.2273-208','.contact-demo');await click('[data-port="8"]');
    await shot('eight');await click('[data-port="8"]');
+   await go('products.mb24-36b','[data-inspect="mb24-36b"]');
+   assert.match(await q('.prod-column a.btn').getAttribute('href'),/#page=2$/);
+   await click('[data-inspect="mb24-36b"]');await q('.sample-viewport canvas').waitFor();
+   const door=q('[data-hinge]');
+   await door.focus();await page.keyboard.press('Enter');assert.equal(await door.innerText(),'Закрыть дверь');
+   await page.waitForTimeout(120);await shot('box');
+   await click('[data-angle=side]');await click('[data-angle=front]');
+   await click('[data-hinge]');assert.equal(await door.innerText(),'Открыть дверь');
+   await click('.close-stage');await page.goBack();await q('.contact-demo').waitFor();
    console.log(w,'passed');
   }
   const arts=await page.evaluate(()=>Object.keys(SHK.studyParts));
-  assert.equal(arts.length,16);
+  assert.equal(arts.length,17);
   for(const key of arts){
    await go('products.'+key,'[data-inspect="'+key+'"]');
    await click('[data-inspect="'+key+'"]');await q('.sample-viewport canvas').waitFor();
