@@ -22,6 +22,7 @@ assets = ['./', 'index.html', 'manifest.webmanifest']
 for folder, pattern in (('js', '*.js'), ('img', '*.webp'), ('img', '*.gif'), ('img', '*.mp4'), ('img','*.webm'), ('fonts', '*.woff2'), ('icons', '*.png'), ('icons', '*.svg')):
     assets += sorted(f'{folder}/{p.name}' for p in (ROOT / folder).glob(pattern) if p.name != 'og.png')
 assets.extend(['vendor/three-r160.min.js', 'razbory/index.json'])
+assets += sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'anki/short').glob('shk2-*') if p.suffix in ('.png','.gif'))
 
 h = hashlib.sha1()
 h.update(app.encode('utf-8'))

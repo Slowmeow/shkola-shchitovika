@@ -34,16 +34,14 @@ def include(match):
     if path == 'js/photos.js':
         src = re.sub(r"'(img/\d+\.webp)'", lambda m: "'" + data(m[1], 'image/webp') + "'", src)
     if path == 'js/program.js':
-        # Один локальный адрес для всех ссылок на колоду, без длинных href в разметке.
-        deck = ROOT / 'anki/shkola-shchitovika.apkg'
-        src += """
-(function(){
-  const raw = atob('""" + b64encode(deck.read_bytes()).decode('ascii') + """');
-  const bytes = new Uint8Array(raw.length);
-  for (let i=0; i<raw.length; i++) bytes[i]=raw.charCodeAt(i);
-  SHK.anki.url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
-})();
-"""
+        import json
+        # Assemble links once, without embedding a package in every anchor.
+        for key in ('shkola-shchitovika','master','expert'):
+            packed = b64encode((ROOT/'anki'/(key+'.apkg')).read_bytes()).decode('ascii')
+            field = 'SHK.anki.url' if key == 'shkola-shchitovika' else 'SHK.anki.packs.'+key
+            src += "\nSHK.anki.packs??={};"+field+"=URL.createObjectURL(new Blob([Uint8Array.from(atob('"+packed+"'),c=>c.charCodeAt(0))],{type:'application/octet-stream'}));"
+        pics = {p.name:data(str(p.relative_to(ROOT)), 'image/'+p.suffix[1:]) for p in (ROOT/'anki/short').glob('shk2-*') if p.suffix in ('.png','.gif')}
+        src += 'SHK.anki.figures='+json.dumps(pics)+';'
     src = re.sub('</script', lambda _: r'<\/script', src, flags=re.I)
     return '<script>\n' + src + '\n</script>'
 

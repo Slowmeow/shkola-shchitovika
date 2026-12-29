@@ -1,0 +1,65 @@
+.budget{max-width:950px;margin:auto;font-size:17px;line-height:1.45;overflow-wrap:anywhere}
+.budget-head,.budget .row,.budget-find,.budget-fares,.budget-select{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.budget-head{justify-content:space-between;margin:10px 0 16px}
+.budget .btn{min-height:44px;font-size:16px}
+.budget h1{margin:0}
+.budget small,.budget-fine,.budget-break{display:block;color:var(--muted);font-size:15px;line-height:1.45}
+.budget label{font-weight:550;min-width:0;font-size:16px}
+.budget .inp{width:100%;margin-top:5px;font-size:16px;min-width:0;min-height:44px}
+.budget summary{font-weight:600;cursor:pointer;min-height:46px;padding:12px 0}
+.budget-drop{border:2px dashed var(--border);border-radius:16px;padding:clamp(20px,4vw,48px);background:var(--bg-subtle)}
+.budget-drop>b{font-size:clamp(24px,4vw,32px)}
+.budget-drop p{margin:8px 0 20px}
+.budget-drop small,.budget [data-progress]:not(:empty){margin-top:15px}
+.budget-drop.short{padding:0;background:transparent;border-color:transparent}
+.budget .over .budget-drop{border-color:var(--accent);background:var(--bg-subtle)}
+.budget [data-paste-zone] textarea{display:block;min-height:140px;margin:12px 0}
+.budget-links{margin-top:22px;border-top:1px solid var(--border)}
+.budget-links p,.budget-select p{margin:5px 0 14px}
+.budget-links a{display:block;padding:10px 0}
+.budget-select{margin:14px 0;justify-content:space-between}
+.budget-select label{max-width:100%}
+.budget-select details[open]{width:100%}
+.budget-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:13px;margin:8px 0 16px}
+.budget-fares label{flex:1}
+.budget-extra{padding:10px 0 16px}
+.budget-extra small{margin-top:5px}
+.budget [data-undo]:not(:empty){border-left:3px solid #d5ab45;margin:8px 0}
+.budget-drop.short .row{gap:4px}
+.budget-drop.short .btn{font-size:15px;padding-inline:8px}
+.budget-prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:8px;margin:20px 0 8px}
+.budget-prices button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:13px;background:var(--bg-subtle);border:1px solid var(--border);border-radius:12px;cursor:pointer;color:var(--fg);text-align:left;font:inherit;min-width:0}
+.budget-prices b{font-size:16px;font-weight:550}
+.budget-prices small{font-size:clamp(20px,2.1vw,26px);font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.budget button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.budget-prices span{background:#d7f7e3;color:#144c38;border-radius:4px;padding:2px 6px;font-size:14px;font-weight:650}
+.budget-break{margin-bottom:20px}
+.budget-warning{padding:12px 16px;border-left:4px solid #deb146;background:var(--bg-subtle);font-size:16px;margin-top:12px}
+.budget-find{margin:22px 0 12px}
+.budget-find input{flex:1 1 200px;margin-top:0!important}
+.budget-line{border-bottom:1px solid var(--border)}
+.budget-line summary{display:grid;grid-template-columns:1fr minmax(0,40%);gap:4px 16px;align-items:center}
+.budget-line summary::-webkit-details-marker{display:none}
+.budget-line summary b{display:block;font-size:17px}
+.budget-line summary small{font-weight:400}
+.budget-line summary span+span{text-align:right}
+.budget-line summary span:first-child small:first-child::before{content:"▸ ";color:var(--accent)}
+.budget-line[open] summary span:first-child small:first-child::before{content:"▾ "}
+.budget-line>div{padding:14px;background:var(--bg-subtle)}
+.budget-line em{grid-column:1/-1;font-size:15px;font-style:normal;border-left:3px solid #dca928;padding-left:9px}
+.budget-fine{margin-top:18px}
+@media(max-width:620px){
+ .budget-drop.short .btn{font-size:14px;padding-inline:6px}
+ .budget-drop.short .row{gap:4px}
+ .budget-drop.short [data-reset]{margin-left:auto}
+ .budget-prices button span{font-size:14px}
+ .budget-drop .btn,.budget [data-work]>.row>.btn{flex:auto}
+ .budget .row,.budget-find,.budget-fares{gap:8px}
+ .budget-prices{grid-template-columns:1fr}
+ .budget-prices button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 6px;padding:10px}
+ .budget-prices small{text-align:right;font-size:18px}
+ .budget-prices span{justify-self:end;grid-column:1/-1}
+ .budget-line summary b{font-size:16px}
+ .budget-line summary{gap:5px 9px}
+ .budget-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

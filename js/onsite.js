@@ -219,7 +219,7 @@
             <div class="job-result" role="status" aria-live="polite"></div>
             <div class="job-actions" hidden></div>
             <details class="job-dive"><summary>Совет мастера</summary><p>${esc(c.tip)}</p><a href="${esc(refs[c.ref][1])}" target="_blank" rel="noopener noreferrer">${esc(refs[c.ref][0])} ↗</a>${c.id==='coil'?' · <a target="_blank" rel="noopener noreferrer" href="https://www.se.com/us/en/faqs/FA117145/">Самоподхват ↗</a>':''}</details>
-            <div class="job-links">${lessonLink(c)}<a href="#products.${c.lesson==='cross'?'cable':'papers'}" data-go="products.${c.lesson==='cross'?'cable':'papers'}">Паспорта</a><a href="${S.anki.url}" download target="_blank" rel="noopener">Anki</a></div>
+            <div class="job-links">${lessonLink(c)}<a href="#products.${c.lesson==='cross'?'cable':'papers'}" data-go="products.${c.lesson==='cross'?'cable':'papers'}">Паспорта</a><a href="#repeat" data-go="repeat">Anki</a></div>
             <p class="job-note">Учебные схемы условны. Фото показывает пример оборудования. Работы в электроустановке выполняет допущенный персонал. ${S.mediaLink()}</p>
           </article>
         </div></div>`;

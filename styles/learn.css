@@ -39,14 +39,14 @@
   content:"";position:absolute;top:74px;bottom:-10px;left:43px;border-left:2px dashed var(--border)
 }
 :is(.learn-plan,.school-track) .node b {font:700 19px/1 var(--font-body)}
-body:has(#view:is([data-screen="lesson"],[data-screen="course"],[data-screen="program"],[data-screen="products"])) .xp-pop {
+body:has(#view:is([data-screen="lesson"],[data-screen="course"],[data-screen="program"],[data-screen="products"],[data-screen="repeat"],[data-screen="estimate"])) .xp-pop {
   left:124px;bottom:110px;
 }
 @media(max-width:1011px) {
-  body:has(#view:is([data-screen="lesson"],[data-screen="course"],[data-screen="program"],[data-screen="products"])) .xp-pop {
+  body:has(#view:is([data-screen="lesson"],[data-screen="course"],[data-screen="program"],[data-screen="products"],[data-screen="repeat"],[data-screen="estimate"])) .xp-pop {
     top:calc(13px + env(safe-area-inset-top,0px));left:112px;bottom:auto;animation:learn-bonus 1.65s ease forwards
   }
-  body:has(#view:is([data-screen="lesson"],[data-screen="course"],[data-screen="program"],[data-screen="products"])) .xp-pop small {position:absolute;width:1px;height:1px;overflow:hidden}
+  body:has(#view:is([data-screen="lesson"],[data-screen="course"],[data-screen="program"],[data-screen="products"],[data-screen="repeat"],[data-screen="estimate"])) .xp-pop small {position:absolute;width:1px;height:1px;overflow:hidden}
 }
 @keyframes learn-bonus {0%,100%{opacity:0}10%,80%{opacity:1}}
 .learn-module .mod,.learn-plan .mod {border:none;border-radius:0;border-bottom:1px solid var(--border)}

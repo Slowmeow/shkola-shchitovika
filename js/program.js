@@ -186,8 +186,10 @@
     box(id, extra) {
       const d = id ? S.anki.deckOf(id) : S.anki.root;
       return `<section class="box anki" style="margin-top:28px"><div class="lbl">${S.icon('layers')}Повторение в Anki</div>
-        <p>${id ? 'Карточки этого урока — в подколоде' : 'Все карточки курса — в колоде'} <b>${esc(d.split('::').slice(1).join(' → ') || d)}</b>${extra || ''}. Скачай колоду один раз и импортируй в Anki (на телефоне — AnkiDroid или AnkiMobile). Когда колода обновится, импортируй новый файл поверх: изменённые карточки обновятся, история повторений сохранится.</p>
-        <div class="row"><a class="btn sm" href="${S.anki.url}" download target="_blank" rel="noopener">${S.icon('download')}Скачать колоду Anki (.apkg)</a><a class="btn sm ghost" href="#program" data-go="program">Как учиться</a></div></section>`;
+        <a class="btn" href="#repeat" data-go="repeat">Выбрать колоду</a>
+        <details style="margin-top:12px"><summary>Карточки этого раздела в архиве</summary>
+          <p>${esc(d.split('::').slice(1).join(' → ') || d)}${extra || ''}</p>
+          <a href="${S.anki.url}" download="shkola-shchitovika.apkg">Прежняя колода · 2 144 карточки</a></details></section>`;
     }
   };
   S.programLessons = allProg;

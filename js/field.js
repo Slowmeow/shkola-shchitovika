@@ -19,7 +19,7 @@
 
   const pageOverview = () => `<div class="wrap">
     <div class="page-head"><h1 class="h1">Объект</h1></div>
-    <div class="guide-directory">${sections().map(([id,t,ic,d,n])=>`<a href="#field.${id}" data-go="field.${id}">${S.art(id)}<span><b>${esc(t)}</b><small>${esc(d)}</small></span><em>${n||''}</em></a>`).join('')}</div>
+    <div class="guide-directory"><a href="#estimate" data-go="estimate">${S.art('measure')}<span><b>Разбор сметы</b><small>Загрузи таблицу и сравни цены с доставкой</small></span><em>→</em></a>${sections().map(([id,t,ic,d,n])=>`<a href="#field.${id}" data-go="field.${id}">${S.art(id)}<span><b>${esc(t)}</b><small>${esc(d)}</small></span><em>${n||''}</em></a>`).join('')}</div>
     ${S.anki ? S.anki.box(null, ', подколода «80 Объект» — правила монтажа и разборы') : ''}
   </div>`;
 

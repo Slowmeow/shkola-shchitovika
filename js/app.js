@@ -124,7 +124,7 @@
       const resume = tl.find(l=>l.id===cont?.id) || tl.find(l=>!isDone(l.id));
       return `<div class="wrap school-track">
         ${S.courseTabs(false)}
-        <div class="bench-title"><h1 class="h1">Курс <span class="learn-total" aria-label="Пройдено ${done} из ${L.length} уроков">${done}/${L.length}</span></h1><div class="row"><a class="btn" href="#program" data-go="program">Программа</a><a class="btn" href="${S.anki.url}" download target="_blank" rel="noopener" aria-label="Скачать Anki">${S.icon('download')}<span>Anki</span></a></div></div>
+        <div class="bench-title"><h1 class="h1">Курс <span class="learn-total" aria-label="Пройдено ${done} из ${L.length} уроков">${done}/${L.length}</span></h1><div class="row"><a class="btn" href="#program" data-go="program">Программа</a><a class="btn" href="#repeat" data-go="repeat" aria-label="Выбрать колоду Anki">${S.icon('layers')}<span>Anki</span></a></div></div>
         <div class="bar" role="progressbar" aria-label="Пройдено уроков" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${L.length}"><i style="width:${pct}%"></i></div>
         <div class="learn-filters"><input type="search" class="inp" id="lessonFilter" placeholder="Найти урок" aria-label="Поиск по всем урокам"></div>
         <div id="lessonFound"></div><div data-tracks>
