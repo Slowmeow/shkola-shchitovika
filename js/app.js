@@ -781,7 +781,14 @@
         });
       };
       root.addEventListener('change', () => { if (B_.pane === 'lines') drawPane(); });
+      const volumeLink=S.current.arg==='3d';
+      if(volumeLink)B_.pane='panel';
       drawPane();
+      if(volumeLink){
+        S.current.arg='';
+        window.history.replaceState(window.history.state,'','#builder');
+        root.querySelector('[data-volume]')?.click();
+      }
     }
   });
 

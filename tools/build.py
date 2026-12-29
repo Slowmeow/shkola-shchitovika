@@ -15,7 +15,7 @@ app = (ROOT / 'app.html').read_text(encoding='utf-8')
 assets = ['./', 'index.html', 'manifest.webmanifest']
 for folder, pattern in (('js', '*.js'), ('img', '*.webp'), ('fonts', '*.woff2'), ('icons', '*.png'), ('icons', '*.svg')):
     assets += sorted(f'{folder}/{p.name}' for p in (ROOT / folder).glob(pattern) if p.name != 'og.png')
-assets.append('razbory/index.json')
+assets.extend(['vendor/three-r160.min.js', 'razbory/index.json'])
 
 h = hashlib.sha1()
 h.update(app.encode('utf-8'))

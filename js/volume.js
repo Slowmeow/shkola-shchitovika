@@ -1,0 +1,461 @@
+/* 3D — просмотр проекта и перенос аппаратов с фиксацией на DIN-рейке. */
+(function(){
+  'use strict';
+  const S=window.SHK;
+  const version=typeof document.currentScript?.src==='string'?new URL(document.currentScript.src||location.href).search:'';
+  let loader;
+  function three(){
+    if(window.THREE)return Promise.resolve(window.THREE);
+    if(!loader)loader=new Promise((resolve,reject)=>{
+      const s=document.createElement('script');
+      s.src='vendor/three-r160.min.js'+version;
+      s.onload=()=>resolve(window.THREE);
+      s.onerror=()=>{loader=null;s.remove();reject(new Error('Не удалось загрузить Three.js'));};
+      document.head.append(s);
+    });
+    return loader;
+  }
+  S.cubeIcon='<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 22 7.5v9L12 22 2 16.5v-9ZM2 7.5 12 13l10-5.5M12 13v9"/></svg>';
+  const clone=v=>JSON.parse(JSON.stringify(v));
+  const esc=v=>S.esc(String(v??''));
+  S.openVolume=async(source,opts={})=>{
+    if(document.querySelector('.vol-view'))return;
+    const P=clone(source),K=S.edCore,edit=!!opts.apply;
+    const dialog=document.createElement('dialog');
+    dialog.className='vol-view';
+    dialog.setAttribute('aria-label','Объёмный щит');
+    dialog.innerHTML=`<div class="vol-top">
+      <strong>${S.cubeIcon}${esc(P.name||'Мой щит')}</strong>
+      <span class="vol-size">${P.rows} × ${P.mods} мод. · ${P.devs.length} ${S.plural(P.devs.length,'аппарат','аппарата','аппаратов')}</span>
+      <button class="btn" data-vexport disabled title="Скачать видимую модель для Blender" aria-label="Скачать видимую модель GLB для Blender">${S.icon('download')}<span>Скачать</span> GLB</button>
+      <button class="btn" data-vclose aria-label="Закрыть 3D">${S.icon('x')}<span>Закрыть</span></button>
+    </div>
+    <div class="vol-tools">
+      <div class="seg" data-modes>
+        <button data-mode="orbit" aria-pressed="true">Вращать</button>
+        <button data-mode="pan" aria-pressed="false">Сдвиг</button>
+        ${edit?'<button data-mode="move" aria-pressed="false">Перенос</button>':''}
+      </div>
+      <div class="vol-history" ${edit?'':'hidden'}>
+        <button class="btn" data-vundo title="Отменить перенос · Ctrl+Z" aria-label="Отменить" disabled>↶</button>
+        <button class="btn" data-vredo title="Повторить перенос · Ctrl+Y" aria-label="Повторить" disabled>↷</button>
+      </div>
+      <button class="btn" data-vwire aria-pressed="true">${S.icon('cable')}Провода</button>
+      <button class="btn primary" data-vapply disabled ${edit?'':'hidden'}>Применить</button>
+    </div>
+    <div class="vol-body">
+      <div class="vol-work">
+        <div class="vol-render" tabindex="0" aria-label="Модель щита. Вращение стрелками, плюс и минус для масштаба, 0 для возврата."></div>
+        <div class="vol-pose"><button data-pose="home" aria-pressed="true">Объём</button><button data-pose="flat">Спереди</button><button data-pose="top">Сверху</button></div>
+        <div class="vol-zoom"><button data-mag="1" aria-label="Приблизить">+</button><button data-mag="-1" aria-label="Отдалить">−</button><button data-mag="0" aria-label="Вписать в окно">⤢</button></div>
+        <div class="vol-wait" role="status">Готовлю модель…</div>
+        <div class="vol-toast" role="status" hidden></div>
+      </div>
+      <aside class="vol-info">
+        <div class="vol-head"><b>Аппараты</b><button class="btn sm" data-all>Весь щит</button></div>
+        <select class="inp" id="volSelect" aria-label="Аппарат"><option value="">Выбери аппарат</option>${P.devs.map(d=>`<option value="${esc(d.id)}">${esc(d.id)} · ${esc(d.label||K.devName(d))}</option>`).join('')}</select>
+        <div data-vdetail></div>
+        <div class="vol-tips"><p data-vhint></p><p>${opts.blocked?'В проекте есть ошибки. Перенос отключён. ':''}Учебная модель. Глубина, форма клемм и изгибы проводов условны.</p></div>
+      </aside>
+    </div>`;
+    document.body.append(dialog);
+    dialog.showModal();
+    const q=s=>dialog.querySelector(s),wait=q('.vol-wait'),frame=q('.vol-render'),toast=q('.vol-toast');
+    let destroyed=false,renderer,cleanup,dirty=false,noticeTimer;
+    const close=(force=false)=>{
+      if(destroyed)return;
+      if(dirty&&!force&&!window.confirm('Закрыть без применения новой раскладки?'))return;
+      destroyed=true;clearTimeout(noticeTimer);cleanup?.();
+      if(renderer){renderer.dispose();renderer.forceContextLoss();}
+      dialog.close();dialog.remove();
+      const i=S.cleanup.indexOf(exit);if(i>=0)S.cleanup.splice(i,1);
+    };
+    const exit=()=>{if(!destroyed){dirty=false;close(true);}};
+    S.cleanup.push(exit);
+    q('[data-vclose]').onclick=()=>close();
+    dialog.oncancel=e=>{e.preventDefault();close();};
+    dialog.onkeydown=e=>e.stopPropagation();
+    function say(msg,delay=2400){
+      clearTimeout(noticeTimer);toast.hidden=false;toast.textContent=msg;
+      if(delay)noticeTimer=setTimeout(()=>toast.hidden=true,delay);
+    }
+    const error=message=>{
+      wait.hidden=false;wait.textContent=message;
+      for(const b of dialog.querySelectorAll('.vol-tools button,.vol-work button,.vol-info button,select'))b.disabled=true;
+    };
+    try{
+      const T=await three();if(destroyed)return;
+      renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+      renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+      renderer.outputColorSpace=T.SRGBColorSpace;
+      renderer.shadowMap.enabled=true;
+      renderer.shadowMap.type=T.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate=false;
+      const canvas=renderer.domElement;
+      frame.append(canvas);
+      canvas.addEventListener('webglcontextlost',()=>{if(!destroyed)error('Графический контекст потерян. Закрой и снова открой 3D.');});
+      const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,12000);
+      const V=T.Vector3;
+      K.sync(P);
+      const width=K.W(P),height=K.H(P),dist=Math.max(width,height,260);
+      const center=new V(width*.5,-height*.5,32);
+      const hlight=new T.HemisphereLight(0xf4f8ff,0xd1d7de,1.08);
+      const sun=new T.DirectionalLight(0xfff6e8,1.68);
+      sun.position.copy(center).add(new V(-.52,.79,1.6).multiplyScalar(dist));
+      sun.target.position.copy(center);
+      sun.castShadow=true;
+      const res=Math.min(renderer.capabilities.maxTextureSize,dist>850?2048:1536);
+      sun.shadow.mapSize.set(res,res);
+      const sCam=sun.shadow.camera,extent=dist*.82+65;
+      Object.assign(sCam,{left:-extent,right:extent,bottom:-extent,top:extent,near:1,far:dist*4});
+      sCam.updateProjectionMatrix();sun.shadow.normalBias=.28;sun.shadow.bias=-.00016;
+      const fill=new T.DirectionalLight(0xd0e2ff,.44);fill.position.set(1,-.28,.6);
+      scene.add(hlight,sun,sun.target,fill);
+      const env=document.createElement('canvas');env.width=64;env.height=128;
+      const ctx=env.getContext('2d'),grad=ctx.createLinearGradient(0,0,0,128);
+      for(const [k,col] of [[0,'#fbfcff'],[.32,'#b1bece'],[.46,'#eef5fc'],[.57,'#536071'],[1,'#bdc9d2']])grad.addColorStop(k,col);
+      ctx.fillStyle=grad;ctx.fillRect(0,0,64,128);
+      const studio=new T.CanvasTexture(env);studio.colorSpace=T.SRGBColorSpace;studio.mapping=T.EquirectangularReflectionMapping;
+      scene.environment=studio;
+      const picker=new T.Raycaster(),plane=new T.Plane(new V(0,0,1),-45);
+      let model,boxHelper,selected=opts.selected||'',mode='orbit',wires=true,alone=false,traced='';
+      let yaw=-.40,tilt=.34,scale=1,span=1,raf=0,anim=0,place=null;
+      const target=center.clone(),pointers=new Map(),history=[],future=[];
+      let gesture=null;
+      const positionList=()=>P.devs.map(d=>[d.row,d.x]);
+      const initial=JSON.stringify(positionList());
+      function historyUI(){
+        dirty=JSON.stringify(positionList())!==initial;
+        q('[data-vapply]').disabled=!dirty;q('[data-vundo]').disabled=!history.length;q('[data-vredo]').disabled=!future.length;
+      }
+      function paint(){
+        if(destroyed||!model||!frame.clientWidth)return;
+        const w=frame.clientWidth,h=frame.clientHeight;
+        const v=span/scale/2;
+        Object.assign(camera,{top:v,bottom:-v,left:-v*w/h,right:v*w/h});
+        camera.position.set(Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt)).multiplyScalar(3500).add(target);
+        camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+        renderer.render(scene,camera);
+      }
+      function schedule(shadows=false){
+        if(shadows)renderer.shadowMap.needsUpdate=true;
+        if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint();});
+      }
+      function stop(){cancelAnimationFrame(anim);anim=0;}
+      function fit(){
+        if(!model)return;
+        const size=model.allBounds.getSize(new V());
+        const w=frame.clientWidth,h=frame.clientHeight;
+        span=Math.max((size.x+(w<600?14:46))*h/Math.max(1,w-(w<600?16:56)), (size.y+52)*h/Math.max(1,h-76));
+        if(alone){
+          const size=new T.Box3().setFromObject(model.lookup.get(selected)).getSize(new V());
+          span=Math.max(132, (Math.hypot(size.x,size.z)+19)*h/Math.max(1,w-32),
+            (Math.hypot(size.y,size.z)+11)*h/Math.max(1,h-64));
+        }
+      }
+      function fly(a,b,k,focus){
+        stop();
+        const from=target.clone(),oldA=yaw,oldB=tilt,oldK=scale,start=performance.now();
+        const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:280;
+        const tick=()=>{
+          if(destroyed)return;
+          const s=duration?Math.min(1,(performance.now()-start)/duration):1,t=1-(1-s)**3;
+          yaw=oldA+(a-oldA)*t;tilt=oldB+(b-oldB)*t;scale=oldK+(k-oldK)*t;target.lerpVectors(from,focus,t);
+          schedule();if(s<1)anim=requestAnimationFrame(tick);
+        };tick();
+      }
+      const dev=()=>P.devs.find(d=>d.id===selected);
+      const focusPoint=d=>{
+        if(!d)return center.clone();
+        const g=K.devGeo(d);return new V(g.x+g.w/2,-g.y-g.h/2,43);
+      };
+      function pose(id){
+        const [a,b]=({home:alone?[-.43,.2]:[-.40,.34],flat:[0,0],top:[0,1.06]})[id];
+        for(const z of dialog.querySelectorAll('[data-pose]'))z.setAttribute('aria-pressed',String(z.dataset.pose===id));
+        fly(a,b,1,alone?focusPoint(dev()):center);
+      }
+      function mag(factor,x,y){
+        stop();
+        if(!factor){pose('home');return;}
+        const old=scale;scale=S.clamp(scale*factor,.48,Math.max(10,span/40));
+        if(x!=null){
+          const rect=canvas.getBoundingClientRect(),m=span*(1/old-1/scale)/rect.height;
+          target.add(new V((x-rect.left-rect.width/2)*m,(rect.top+rect.height/2-y)*m,0).applyQuaternion(camera.quaternion));
+        }
+        schedule();
+      }
+      function hit(e){
+        const r=canvas.getBoundingClientRect();
+        picker.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},camera);
+        return picker;
+      }
+      const point=e=>hit(e).ray.intersectPlane(plane,new V());
+      function pick(e){
+        const found=hit(e).intersectObjects(model.devices.filter(o=>o.visible),true)[0];
+        return found?.object.parent.userData.id||'';
+      }
+      function highlight(){
+        if(boxHelper){scene.remove(boxHelper);boxHelper.geometry.dispose();boxHelper.material.dispose();boxHelper=null;}
+        const o=model.lookup.get(selected);
+        if(o&&!alone){
+          const bb=new T.Box3().setFromObject(o).expandByScalar(1.3);
+          boxHelper=new T.Box3Helper(bb,0x0876e3);scene.add(boxHelper);
+        }
+      }
+      function visibility(){
+        const wire=traced&&P.wires.find(w=>w.id===traced);
+        for(const o of model.groups){
+          const {kind,id}=o.userData;
+          o.visible=alone?kind==='device'&&id===selected:wires||!['wire','feed','comb'].includes(kind);
+          if(!alone&&wire){
+            if(kind==='wire')o.visible=id===traced;
+            if(kind==='comb')o.visible=false;
+            if(kind==='feed')o.visible=[wire.a,wire.b].some(e=>e.line===id||(e.feed&&(K.feedPt(P,e.feed).electrode?'earth':'input')===id));
+          }
+        }
+        q('[data-vwire]').disabled=alone;q('[data-vwire]').setAttribute('aria-pressed',String(wires&&!alone));
+        highlight();schedule(true);
+      }
+      function details(){
+        const d=dev(),area=q('[data-vdetail]');
+        q('#volSelect').value=d?d.id:'';
+        if(!d){
+          area.innerHTML=`<div class="vol-stats"><div><span>Реек</span><b>${P.rows}</b></div><div><span>Проводов</span><b>${P.wires.length}</b></div><div><span>Линий</span><b>${P.lines.length}</b></div><div><span>Занято мест</span><b>${S.fmt(P.devs.reduce((s,d)=>s+d.w,0),1)}</b></div></div>`;
+          return;
+        }
+        const attached=P.wires.filter(w=>w.a.dev===d.id||w.b.dev===d.id);
+        const selector=alone||!attached.length?'':`<select class="inp" data-trace aria-label="Проследить провод аппарата">
+          <option value="">Проследить провод (${attached.length})</option>
+          ${attached.map(w=>`<option value="${esc(w.id)}" ${w.id===traced?'selected':''}>${esc(K.endName(P,w.a))} ↔ ${esc(K.endName(P,w.b))} · ${esc(w.cond||K.wireColor(w))}</option>`).join('')}
+        </select>`;
+        const rating=[d.In?(d.curve||'')+d.In+' А':'',d.ma?d.ma+' мА':'',d.cls||''].filter(Boolean).join(' · ');
+        area.innerHTML=`<h3>${esc(d.id)} · ${esc(d.label||K.faceOf(d)||K.devName(d))}</h3>
+          <p>${esc(K.devName(d))}</p>
+          <div class="vol-spec">Рейка ${d.row+1} · Место ${S.fmt(d.x+1,1)} · ${S.fmt(d.w,1)} мод.${rating?' · '+esc(rating):''}</div>
+          <div class="vol-actions"><button class="btn" data-zoomdev>Крупно</button><button class="btn" aria-pressed="${alone}" data-solo>${alone?'К щиту':'Отдельно'}</button></div>${selector}`;
+        const trace=q('[data-trace]');
+        if(trace)trace.onchange=()=>{
+          traced=trace.value;
+          wires=true;visibility();
+          const item=traced&&model.groups.find(g=>g.userData.kind==='wire'&&g.userData.id===traced);
+          if(!item){pose('home');return;}
+          const bb=new T.Box3().setFromObject(item).union(new T.Box3().setFromObject(model.lookup.get(selected)));
+          const size=bb.getSize(new V()),ratio=frame.clientWidth/frame.clientHeight;
+          const k=Math.max(.6,Math.min(span/(size.y+76),span*ratio/(size.x+66)));
+          pose('flat');fly(0,0,k,bb.getCenter(new V()));
+        };
+      }
+      function select(id,zoom=false){
+        if(alone&&!id)return;
+        const reset=!!traced&&selected!==id;
+        if(reset)traced='';
+        selected=id;details();highlight();
+        if(alone||zoom){if(alone)fit();visibility();focusDevice();}
+        else if(reset)visibility();
+        else schedule();
+      }
+      function focusDevice(){
+        const d=dev();if(!d)return;
+        const g=K.devGeo(d),size=Math.max(g.w+80,g.h+53,152);
+        const zoom=alone?1.32:Math.max(1,span/size*Math.min(.94,frame.clientWidth/frame.clientHeight*.92));
+        fly(yaw,tilt,zoom,focusPoint(d));
+      }
+      function setMode(m){
+        if(m==='move'&&(!edit||alone))return;
+        mode=m;
+        q('[data-vhint]').textContent=({orbit:'Веди по щиту, чтобы повернуть. Нажми на аппарат для выбора, дважды для приближения.',pan:'Веди по щиту, чтобы сдвинуть изображение. Колесо и два пальца меняют масштаб.',move:'Перетащи аппарат на свободное место. Гребёнка движется вместе с группой. После переноса нажми «Применить».'})[m];
+        for(const b of dialog.querySelectorAll('[data-mode]')){
+          b.disabled=alone&&b.dataset.mode==='move';b.setAttribute('aria-pressed',String(b.dataset.mode===m));
+        }
+        frame.dataset.mode=m;
+      }
+      function isolate(flag){
+        traced='';alone=flag&&!!dev();fit();setMode('orbit');visibility();details();
+        pose('home');
+      }
+      function make(){
+        K.sync(P);
+        const next=S.volumeModel(P,T);
+        if(model){scene.remove(model.root);model.dispose();}
+        model=next;scene.add(model.root);fit();visibility();details();historyUI();
+      }
+      function restore(from,to){
+        if(!from.length||gesture)return;
+        to.push(positionList());const list=from.pop();
+        P.devs.forEach((d,i)=>{[d.row,d.x]=list[i];});make();
+        if(alone)focusDevice();
+      }
+      function startMove(e,id){
+        if(traced){traced='';visibility();}
+        select(id);
+        const d=dev();if(!d||K.rail(P,d.row).kind==='plate')return;
+        const ids=new Set([id]);
+        for(let i=0;i<P.combs.length;i++)for(const c of P.combs){
+          if(c.devs.some(k=>ids.has(k)))c.devs.forEach(k=>ids.add(k));
+        }
+        const start=point(e);if(!start)return;
+        place={d,ids,start,all:P.devs.filter(v=>ids.has(v.id)),valid:false};
+      }
+      function moveDevice(e){
+        const p=point(e);if(!p||!place)return;
+        const {d,ids,all,start}=place;
+        const y=K.railY(d.row)+start.y-p.y;
+        let row=0;
+        for(let i=1;i<P.rows;i++)if(Math.abs(K.railY(i)-y)<Math.abs(K.railY(row)-y))row=i;
+        const x=Math.round(2*((p.x-start.x)/K.G.MOD+K.railOff(d.row)-K.railOff(row)))/2;
+        const valid=Math.abs(K.railY(row)-y)<K.zoneH(row)/2+18 && K.rail(P,row).kind!=='plate'&&all.every(v=>{
+          const left=v.x+x,right=left+v.w;
+          return left>=0&&right<=K.cap(P,row)&&!P.devs.some(t=>!ids.has(t.id)&&t.row===row&&t.x<right&&t.x+t.w>left);
+        });
+        if(place.row===row&&place.x===x&&place.valid===valid)return;
+        Object.assign(place,{row,x,valid});
+        const dx=(K.railOff(row)-K.railOff(d.row)+x)*K.G.MOD,dy=K.railY(d.row)-K.railY(row);
+        for(const o of model.groups){
+          const {kind,id}=o.userData;
+          if(kind==='device'&&ids.has(id))o.position.set(dx,dy,valid?5:12);
+          if(kind==='wire'||kind==='comb')o.visible=false;
+        }
+        highlight();if(boxHelper)boxHelper.material.color.set(valid?0x13874e:0xd43737);
+        say(valid?`Рейка ${row+1} · Место ${S.fmt(d.x+x+1,1)}${ids.size>1?' · Группа с гребёнкой':''}`:'Нужно свободное место на рейке',0);
+        schedule();
+      }
+      function finishMove(cancel){
+        if(!place)return;
+        const {all,row,x,valid,d}=place;
+        place=null;toast.hidden=true;
+        if(!cancel&&valid&&(row!==d.row||x!==0)){
+          history.push(positionList());if(history.length>60)history.shift();future.length=0;
+          all.forEach(a=>{a.row=row;a.x+=x;});
+          make();say('Раскладка изменена. Нажми «Применить».');
+        }else{
+          model.devices.forEach(o=>o.position.set(0,0,0));visibility();
+          if(!cancel&&!valid)say('Место занято или вне рейки. Щит не изменён.');
+        }
+      }
+      function pinch(){
+        const [p,r]=pointers.values();
+        return {dist:Math.hypot(p.x-r.x,p.y-r.y),x:(p.x+r.x)/2,y:(p.y+r.y)/2};
+      }
+      function pan(dx,dy){
+        const m=span/scale/frame.clientHeight;
+        target.add(new V(-dx*m,dy*m,0).applyQuaternion(camera.quaternion));schedule();
+      }
+      function turn(dx,dy){
+        yaw=S.clamp(yaw-dx*.008,-1.47,1.47);
+        tilt=S.clamp(tilt+dy*.008,-1.44,1.44);
+        dialog.querySelectorAll('[data-pose]').forEach(b=>b.setAttribute('aria-pressed','false'));schedule();
+      }
+      canvas.oncontextmenu=e=>e.preventDefault();
+      canvas.onwheel=e=>{e.preventDefault();mag(Math.exp(-S.clamp(e.deltaY*(e.deltaMode===1?16:1),-180,180)*.0019),e.clientX,e.clientY);};
+      canvas.onpointerdown=e=>{
+        if(pointers.size>=2)return;
+        stop();canvas.setPointerCapture(e.pointerId);
+        const x=e.clientX,y=e.clientY;
+        pointers.set(e.pointerId,{x,y});
+        if(pointers.size===2){finishMove(true);gesture={pinch:pinch(),moved:true};return;}
+        const how=e.button!==0||e.shiftKey?'pan':mode;
+        gesture={x,y,how,ox:x,oy:y,moved:false};frame.classList.add('vol-down');
+        if(how==='move')startMove(e,pick(e));
+      };
+      canvas.onpointermove=e=>{
+        if(!pointers.has(e.pointerId)||!gesture)return;
+        const x=e.clientX,y=e.clientY,g=gesture;
+        pointers.set(e.pointerId,{x,y});
+        if(pointers.size===2){
+          const p=pinch(),prev=g.pinch;
+          if(prev&&prev.dist>0){mag(p.dist/prev.dist,p.x,p.y);pan(p.x-prev.x,p.y-prev.y);}
+          g.pinch=p;return;
+        }
+        if(!g.moved&&Math.hypot(x-g.ox,y-g.oy)<4)return;
+        g.moved=true;
+        if(g.how==='orbit')turn(x-g.x,y-g.y);
+        else if(place)moveDevice(e);
+        else pan(x-g.x,y-g.y);
+        g.x=x;g.y=y;
+      };
+      function release(e,cancel){
+        if(!pointers.has(e.pointerId))return;
+        pointers.delete(e.pointerId);
+        if(pointers.size){
+          const p=pointers.values().next().value;
+          gesture={...p,how:'pan',moved:true};return;
+        }
+        frame.classList.remove('vol-down');
+        const g=gesture;gesture=null;
+        if(!g)return;
+        if(!g.moved&&!cancel){place=null;select(pick(e));return;}
+        finishMove(cancel);
+      }
+      canvas.onpointerup=e=>release(e,false);
+      canvas.onpointercancel=canvas.onlostpointercapture=e=>release(e,true);
+      canvas.ondblclick=e=>{const id=pick(e);if(id)select(id,true);else pose('home');};
+      q('#volSelect').onchange=e=>{const id=e.target.value;if(!id&&alone)isolate(false);select(id,!!id);};
+      dialog.onclick=e=>{
+        const b=e.target.closest('button');
+        if(!b||gesture)return;
+        if(b.dataset.mode)setMode(b.dataset.mode);
+        if(b.dataset.pose)pose(b.dataset.pose);
+        if(b.dataset.mag)mag(({1:1.35,'-1':1/1.35,0:0})[b.dataset.mag]);
+        if(b.hasAttribute('data-vwire')){
+          if(traced){traced='';details();pose('home');}else wires=!wires;
+          visibility();
+        }
+        if(b.hasAttribute('data-zoomdev'))focusDevice();
+        if(b.hasAttribute('data-solo'))isolate(!alone);
+        if(b.hasAttribute('data-all')){isolate(false);select('');}
+        if(b.hasAttribute('data-vundo'))restore(history,future);
+        if(b.hasAttribute('data-vredo'))restore(future,history);
+        if(b.hasAttribute('data-vapply')&&dirty&&edit){
+          if(opts.apply(P))close(true);else say('Не удалось разместить группу. Выбери другое место.');
+        }
+      };
+      dialog.onkeydown=e=>{
+        e.stopPropagation();
+        if(e.key==='Escape'){
+          e.preventDefault();
+          if(gesture){finishMove(true);gesture=null;pointers.clear();frame.classList.remove('vol-down');}
+          else if(alone)isolate(false);
+          else close();
+          return;
+        }
+        if(e.target.matches('select,input')||gesture)return;
+        if((e.ctrlKey||e.metaKey)&&(e.code==='KeyZ'||e.code==='KeyY')){
+          e.preventDefault();if(e.shiftKey||e.code==='KeyY')restore(future,history);else restore(history,future);
+        }
+        if(e.key.startsWith('Arrow')){
+          e.preventDefault();stop();
+          turn(16*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),16*((e.key==='ArrowUp')-(e.key==='ArrowDown')));
+        }
+        if(['+','=','-','0'].includes(e.key)&&!e.ctrlKey){e.preventDefault();mag(e.key==='0'?0:e.key==='-'?1/1.25:1.25);}
+      };
+      function resize(){
+        if(!frame.clientWidth||!frame.clientHeight)return;
+        renderer.setSize(frame.clientWidth,frame.clientHeight,false);fit();schedule();
+      }
+      const ro=new ResizeObserver(resize);ro.observe(frame);
+      cleanup=()=>{ro.disconnect();stop();cancelAnimationFrame(raf);model?.dispose();studio.dispose();
+        sun.shadow.dispose();if(boxHelper){boxHelper.material.dispose();boxHelper.geometry.dispose();}};
+      const save=q('[data-vexport]');
+      save.disabled=false;
+      save.onclick=async()=>{
+        if(gesture)return;
+        save.disabled=true;
+        try{
+          const glb=await S.volumeGLB(model);
+          const a=document.createElement('a'),url=URL.createObjectURL(glb);
+          a.download=(alone?selected:'panel')+'.glb';a.href=url;a.click();
+          setTimeout(()=>URL.revokeObjectURL(url),30000);
+        }catch(e){console.warn('GLB',e);say('Не удалось сохранить модель.');}
+        finally{save.disabled=false;}
+      };
+      setMode('orbit');make();resize();
+      wait.hidden=true;
+      frame.focus({preventScroll:true});
+      paint();
+    }catch(e){
+      if(destroyed)return;
+      console.warn('3D',e);
+      error('Объёмный вид недоступен. Проверь поддержку WebGL и загрузку модели. Можно продолжить в обычном редакторе.');
+    }
+  };
+})();

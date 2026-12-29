@@ -1182,7 +1182,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
 </div>
 <div class="ed-main">
 <aside class="ed-side" data-lib>${libHTML()}</aside>
-<section class="ed-center"><div class="ed-tabs" role="tablist">${[['panel', 'Щит'], ['scheme', 'Схема'], ['groups', 'Группы'], ['checks', 'Проверки'], ['bom', 'Материалы'], ['pe', 'Элементы'], ['journal', 'Журнал']].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${E.tab === k}">${l}</button>`).join('')}</div><div data-pane style="flex:1;display:flex;flex-direction:column;min-height:420px">${tabHTML()}</div></section>
+<section class="ed-center"><div class="ed-tabs" role="tablist"><button class="vol-entry" type="button" data-volume aria-label="Объёмный щит">${S.cubeIcon}3D</button>${[['panel', 'Щит'], ['scheme', 'Схема'], ['groups', 'Группы'], ['checks', 'Проверки'], ['bom', 'Материалы'], ['pe', 'Элементы'], ['journal', 'Журнал']].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${E.tab === k}">${l}</button>`).join('')}</div><div data-pane style="flex:1;display:flex;flex-direction:column;min-height:420px">${tabHTML()}</div></section>
 <aside class="ed-side ed-props" data-props>${propsHTML()}</aside>
 </div>
 <input type="file" accept=".json,application/json" data-file hidden><input type="file" accept=".json,application/json" data-libfile hidden>
@@ -1282,6 +1282,18 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
         const b = e.target.closest('button');
         if (!b) return;
         const C = K();
+        if (b.hasAttribute('data-volume')) {
+          if(E.drag)return;
+          S.openVolume(E.P,{selected:selIds()[0],apply:draft=>commit(()=>{
+            for(const dev of E.P.devs){
+              const d=draft.devs.find(v=>v.id===dev.id);
+              if(!d)return 'Проект изменился';
+              dev.x=d.x;dev.row=d.row;
+            }
+            return '';
+          },true)});
+          return;
+        }
         if (b.dataset.rtab) { E.rtab = b.dataset.rtab; root.querySelector('[data-ribbon]').scrollLeft=0; root.querySelectorAll('[data-rtab]').forEach((x) => x.setAttribute('aria-selected', String(x === b))); root.querySelector('[data-ribbon]').innerHTML = ribbonHTML(); return; }
         if (b.dataset.tab) { E.tab = b.dataset.tab; E.wireStart = null; root.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b))); root.querySelector('[data-pane]').innerHTML = tabHTML(); if (E.tab === 'panel') drawCanvas(); return; }
         if (b.dataset.tool) { E.tool = b.dataset.tool; E.wireStart = null; if (E.tool !== 'ruler') { E.ruler = null; E.hover = null; } root.querySelectorAll('[data-tool]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawCanvas(); return; }

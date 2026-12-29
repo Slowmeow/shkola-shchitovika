@@ -1013,6 +1013,111 @@ button.issue{border:0;background:none;width:100%;text-align:left;cursor:pointer}
 .compare-file img.actual{cursor:zoom-out;max-width:none;width:auto;height:auto}
 @media(max-width:760px){.compare-grid:not([hidden]){grid-template-columns:1fr;gap:12px}.compare-file{height:31dvh}}
 
+.vol-links,.vol-entry,.vol-top,.vol-top strong,.vol-tools,.vol-actions,.vol-head,.vol-history{display:flex;align-items:center;gap:8px}
+.vol-links{flex:none}
+.vol-entry .ic,.vol-top .ic{width:19px;height:19px;flex:none}
+#view .ed-tabs .vol-entry{font-weight:600;gap:4px;color:var(--accent)}
+body:has(.vol-view[open]){overflow:hidden}
+.vol-view{margin:auto;padding:0;width:100%;height:100%;max-width:none;max-height:none;border:0;color:var(--fg);background:var(--bg);overflow:hidden}
+.vol-view[open]{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.vol-view [hidden]{display:none!important}
+.vol-top{padding:10px 20px;gap:18px;border-bottom:1px solid var(--border-muted)}
+.vol-top strong{min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vol-top strong .ic{width:22px;height:22px;color:var(--accent)}
+.vol-top [data-vexport]{margin-left:auto;flex:none}
+.vol-top [data-vclose]{flex:none}
+.vol-tools [data-vapply]:disabled{background:var(--bg-subtle);border-color:var(--border);color:var(--fg-muted)}
+.vol-size{font-size:14px;color:var(--fg-muted);white-space:nowrap}
+.vol-tools{padding:8px 20px;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.vol-tools .seg button{min-height:36px;font-size:14px;padding:4px 14px}
+.vol-tools [aria-pressed=true],.vol-actions [aria-pressed=true],.vol-view .vol-pose [aria-pressed=true]{color:var(--accent);border-color:var(--accent-muted);background:var(--accent-subtle)}
+.vol-tools .btn{min-height:40px}
+.vol-history{gap:4px}
+.vol-history button{font-size:21px;padding:0;width:40px;line-height:1}
+.vol-tools [data-vapply]{margin-left:auto}
+.vol-body{display:grid;grid-template-columns:minmax(0,1fr) clamp(265px,23%,364px);flex:1;min-height:0}
+.vol-work{position:relative;min-height:0;min-width:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 42% 38%,#f8fafc,#e9edf1 80%,#dee4e9)}
+.vol-render,.vol-render canvas{width:100%;height:100%;touch-action:none;user-select:none;display:block;cursor:grab}
+.vol-render{position:absolute;inset:0;outline:0}
+.vol-render[data-mode=move] canvas{cursor:move}
+.vol-render.vol-down canvas{cursor:grabbing}
+.vol-render canvas{filter:drop-shadow(3px 12px 12px #172f4526)}
+.vol-pose,.vol-zoom{display:flex;gap:2px;position:absolute;top:14px;left:15px;border-radius:9px;padding:3px;background:var(--bg);border:1px solid var(--border);box-shadow:var(--shadow-md)}
+.vol-pose button,.vol-zoom button{font:inherit;font-weight:500;cursor:pointer;background:var(--bg);border:1px solid transparent;color:var(--fg);padding:5px 11px;border-radius:6px;min-height:36px;font-size:14px}
+.vol-zoom{flex-direction:column;right:15px;left:auto;top:50%;transform:translateY(-50%)}
+.vol-zoom button{padding:0;min-width:38px;min-height:38px;font-size:21px}
+.vol-zoom button:hover,.vol-pose button:hover{background:var(--bg-muted)}
+.vol-wait,.vol-toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;font-size:15px;background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-lg);width:max-content;max-width:92%}
+.vol-toast{bottom:18px;top:auto;transform:translateX(-50%);pointer-events:none}
+.vol-info{display:flex;flex-direction:column;gap:16px;padding:18px;overflow:auto;border-left:1px solid var(--border);overflow-wrap:anywhere;min-width:0}
+.vol-head{justify-content:space-between;font-size:17px}
+.vol-info select{width:100%;min-height:41px;text-overflow:ellipsis}
+.vol-info h3{margin:0 0 6px;font-size:18px;line-height:1.35}
+.vol-info p{font-size:14px;line-height:1.6;color:var(--fg-muted);margin:0 0 10px}
+.vol-spec{font-size:14px;line-height:1.55;border-block:1px solid var(--border-muted);padding:10px 0}
+.vol-actions{margin-top:14px;flex-wrap:wrap}
+.vol-actions button{flex:1;min-height:40px}
+.vol-info [data-trace]{margin-top:12px}
+.vol-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;padding:14px 0;border-bottom:1px solid var(--border)}
+.vol-stats span{display:block;color:var(--fg-muted);font-size:14px}
+.vol-stats b{font-size:24px;font-weight:540}
+.vol-tips{margin-top:auto}
+.vol-tips p:first-child{color:var(--fg)}
+:root[data-theme=dark] .vol-work{background:radial-gradient(ellipse at 40% 40%,#434f5d,#151b24)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .vol-work{background:radial-gradient(ellipse at 40% 40%,#434f5d,#151b24)}}
+@media(max-width:780px){
+  .vol-body{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) clamp(135px,24dvh,197px)}
+  .vol-top{padding:7px 10px;gap:6px}
+  .vol-top strong{font-size:15px}
+  .vol-top [data-vclose],.vol-top [data-vexport]{padding:4px 8px;min-height:36px}
+  .vol-top [data-vexport] span{display:none}
+  .vol-size,.vol-stats,.vol-top [data-vclose] span,.vol-head b{display:none}
+  .vol-tools{padding:5px 9px;justify-content:space-between;gap:4px}
+  .vol-tools .seg button{font-size:13px;padding:4px 7px;min-height:34px}
+  .vol-tools .btn{min-height:37px;font-size:13px;padding:4px 8px}
+  .vol-tools [data-vwire] .ic{display:none}
+  .vol-tools{display:grid;grid-template-columns:auto 1fr auto}
+  .vol-tools .seg{grid-column:1/3;justify-self:start}
+  .vol-tools [data-vwire]{grid-column:3;justify-self:end}
+  .vol-history{order:4;grid-column:1}
+  .vol-tools [data-vapply]{grid-column:2/4}
+  .vol-history .btn{font-size:21px}
+  .vol-tools [data-vapply]{order:5}
+  .vol-info{border:0;border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:9px 10px;min-height:0;align-content:start}
+  .vol-head{grid-column:2;grid-row:1}
+  .vol-head button{min-height:38px}
+  .vol-info select{grid-row:1;grid-column:1;font-size:14px}
+  .vol-info .vol-tips,.vol-info [data-vdetail]{grid-column:1/-1}
+  .vol-info .vol-tips p{font-size:12px;margin:0}
+  .vol-info h3,.vol-info:has([data-solo]) .vol-tips,.vol-info [data-vdetail]:has([data-trace]) p{display:none}
+  .vol-info [data-trace]{margin-top:6px;min-height:37px}
+  .vol-info .vol-spec{overflow-wrap:anywhere}
+  .vol-info p{font-size:13px;margin:2px 0}
+  .vol-info .vol-spec{padding:4px 0;font-size:13px}
+  .vol-actions{margin-top:6px}
+  .vol-pose{top:8px;left:8px}
+  .vol-pose button{padding:4px 8px;font-size:13px;min-height:33px}
+  .vol-zoom{right:7px;top:auto;bottom:9px;transform:none}
+  .vol-zoom button{min-height:35px;min-width:35px}
+  .vol-toast{left:10px;bottom:9px;transform:none;max-width:calc(100% - 70px);font-size:13px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .vol-body{grid-template-columns:minmax(0,1fr) 215px;grid-template-rows:minmax(0,1fr)}
+ .vol-info{max-height:none;display:flex}
+ .vol-top{position:absolute;right:4px;top:1px;z-index:2;border:none;padding:4px}
+ .vol-top strong,.vol-top .vol-size,.vol-top span{display:none}
+ .vol-tools{padding-right:134px;display:flex;gap:4px}
+ .vol-top [data-vexport] span{display:none}
+ .vol-top{gap:4px}
+ .vol-top .btn{padding-inline:6px}
+}
+@media(max-width:420px){
+ .studio .st-visual>.st-head{flex-wrap:nowrap;gap:3px}
+ .st-head .vol-links{gap:4px}
+ .vol-links .btn{padding-inline:7px}
+ .vol-links [data-toeditor] .ic{display:none}
+}
+
 .topbar{top:0;padding-top:env(safe-area-inset-top,0px);min-height:calc(var(--hdr) + env(safe-area-inset-top,0px))}
 </style>
 </head>
@@ -1043,63 +1148,68 @@ button.issue{border:0;background:none;width:100%;text-align:left;cursor:pointer}
   </div>
 </div>
 
-<script src="js/core.js?v=bff0c2531a"></script>
-<script src="js/rpg.js?v=bff0c2531a"></script>
-<script src="js/svg.js?v=bff0c2531a"></script>
-<script src="js/data-glossary.js?v=bff0c2531a"></script>
-<script src="js/data-formulas.js?v=bff0c2531a"></script>
-<script src="js/data-devices.js?v=bff0c2531a"></script>
-<script src="js/data-norms.js?v=bff0c2531a"></script>
-<script src="js/data-tables.js?v=bff0c2531a"></script>
-<script src="js/course-1.js?v=bff0c2531a"></script>
-<script src="js/course-2.js?v=bff0c2531a"></script>
-<script src="js/course-3.js?v=bff0c2531a"></script>
-<script src="js/course-4.js?v=bff0c2531a"></script>
-<script src="js/c00.js?v=bff0c2531a"></script>
-<script src="js/c01.js?v=bff0c2531a"></script>
-<script src="js/c02.js?v=bff0c2531a"></script>
-<script src="js/c03.js?v=bff0c2531a"></script>
-<script src="js/c04.js?v=bff0c2531a"></script>
-<script src="js/c05.js?v=bff0c2531a"></script>
-<script src="js/c06a.js?v=bff0c2531a"></script>
-<script src="js/c06b.js?v=bff0c2531a"></script>
-<script src="js/c07.js?v=bff0c2531a"></script>
-<script src="js/c08.js?v=bff0c2531a"></script>
-<script src="js/c09.js?v=bff0c2531a"></script>
-<script src="js/c10.js?v=bff0c2531a"></script>
-<script src="js/c11.js?v=bff0c2531a"></script>
-<script src="js/c12.js?v=bff0c2531a"></script>
-<script src="js/c13.js?v=bff0c2531a"></script>
-<script src="js/c14.js?v=bff0c2531a"></script>
-<script src="js/c15.js?v=bff0c2531a"></script>
-<script src="js/c-soft.js?v=bff0c2531a"></script>
-<script src="js/c-sym.js?v=bff0c2531a"></script>
-<script src="js/c-gost.js?v=bff0c2531a"></script>
-<script src="js/cards.js?v=bff0c2531a"></script>
-<script src="js/engine.js?v=bff0c2531a"></script>
-<script src="js/render-panel.js?v=bff0c2531a"></script>
-<script src="js/projects.js?v=bff0c2531a"></script>
-<script src="js/control.js?v=bff0c2531a"></script>
-<script src="js/games.js?v=bff0c2531a"></script>
-<script src="js/photos.js?v=bff0c2531a"></script>
-<script src="js/ai.js?v=bff0c2531a"></script>
-<script src="js/tts.js?v=bff0c2531a"></script>
-<script src="js/program.js?v=bff0c2531a"></script>
-<script src="js/field-rules.js?v=bff0c2531a"></script>
-<script src="js/field-stages.js?v=bff0c2531a"></script>
-<script src="js/field-abbr.js?v=bff0c2531a"></script>
-<script src="js/gear.js?v=bff0c2531a"></script>
-<script src="js/gear-data.js?v=bff0c2531a"></script>
-<script src="js/field.js?v=bff0c2531a"></script>
-<script src="js/exams-data.js?v=bff0c2531a"></script>
-<script src="js/exams.js?v=bff0c2531a"></script>
-<script src="js/sync.js?v=bff0c2531a"></script>
-<script src="js/ed-lib.js?v=bff0c2531a"></script>
-<script src="js/ed-core.js?v=bff0c2531a"></script>
-<script src="js/ed-draw.js?v=bff0c2531a"></script>
-<script src="js/editor.js?v=bff0c2531a"></script>
-<script src="js/studio.js?v=bff0c2531a"></script>
-<script src="js/reader.js?v=bff0c2531a"></script>
-<script src="js/app.js?v=bff0c2531a"></script>
+<script src="js/core.js?v=3163d4bfe6"></script>
+<script src="js/rpg.js?v=3163d4bfe6"></script>
+<script src="js/svg.js?v=3163d4bfe6"></script>
+<script src="js/data-glossary.js?v=3163d4bfe6"></script>
+<script src="js/data-formulas.js?v=3163d4bfe6"></script>
+<script src="js/data-devices.js?v=3163d4bfe6"></script>
+<script src="js/data-norms.js?v=3163d4bfe6"></script>
+<script src="js/data-tables.js?v=3163d4bfe6"></script>
+<script src="js/course-1.js?v=3163d4bfe6"></script>
+<script src="js/course-2.js?v=3163d4bfe6"></script>
+<script src="js/course-3.js?v=3163d4bfe6"></script>
+<script src="js/course-4.js?v=3163d4bfe6"></script>
+<script src="js/c00.js?v=3163d4bfe6"></script>
+<script src="js/c01.js?v=3163d4bfe6"></script>
+<script src="js/c02.js?v=3163d4bfe6"></script>
+<script src="js/c03.js?v=3163d4bfe6"></script>
+<script src="js/c04.js?v=3163d4bfe6"></script>
+<script src="js/c05.js?v=3163d4bfe6"></script>
+<script src="js/c06a.js?v=3163d4bfe6"></script>
+<script src="js/c06b.js?v=3163d4bfe6"></script>
+<script src="js/c07.js?v=3163d4bfe6"></script>
+<script src="js/c08.js?v=3163d4bfe6"></script>
+<script src="js/c09.js?v=3163d4bfe6"></script>
+<script src="js/c10.js?v=3163d4bfe6"></script>
+<script src="js/c11.js?v=3163d4bfe6"></script>
+<script src="js/c12.js?v=3163d4bfe6"></script>
+<script src="js/c13.js?v=3163d4bfe6"></script>
+<script src="js/c14.js?v=3163d4bfe6"></script>
+<script src="js/c15.js?v=3163d4bfe6"></script>
+<script src="js/c-soft.js?v=3163d4bfe6"></script>
+<script src="js/c-sym.js?v=3163d4bfe6"></script>
+<script src="js/c-gost.js?v=3163d4bfe6"></script>
+<script src="js/cards.js?v=3163d4bfe6"></script>
+<script src="js/engine.js?v=3163d4bfe6"></script>
+<script src="js/render-panel.js?v=3163d4bfe6"></script>
+<script src="js/projects.js?v=3163d4bfe6"></script>
+<script src="js/control.js?v=3163d4bfe6"></script>
+<script src="js/games.js?v=3163d4bfe6"></script>
+<script src="js/photos.js?v=3163d4bfe6"></script>
+<script src="js/ai.js?v=3163d4bfe6"></script>
+<script src="js/tts.js?v=3163d4bfe6"></script>
+<script src="js/program.js?v=3163d4bfe6"></script>
+<script src="js/field-rules.js?v=3163d4bfe6"></script>
+<script src="js/field-stages.js?v=3163d4bfe6"></script>
+<script src="js/field-abbr.js?v=3163d4bfe6"></script>
+<script src="js/gear.js?v=3163d4bfe6"></script>
+<script src="js/gear-data.js?v=3163d4bfe6"></script>
+<script src="js/field.js?v=3163d4bfe6"></script>
+<script src="js/exams-data.js?v=3163d4bfe6"></script>
+<script src="js/exams.js?v=3163d4bfe6"></script>
+<script src="js/sync.js?v=3163d4bfe6"></script>
+<script src="js/ed-lib.js?v=3163d4bfe6"></script>
+<script src="js/ed-core.js?v=3163d4bfe6"></script>
+<script src="js/ed-draw.js?v=3163d4bfe6"></script>
+<script src="js/volume-devices.js?v=3163d4bfe6"></script>
+<script src="js/volume-wires.js?v=3163d4bfe6"></script>
+<script src="js/volume-scene.js?v=3163d4bfe6"></script>
+<script src="js/volume-export.js?v=3163d4bfe6"></script>
+<script src="js/volume.js?v=3163d4bfe6"></script>
+<script src="js/editor.js?v=3163d4bfe6"></script>
+<script src="js/studio.js?v=3163d4bfe6"></script>
+<script src="js/reader.js?v=3163d4bfe6"></script>
+<script src="js/app.js?v=3163d4bfe6"></script>
 </body>
 </html>

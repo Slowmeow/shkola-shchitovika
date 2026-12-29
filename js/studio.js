@@ -29,7 +29,7 @@
     const vb = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
     body.innerHTML = `<div class="studio">
       <section class="st-visual">
-        <div class="st-head"><b>${W.summary(R)}</b><button class="btn sm" data-toeditor ${R.blocked?'disabled title="Сначала исправь ошибки"':''}>${S.icon('edit')}Редактор</button></div>
+        <div class="st-head"><b>${W.summary(R)}</b><div class="vol-links"><button class="btn sm vol-entry" data-volume aria-label="Объёмный щит">${S.cubeIcon}3D</button><button class="btn sm" data-toeditor ${R.blocked?'disabled title="Сначала исправь ошибки"':''}>${S.icon('edit')}Редактор</button></div></div>
         <div class="st-glass">
           <div class="st-tools"><button aria-label="Увеличить щит" data-scale="1">+</button><button aria-label="Уменьшить щит" data-scale="-1">−</button><button aria-label="Вписать щит" data-scale="0">⤢</button><button data-wires aria-pressed="true">Провода</button></div>
           <div class="st-scroll"><div class="st-svg">${svg}</div></div>
@@ -106,6 +106,19 @@
     body.querySelector('.studio').onclick=e=>{
       const b=e.target.closest('button,[data-dev]');
       if(!b) return;
+      if (b.hasAttribute('data-volume')) {
+        const P=S.edCore.fromBuilder(R);
+        const apply=opts.move && !R.blocked ? draft=>{
+          const plan={key:stamp(R),slots:movable(R).map(d=>{
+            const v=draft.devs.find(t=>t.id===d.id);
+            return [v.row-(R.layout.meterPanel?1:0),v.x];
+          })};
+          if(!W.fits(R,plan))return false;
+          opts.move(plan,opts.camera());return true;
+        }:null;
+        S.openVolume(P,{selected,apply,blocked:R.blocked});
+        return;
+      }
       if (b.hasAttribute('data-toeditor')) S.openInEditor(R.cfg);
       if (b.hasAttribute('data-cancel-focus')) focus('');
       if (b.dataset.dev) focus(b.dataset.dev,true);

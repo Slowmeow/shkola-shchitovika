@@ -165,6 +165,10 @@ async function run(browser,touchMode){
     await context.setOffline(true);
     await page.reload();await page.waitForSelector('.studio');
     await page.locator('.st-switch').first().click();
+    await page.locator('[data-volume]').first().click();
+    await page.waitForSelector('.vol-render canvas');
+    await page.waitForSelector('[data-vexport]:enabled');
+    await page.locator('[data-vclose]').click();
     await context.close();
     console.log('Первая установка без перезагрузки и повторный вход без сети проверены');
   }

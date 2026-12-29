@@ -19,6 +19,10 @@ def data(path, mime):
 def include(match):
     path = match[1]
     src = (ROOT / path).read_text('utf8')
+    if path == 'js/volume.js':
+        license_text = (ROOT / 'vendor/three.LICENSE.txt').read_text('utf8')
+        lib = (ROOT / 'vendor/three-r160.min.js').read_text('utf8')
+        src = '/*\n' + license_text + '\n*/\n' + lib + '\n' + src
     if path == 'js/photos.js':
         src = re.sub(r"'(img/\d+\.webp)'", lambda m: "'" + data(m[1], 'image/webp') + "'", src)
     if path == 'js/program.js':
