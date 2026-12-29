@@ -7,7 +7,21 @@
   const label=x=>text(x).toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]+/g,' ').trim();
   const normal=s=>s.toLowerCase().replace(/\s+/g,' ');
   const totalLabel=c=>/^(?:итого|итог|всего|подытог|к оплате|в том числе ндс|в т ч ндс|ндс|общая стоимость|сумма к оплате|total)( |$)/.test(label(c));
-  const isTotal=(row,get)=>totalLabel(get('name'))||totalLabel(get('sku'))||(!get('name')&&!get('sku')&&row.some(totalLabel));
+  // В прежней Смета.csv счётчик шёл в первой колонке, «Итого» — в пятой.
+  // Совпадения одного слова недостаточно, чтобы исключить товар из заказа.
+  function builderFooter(row){
+    const first=text(row[0]),fifth=text(row[4]);
+    if(text(row[1])||text(row[2])||text(row[3])||!text(row[5]))return null;
+    const count=fifth==='Итого'?first:first==='Итого'?fifth:'';
+    return /^Заполнено (\d+) из (\d+)$/.exec(count);
+  }
+  const isTotal=(row,get)=>builderFooter(row)||totalLabel(get('name'))||totalLabel(get('sku'))||(!get('name')&&!get('sku')&&row.some(totalLabel));
+  function builderFile(rows,m){
+    if(m.head!==1 || !['Учебная оценка','Ошибки проекта'].includes(text(rows[0]?.[1])))return false;
+    const fields=['Позиция','Количество','Ед.','Артикул','Цена, руб.','Сумма, руб.'];
+    const keys=['name','qty','unit','sku','price','sum'];
+    return fields.every((title,i)=>m[keys[i]]===i && text(rows[1]?.[i])===title);
+  }
   const foreign=s=>/[€$£¥₸₴₼]|(?:^|[^a-zа-я])(?:usd|eur|cny|byn|kzt|uah|gbp|chf|uzs|jpy|долл[а-я]*|евро|юан[а-я]*|тенге|у\.?\s?е\.)(?:$|[^a-zа-я])/i.test(s);
   const bulk=s=>/(?:^| )(?:упак[а-я]*|уп|пачк[ауи]|рулон|бухт[ауи]|за \d{2,})(?: |$)/.test(label(s));
   function field(s){
@@ -123,6 +137,8 @@
       m[k]=col;
     }
     const header=rows[m.head]||[];
+    const builder=builderFile(rows,m);
+    let footer=null;
     if(m.head<0)warnings.add('Заголовок не выбран. Проверь назначение столбцов.');
     if(m.name<0&&m.sku<0)warnings.add('Выбери название или артикул.');
     if(m.qty<0)warnings.add('Выбери количество.');
@@ -151,6 +167,7 @@
         warnings.add('Повтор заголовка пропущен. Проверь, что порядок столбцов не меняется.');continue;
       }
       if(isTotal(row,get)){
+        if(builder && builderFooter(row)){footer=row;continue;}
         totals.push(i+1);continue;
       }
       if(!keys.some(k=>get(k)))continue;
@@ -160,9 +177,12 @@
         warnings.add('В смете есть доставка. Проверь, что она не добавлена дважды.');
       }
       if([name,sku,unit].some(s=>/^[=+@-]/.test(s)))issues.push('В текстовой ячейке может быть выражение. Проверь исходную строку.');
+      // В конструкторе 0 вводят явно. В чужих прайсах ноль по-прежнему
+      // требует уточнения цены. Пустая цена неизвестна в обоих случаях.
+      const explicitZero=builder && decimal(get('sum'),true)===0n && decimal(get('price'),true)===0n;
       function positive(k,title,money=false){
         const raw=get(k),n=invalid.has(k)?null:decimal(raw,money);
-        if(n===null||n===0n){
+        if(n===null||n===0n&&!(k==='price'&&explicitZero)){
           issues.push(title+(raw?' — проверь значение. Нужно положительное число.':' — нет значения.'));
           return null;
         }
@@ -181,7 +201,7 @@
       function lineCost(price,store){
         if(!name&&!sku)return null;
         const cost=amount(order,price);
-        if(cost===0n||cost>maxCents){
+        if(cost===0n&&!(store==='А'&&explicitZero)||cost>maxCents){
           issues.push('Проверь сумму '+store+' и единицы измерения.');
           return null;
         }
@@ -203,6 +223,12 @@
     if(totals.length)warnings.add('Строки итогов и НДС пропущены ('+totals.slice(0,6).join(', ')+(totals.length>6?'…':'')+'). Проверь скидки, налог и доставку отдельно.');
     if(!items.length)warnings.add('Нет строк для расчёта. Проверь лист и заголовки.');
     const plans=plansFor(lines,shipping(deliveryA,warnings,'А'),shipping(deliveryB,warnings,'Б'),warnings);
+    if(footer){
+      const [,filled,total]=builderFooter(footer),amount=decimal(footer[5],true);
+      if(Number(total)!==items.length || Number(filled)!==items.length-plans[0].missing ||
+         amount===null || rub(rounded(amount,cent))!==(plans[0].sum??0))
+        warnings.add('Итог конструктора не совпадает с пересчётом. Проверь количество позиций и суммы.');
+    }
     return {items,plans,warnings:[...warnings]};
   }
   // Сопоставление предложений. Код — строка: 0012, 12 и 00-12 различаются.

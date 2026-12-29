@@ -68,7 +68,7 @@
           <h2>${esc(follow?.title||'Итоговый экзамен')}</h2>
           <p>${follow?follow.min+' мин · Теория и практика':'Проверь знания по всем разделам'}</p>
           <div class="row"><a class="btn primary" href="#${follow?'lesson.'+follow.id:'game.exam'}" data-go="${follow?'lesson.'+follow.id:'game.exam'}">${S.icon('book')}${done||store.data.last?'Продолжить':'Начать'}</a>${follow?`<button class="btn" data-listen-id="${follow.id}">${S.icon('volume')}Слушать</button>`:''}</div></div>
-          <a class="welcome-board" href="#builder.3d" data-go="builder.3d">${S.art('board')}<div><h2>Собрать щит</h2><p>${esc(model.cfg.name)}</p><span class="board-go">Открыть в 3D ${S.icon("next")}</span></div></a>
+          <div class="welcome-board">${S.art('board')}<div><h2>Собрать щит</h2><p>${esc(model.cfg.name)}</p><div class="pg-home"><a class="btn primary" href="#builder" data-go="builder">Открыть щит</a><a class="btn" href="#builder.3d" data-go="builder.3d">3D</a><a class="btn" href="#builder.guide" data-go="builder.guide">Гид</a></div></div></div>
         </div>
         <div class="quick-paths">${[['editor','layers','Редактор'],['ref.norms','doc','Нормы'],['ref.formulas','calc','Расчёты'],['lab.films','play','Видео и GIF']].map(([r,ic,t])=>`<a href="#${r}" data-go="${r}">${S.icon(ic)}${t}</a>`).join('')}</div>
         ${S.labEntry()}
@@ -742,8 +742,8 @@
           <div class="field"><label for="lName">Название</label><input class="inp" id="lName" value="${esc(l.name)}"></div>
           <div class="form-grid">
             <div class="field"><label for="lKind">Тип потребителя</label>${sel('lKind', Object.keys(E.KINDS).map((k) => [k, E.KINDS[k].name]), l.kind)}</div>
-            <div class="field"><label for="lP">Мощность, кВт</label><input class="inp num" id="lP" type="number" inputmode="decimal" min="0" step="0.1" value="${l.p}"></div>
-            <div class="field"><label for="lLen">Длина кабеля, м</label><input class="inp num" id="lLen" type="number" inputmode="decimal" min="0" step="1" value="${l.len}"></div>
+            <div class="field"><label for="lP">Мощность, кВт</label><input class="inp num" id="lP" type="number" inputmode="decimal" min="0" step="0.001" value="${l.p}"></div>
+            <div class="field"><label for="lLen">Длина кабеля, м</label><input class="inp num" id="lLen" type="number" inputmode="decimal" min="0" step="0.1" value="${l.len}"></div>
             <div class="field"><label for="lRoom">Помещение</label>${sel('lRoom', Object.entries(E.ROOMS), l.room)}</div>
             ${three ? `<div class="field"><label for="lPh">Фазность</label>${sel('lPh', [[1, '1 фаза'], [3, '3 фазы']], l.ph)}</div><div class="field"><label for="lPhase">Фаза</label>${sel('lPhase', [['auto', 'Авто'], ['L1', 'L1'], ['L2', 'L2'], ['L3', 'L3']], l.phase)}</div>` : ''}
           </div>
@@ -761,7 +761,7 @@
             <div class="field"><label for="lMa">Уставка утечки</label>${sel('lMa', [['auto', 'Авто'], [10, '10 мА'], [30, '30 мА'], [100, '100 мА']], d.ma)}</div>
             <div class="field"><label for="lRt">Тип УЗО</label>${sel('lRt', [['auto', 'Авто'], ['AC', 'AC'], ['A', 'A']], d.rt)}</div>
           </div></details>
-          ${E.KINDS[l.kind].note ? `<p class="small muted">${esc(E.KINDS[l.kind].note)}</p>` : ''}
+          <p class="small muted" data-kind-note hidden></p>
           <div class="row"><button class="btn primary" type="button" data-close>Готово</button></div></div>`);
         const lineInfo=()=>{
           const r=R1?.lines.find(x=>x.id===id);
@@ -769,9 +769,33 @@
           body.querySelector('[data-line-info]').innerHTML=(r?W.details(r):'Проверь данные')+issues.map(c=>`<p class="small limit">${esc(c.text)}</p>`).join('');
           const phase=body.querySelector('#lPhase');if(phase) phase.disabled=l.ph===3;
           body.querySelector('#lMethod').closest('.form-grid').hidden=!!r?.cableStatus;
-          if (l.kind==='spare') {
-            body.querySelector('#lP').readOnly=!l.p;
-            body.querySelector('#lLen').readOnly=!l.len;
+          body.querySelector('#lP').readOnly=l.kind==='spare' && !l.p;
+          body.querySelector('#lLen').readOnly=l.kind==='spare' && !l.len;
+          const note=body.querySelector('[data-kind-note]');
+          note.textContent=E.KINDS[l.kind].note || '';
+          note.hidden=!note.textContent;
+        };
+        // Меняем вид в том же окне. Обмеры и ручные настройки принадлежат линии.
+        // У резерва нет кабеля и нагрузки. Держим исходные значения до закрытия окна.
+        let load=null, ownRoom=l.room!==(E.KINDS[l.kind].room||'dry');
+        let ownName=l.name!==E.KINDS[l.kind].name, ownPh=l.ph!==E.KINDS[l.kind].ph?l.ph:null;
+        const changeKind=kind=>{
+          const k=E.KINDS[kind];
+          if(kind==='spare'){
+            load={p:l.p,len:l.len};
+            l.p=l.len=0;
+          }else if(l.kind==='spare'){
+            l.p=load?.p ?? (l.p || k.p);
+            l.len=load?.len ?? (l.len || k.len);
+          }
+          l.kind=kind;
+          if(!l.name || !ownName){l.name=k.name;ownName=false;}
+          if(!ownRoom)l.room=k.room||'dry';
+          // У вариантов с указанной фазностью она задана самим типом.
+          l.ph=k.ph===3 || ['stove1','feeder1','fire'].includes(kind) ? k.ph : (ownPh??k.ph);
+          for(const [key,value] of Object.entries({lName:l.name,lP:l.p,lLen:l.len,lRoom:l.room,lPh:l.ph})){
+            const input=body.querySelector('#'+key);
+            if(input)input.value=value;
           }
         };
         lineInfo();
@@ -781,17 +805,17 @@
           else if(t.id==='lSec') l.sec=t.value==='auto'?'auto':Number(t.value);
           else if(t.id==='lMethod') l.method=t.value;
           else if(t.id==='lFactor') {l.factor=S.clamp(Number(t.value)||1,0.01,1);t.value=l.factor;}
-          else if (t.id === 'lKind') { const k = E.KINDS[t.value]; l.kind = t.value; l.p = k.p; l.len = k.len; l.room = k.room || l.room; l.ph=k.ph; l.phase="auto"; if (l.name === '' || Object.values(E.KINDS).some((x) => x.name === l.name)) l.name = k.name; }
+          else if (t.id === 'lKind') changeKind(t.value);
           else if (t.id === 'lP') l.p = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0);
           else if (t.id === 'lLen') l.len = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0);
-          else if (t.id === 'lRoom') l.room = t.value;
+          else if (t.id === 'lRoom') { l.room = t.value; ownRoom=true; }
           else if (t.id === 'lPh') {
-            l.ph = Number(t.value);
+            l.ph = Number(t.value); ownPh=l.ph;
             if (l.kind === 'stove1' || l.kind === 'stove3') {
               const previous = E.KINDS[l.kind].name;
               l.kind = l.ph === 1 ? 'stove1' : 'stove3';
               body.querySelector('#lKind').value = l.kind;
-              if (!l.name || l.name === previous) body.querySelector('#lName').value = l.name = E.KINDS[l.kind].name;
+              if (!l.name || (!ownName && l.name === previous)) body.querySelector('#lName').value = l.name = E.KINDS[l.kind].name;
             }
           }
           else if (t.id === 'lPhase') l.phase = t.value;
@@ -801,9 +825,9 @@
           else if (t.id === 'lCurve') d.curve = t.value;
           else if (t.id === 'lMa') d.ma = t.value === 'auto' ? 'auto' : Number(t.value);
           else if (t.id === 'lRt') d.rt = t.value;
-          changed(); drawPane(); if(t.id==='lKind') openLine(id); else lineInfo();
+          changed(); drawPane(); lineInfo();
         });
-        body.addEventListener('input', (e) => { if (e.target.id === 'lName') { l.name = e.target.value; changed('line'+id); drawPane(); } });
+        body.addEventListener('input', (e) => { if (e.target.id === 'lName') { l.name = e.target.value; ownName=true; changed('line'+id); drawPane(); } });
       };
       const openTemplates = () => {
         const items = S.projects.filter((p) => p.cfg).map((p) => ['p:' + p.id, p.title, p.sub]).concat(S.photoPanels.map((p) => ['f:' + p.id, p.title, 'с твоих фото']));
@@ -829,9 +853,11 @@
       };
       root.addEventListener('change', () => { if (B_.pane === 'lines') drawPane(); });
       const guide = W.guide?.(root,{state:B_, changed, drawPane, output:()=>R1, openLine, openMine, openTemplates, enabled});
+      const lessonLink=/^guide(\d{0,2})$/.exec(S.current.arg||'');
       const volumeLink=S.current.arg==='3d';
       if(volumeLink)B_.pane='panel';
       drawPane();
+      if(lessonLink)S.panelGuide(Math.max(0,Number(lessonLink[1])-1));
       if(volumeLink){
         S.current.arg='';
         window.history.replaceState(window.history.state,'','#builder');

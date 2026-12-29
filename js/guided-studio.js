@@ -60,7 +60,7 @@
     body.closest('.sheet').classList.add('gs-library');
     const input=body.querySelector('[data-lookup]');
     const filter=()=>{
-      const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/освещени[ея]/g,'свет освещение').replace(/наружн[а-я]*/g,'уличное');
+      const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/освещени[ея]/g,'свет освещение').replace(/наружн[а-я]*|улица|уличный/g,'уличное');
       const words=norm(input.value).trim().split(/\s+/);
       for(const row of body.querySelectorAll('.gs-pick')){
         const name=norm(row.closest('section').querySelector('h3').textContent+' '+row.textContent);
@@ -119,79 +119,7 @@
     };draw();
   }
 
-  W.tour=(editor=false)=>{
-    // Вся демонстрация использует отдельный экземпляр модели.
-    const demo={...E.defaultCfg(),railWidth:12,name:'Учебный пример',lines:[E.newLine('light','Свет в доме')]};
-    const lamp=E.newLine('light-out','Свет во дворе');
-    const slides=[
-      ['Конструктор считает по линиям','Укажи ввод по проекту и добавь потребителей. Попробуй добавить во двор вторую линию.'],
-      ['Найди аппарат своей линии','Нажми на название. На щите останутся выделены аппарат и его соединения. Карандаш открывает мощность, длину кабеля и защиту.'],
-      ['Схема обновляется сама','Измени мощность освещения. Внизу схемы изменятся мощность и ток. Перенос аппарата на соседнее место сам по себе не меняет электрическую связь.'],
-      ['Редактор нужен для ручной сборки','Кнопка «Редактор» откроет отдельную копию. В ней можно тянуть аппарат за корпус. Попробуй сдвинуть крайний аппарат по рейке.'],
-      ['Как провести провод в редакторе','Выбери инструмент «Провод» и отметь две клеммы на чертеже. Esc отменяет начатый провод. Ctrl+Z отменяет последнее действие. Это только управление макетом.']
-    ];
-    let i=editor?3:0, added=editor, which=0, moved=false, wire=0;
-    const body=S.sheet('Конструктор и редактор','');
-    body.closest('.sheet').classList.add('gs-tutorial');
-    const draw=()=>{
-      demo.lines=added||i?[demo.lines[0],lamp]:[demo.lines[0]];
-      delete demo.railPlan;
-      let R=E.build(demo);
-      const dev=R.lines.at(-1).dev;
-      if(i===3&&moved){demo.railPlan=W.position(R,dev.id,dev.rail,dev.x+3);R=E.build(demo);}
-      const l=R.lines.at(-1);
-      const visual=i===4?`<div class="gs-pins"><svg viewBox="0 0 320 144" role="img" aria-label="Демонстрационные контакты в редакторе">
-        <path stroke="#b8c5d0" stroke-width="36" d="M0 64H320"/><path stroke="#e9eef4" stroke-width="26" d="M0 64H320"/>
-        ${[80,240].map((x,j)=>`<rect x="${x-34}" y="14" width="68" height="98" fill="#e1e9ee" stroke="#8597a8" rx="6"/><path d="M${x-34} 31h68m-68 62h68" stroke="#92a5b4"/><text x="${x}" y="133" font-size="14" text-anchor="middle" fill="#25394e">Точка ${j+1}</text>`).join('')}
-        ${wire===2?'<path d="M80 63V18Q80 8 90 8H230Q240 8 240 18V63" stroke="#0c6887" stroke-width="6" fill="none"/>':''}</svg>
-        ${[0,1].map(j=>`<button type="button" aria-label="Точка ${j+1}" aria-pressed="${wire>j}" data-pin-demo="${j}">${j+1}</button>`).join('')}</div>`:i===2?S.renderSingleLine(R):S.renderPanel(R);
-      body.innerHTML=`<section class="gs-play"><div class="gs-slide" data-slide="${i}">${visual}</div><div>
-        <span class="muted">${i+1} из ${slides.length} · Тренировка без сохранения</span>
-        <h2>${slides[i][0]}</h2><p>${slides[i][1]}</p>
-        <div class="gs-do">${[
-          button('data-demo-add',added?'Убрать уличный свет':'Уличное освещение',added?'minus':'plus'),
-          R.lines.map((l,j)=>button(`data-choose="${j}" aria-pressed="${which===j}"`,esc(l.name),'lamp')).join(''),
-          `<label for="gsWatt">Свет во дворе · <output>${n(l.p*1000,0)} Вт · ${n(l.I,2)} А</output></label><input id="gsWatt" type="range" min="100" max="1200" step="50" value="${Math.round(l.p*1000)}">`,
-          button('data-move-demo',moved?'Вернуть на место':'Сдвинуть '+esc(dev.id),moved?'prev':'next'),
-          wire===2?button('data-reset-demo','Отменить провод','back'):`<b>Нажми точку ${wire+1} на рисунке</b>`
-        ][i]}</div>
-        <p class="gs-note">${[
-          added?'Для второй линии появился ещё один аппарат.':'В твоём проекте состав щита может отличаться.',
-          'Аппарат '+esc(R.lines[which]?.devId)+' · '+esc(R.lines[which]?.name),
-          'Вкладка «Проверки» покажет замечания по новой нагрузке.',
-          'Изменения ручной копии не возвращаются в конструктор. Сохрани её отдельно.',
-          'В реальном щите сверяют назначение клемм с паспортом конкретного аппарата.'
-        ][i]}</p></div></section>
-        <div class="gs-bottom">${button('data-prev-demo'+(!i?' disabled':''),'Назад','prev')}${i<slides.length-1?button('data-next-demo','Дальше','next','primary'):button('data-close','Готово','check','primary')}</div>`;
-      if(i===1||i===3){
-        const id=i===1?R.lines[which].devId:l.devId;
-        S.panelHighlight(body,{devs:[id],wires:R.wires.filter(w=>w.from.dev===id||w.to.dev===id).map(w=>w.id)});
-      }
-      const range=body.querySelector('#gsWatt');
-      if(range)range.oninput=()=>{
-        lamp.p=Number(range.value)/1000;
-        const r=E.build(demo);
-        body.querySelector('.gs-slide').innerHTML=S.renderSingleLine(r);
-        body.querySelector('output').textContent=range.value+' Вт · '+n(r.lines.at(-1).I,2)+' А';
-      };
-    };
-    body.onclick=e=>{
-      const b=e.target.closest('button');
-      if(!b||b.hasAttribute('data-close'))return;
-      const key=b.getAttributeNames().find(k=>k.startsWith('data-'));
-      if(b.hasAttribute('data-next-demo'))i++;
-      if(b.hasAttribute('data-prev-demo'))i--;
-      if(b.hasAttribute('data-demo-add'))added=!added;
-      if(b.hasAttribute('data-choose'))which=Number(b.dataset.choose);
-      if(b.hasAttribute('data-move-demo'))moved=!moved;
-      if(b.hasAttribute('data-reset-demo'))wire=0;
-      if(Number(b.dataset.pinDemo)===wire)wire++;
-      draw();
-      const f=wire===1&&i===4?'[data-pin-demo="1"]':i===4&&wire===2?'[data-reset-demo]':key==='data-choose'?`[data-choose="${which}"]`:`[${key}]`;
-      (body.querySelector(f+':not(:disabled)')||body.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
-    };
-    draw();
-  };
+  W.tour=(editor=false)=>S.panelGuide(editor?13:7);
 
   function checks(pane,R,index,update){
     const problems=R.checks.filter(t=>t.level==='err'||t.level==='warn');
@@ -357,7 +285,7 @@
     const save=q('[data-save]'),undo=q('[data-undo]'),redo=q('[data-redo]'),name=q('#bName');
     const projectButtons=['my','tpl','new'].map(k=>q('[data-'+k+']'));
     const exit=button('data-go="home" aria-label="Вернуться в школу" title="В школу"','<span>Школа</span>','back','gs-exit');
-    const help=button('data-gs-help title="Обучение · F1" aria-label="Как собрать щит"','<span>Как собрать</span>','info','gs-help');
+    const help=button('data-gs-help title="Обучение · F1" aria-label="Как собрать щит"','<span>Гид</span>','info','gs-help');
     bar.innerHTML=exit;
     bar.append(name);
     bar.insertAdjacentHTML('beforeend','<div class="gs-projects"></div>'+help);

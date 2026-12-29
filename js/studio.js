@@ -363,16 +363,26 @@
     return '"'+(/^[\s]*[=+\-@]/.test(t)?"'":'')+t.replace(/"/g,'""')+'"';
   }).join(';')).join('\r\n');
   const cash = n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽';
+  // Метраж складывается из нескольких линий. Убираем шум вида 0.1+0.2,
+  // затем округляем каждую позицию до копеек, как в разборе сметы.
+  const scaled=n=>BigInt(Math.round(n*1e6));
   W.cost = (bom,prices) => {
-    let sum=0, count=0;
+    let cents=0, count=0;
     const rows=bom.map(b=>{
       const item=prices[b.name] || {}, p=Number(item.price);
-      const ok=item.price!=='' && Number.isFinite(p) && p>=0 && p<=1e9;
-      const sub=ok?Math.round(p*b.qty*100)/100:null;
-      if(ok){count++;sum+=sub;}
-      return [b.name,b.qty,b.unit,item.code||'',ok?p:'',sub??''];
+      const qty=Number(b.qty.toFixed(6));
+      const ok=String(item.price??'').trim()!=='' && Number.isFinite(p) && p>=0 && p<=1e9 && Number.isFinite(qty) && qty>0 && qty<=9e9;
+      const sub=ok?Number((scaled(qty)*scaled(p)+5000000000n)/10000000000n):null;
+      if(ok){count++;cents+=sub;}
+      return [b.name,qty,b.unit,item.code||'',ok?p:'',sub===null?'':sub/100];
     });
-    return {rows, count, sum:Math.round(sum*100)/100};
+    return {rows, count, sum:cents/100};
+  };
+  W.estimateCSV=(R,prices)=>{
+    const c=W.cost(R.bom,prices);
+    return W.csv([[R.cfg.name,R.blocked?'Ошибки проекта':'Учебная оценка'],
+      ['Позиция','Количество','Ед.','Артикул','Цена, руб.','Сумма, руб.'],
+      ...c.rows,['Итого','','','','Заполнено '+c.count+' из '+c.rows.length,c.sum]]);
   };
   W.estimate = (el,R,opts) => {
     const prices=opts.prices||{};
@@ -392,8 +402,7 @@
       update(); opts.keep?.(prices);
     };
     el.querySelector('[data-csv]').onclick=()=>{
-      const c=W.cost(R.bom,prices);
-      S.saveFile('Смета.csv',W.csv([[R.cfg.name,R.blocked?'Ошибки проекта':'Учебная оценка'],['Позиция','Количество','Ед.','Артикул','Цена, руб.','Сумма, руб.'],...c.rows,['Заполнено '+c.count+' из '+c.rows.length,'','','','Итого',c.sum]]),'text/csv;charset=utf-8');
+      S.saveFile('Смета.csv',W.estimateCSV(R,prices),'text/csv;charset=utf-8');
     };
     update();
   };

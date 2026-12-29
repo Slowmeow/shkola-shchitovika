@@ -4,6 +4,12 @@
 
 [Публичный сайт](https://slowmeow.github.io/shkola-shchitovika/) следует ветке main. Изменения в рабочей ветке можно проверить локально.
 
+## Гид по щиту
+
+[Открыть гид](https://slowmeow.github.io/shkola-shchitovika/#builder.guide) можно с главной страницы или из 3D. В учебной копии 22 главы. Выбери фразу для перехода к моменту и нажми «Попробовать». Отдельно доступны [линии](https://slowmeow.github.io/shkola-shchitovika/#builder.guide8) и [ручная сборка](https://slowmeow.github.io/shkola-shchitovika/#builder.guide14).
+
+Для дорожки `audio/panel-guide.mp3` использован локальный синтез [Silero Team, v5_6_ru](https://github.com/snakers4/silero-models), голос Eugene. Добавлены паузы и выравнивание громкости. Учебная запись распространяется на условиях [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Файлы модели в сайт не входят.
+
 ## Что внутри
 
 - **Курс** охватывает 127 уроков и 427 вопросов. В каждом уроке есть переходы по разделам, запоминание места и озвучка через синтез речи браузера. Русский голос зависит от системы.

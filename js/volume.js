@@ -22,14 +22,16 @@
   const clone=v=>JSON.parse(JSON.stringify(v));
   const esc=v=>S.esc(String(v??''));
   S.openVolume=async(source,opts={})=>{
-    if(document.querySelector('.vol-view'))return;
+    if(document.querySelector(opts.training?'.vol-view[data-training]':'.vol-view'))return;
     const P=clone(source),K=S.edCore,edit=!!opts.apply;
     const dialog=document.createElement('dialog');
     dialog.className='vol-view';
+    if(opts.training)dialog.dataset.training='';
     dialog.setAttribute('aria-label','Объёмный щит');
     dialog.innerHTML=`<div class="vol-top">
       <strong>${S.cubeIcon}${esc(P.name||'Мой щит')}</strong>
       <span class="vol-size">${P.rows} × ${P.mods} мод. · ${P.devs.length} ${S.plural(P.devs.length,'аппарат','аппарата','аппаратов')}</span>
+      ${opts.training?'':'<button class="btn" data-vguide title="Управление щитом · F1">Гид</button>'}
       <button class="btn" data-vexport disabled title="Скачать видимую модель для Blender" aria-label="Скачать видимую модель GLB для Blender">${S.icon('download')}<span>Скачать</span> GLB</button>
       <button class="btn" data-vclose aria-label="Закрыть 3D">${S.icon('x')}<span>Закрыть</span></button>
     </div>
@@ -46,6 +48,10 @@
       <button class="btn" data-vwire aria-pressed="true">${S.icon('cable')}Провода</button>
       <button class="btn" data-cad-open title="Локальные модели корпусов" disabled>Модели</button>
       <button class="btn primary" data-vapply disabled ${edit?'':'hidden'}>Применить</button>
+    </div>
+    <div class="vol-practice" hidden>
+      <button type="button" class="btn" data-practice-back>${S.icon('back')}К уроку</button>
+      <strong role="status" aria-atomic="true" data-practice-hint></strong>
     </div>
     <div class="vol-body">
       <div class="vol-work">
@@ -73,21 +79,35 @@
       </div>
       <div role="status" data-cad-status></div>
     </dialog>`;
+    // Урок может открыться раньше загрузки Three.js и локальных корпусов.
+    let pendingPractice;
+    dialog.practice=(step,success)=>{pendingPractice=step?{step,success}:null;};
     document.body.append(dialog);
     dialog.showModal();
     const q=s=>dialog.querySelector(s),wait=q('.vol-wait'),frame=q('.vol-render'),toast=q('.vol-toast');
     let destroyed=false,renderer,cleanup,dirty=false,noticeTimer;
     const close=(force=false)=>{
       if(destroyed)return;
-      if(dirty&&!force&&!window.confirm('Закрыть без применения новой раскладки?'))return;
+      if(dirty&&!force&&!opts.training&&!window.confirm('Закрыть без применения новой раскладки?'))return;
       destroyed=true;clearTimeout(noticeTimer);cleanup?.();
       if(renderer){renderer.dispose();renderer.forceContextLoss();}
       dialog.close();dialog.remove();
+      if(opts.training)opts.back?.();
       const i=S.cleanup.indexOf(exit);if(i>=0)S.cleanup.splice(i,1);
     };
     const exit=()=>{if(!destroyed){dirty=false;close(true);}};
     S.cleanup.push(exit);
-    q('[data-vclose]').onclick=()=>close();
+    if(opts.training){
+      dialog.endLesson=()=>close(true);
+      q('[data-vclose]').onclick=()=>close(true);
+      q('[data-vexport]').hidden=true;q('[data-cad-open]').hidden=true;
+      q('[data-vapply]').hidden=true;
+      q('.vol-top').hidden=true;
+    }else{
+      q('[data-vclose]').onclick=()=>close();
+      q('[data-vguide]').onclick=()=>S.panelGuide(0);
+      dialog.addEventListener('keydown',e=>{if(e.key==='F1'&&!q('.cad-manager').open){e.preventDefault();S.panelGuide(0);}});
+    }
     dialog.oncancel=e=>{e.preventDefault();close();};
     dialog.onkeydown=e=>e.stopPropagation();
     function say(msg,delay=2400){
@@ -141,6 +161,56 @@
       let yaw=-.40,tilt=.34,scale=1,span=1,raf=0,anim=0,place=null;
       const target=center.clone(),pointers=new Map(),history=[],future=[];
       let gesture=null;
+      const lesson=q('.vol-practice'),hint=q('[data-practice-hint]');
+      const steps={
+        pan:['Потяни щит в сторону.','Щит сдвинут. Ракурс сохранился.'],
+        orbit:['Потяни щит, чтобы повернуть его.','Теперь видна глубина щита.'],
+        zoom:['Измени масштаб кнопкой + или −.','Масштаб изменился.'],
+        select:['Нажми на корпус аппарата.','Аппарат выбран. Видны рейка и место.'],
+        wire:['Нажми «Провода», чтобы скрыть их.','Провода скрыты. Ещё раз — вернуть.'],
+        move:['Перетащи аппарат на свободное место.','Аппарат перенесён. Проект ещё не изменён.'],
+        undo:['Верни аппарат кнопкой ↶ или Ctrl+Z.','Аппарат на прежнем месте.'],
+        solo:['Нажми «Отдельно».','Покрути аппарат со всех сторон.'],
+        reset:['Нажми ⤢ или клавишу 0.','Весь щит снова в кадре.']
+      };
+      let practice=null;
+      function guideHint(){
+        if(!practice||practice.done)return;
+        const {step}=practice;
+        let target=step,message=steps[step][0];
+        if(step==='undo'&&!history.length){target='move';message='Сначала перенеси аппарат на рейке.';}
+        if(target==='move'&&!edit){target='';message='Перенос в этом щите недоступен.';}
+        if(step==='solo'&&!dev()){target='select';message='Выбери аппарат на щите или в списке.';}
+        if(step==='wire'&&!wires)message='Нажми «Провода», чтобы показать их.';
+        dialog.dataset.volPractice=target;
+        if(hint.textContent!==message)hint.textContent=message;
+      }
+      function achieved(step){
+        if(!practice||practice.done||practice.step!==step)return;
+        practice.done=true;
+        delete dialog.dataset.volPractice;
+        lesson.classList.add('done');
+        hint.textContent=step==='wire'&&wires?'Провода снова видны.':steps[step][1];
+        practice.success?.();
+      }
+      q('[data-practice-back]').onclick=()=>dialog.practiceBack?.();
+      function practiceStep(step,success){
+        practice=null;delete dialog.dataset.volPractice;
+        lesson.classList.remove('done');
+        lesson.hidden=!Object.hasOwn(steps,step);
+        hint.textContent='';
+        if(lesson.hidden||destroyed)return;
+        if(!gesture)toast.hidden=true;
+        if(alone)isolate(false);
+        if(traced){traced='';details();visibility();}
+        const moving=step==='move'||step==='undo'&&!history.length;
+        setMode(moving&&edit?'move':step==='pan'?'pan':'orbit');
+        if(moving||step==='select')pose('flat');
+        if(step==='reset')fly(yaw,tilt,1.55,center);
+        if(step==='wire'&&!wires){wires=true;visibility();}
+        practice={step,success,done:false};
+        guideHint();frame.focus({preventScroll:true});
+      }
       const positionList=()=>P.devs.map(d=>[d.row,d.x]);
       const initial=JSON.stringify(positionList());
       function historyUI(){
@@ -195,13 +265,13 @@
       }
       function mag(factor,x,y){
         stop();
-        if(!factor){pose('home');return;}
+        if(!factor){pose('home');achieved('reset');return;}
         const old=scale;scale=S.clamp(scale*factor,.48,Math.max(10,span/40));
         if(x!=null){
           const rect=canvas.getBoundingClientRect(),m=span*(1/old-1/scale)/rect.height;
           target.add(new V((x-rect.left-rect.width/2)*m,(rect.top+rect.height/2-y)*m,0).applyQuaternion(camera.quaternion));
         }
-        schedule();
+        schedule();if(scale!==old)achieved('zoom');
       }
       function hit(e){
         const r=canvas.getBoundingClientRect();
@@ -210,16 +280,18 @@
       }
       const point=e=>hit(e).ray.intersectPlane(plane,new V());
       function pick(e){
-        const found=hit(e).intersectObjects(model.devices.filter(o=>o.visible),true)[0];
+        const ray=hit(e);
+        const candidates=model.devices.filter(o=>o.visible&&ray.ray.intersectsBox(model.deviceBounds.get(o)));
+        const found=ray.intersectObjects(candidates,true)[0];
         return found?.object.parent.userData.id||'';
       }
       function highlight(){
-        if(boxHelper){scene.remove(boxHelper);boxHelper.geometry.dispose();boxHelper.material.dispose();boxHelper=null;}
         const o=model.lookup.get(selected);
-        if(o&&!alone){
-          const bb=new T.Box3().setFromObject(o).expandByScalar(1.3);
-          boxHelper=new T.Box3Helper(bb,0x0876e3);scene.add(boxHelper);
-        }
+        if(!o||alone){if(boxHelper)boxHelper.visible=false;return;}
+        if(!boxHelper){boxHelper=new T.Box3Helper(new T.Box3(),0x0876e3);scene.add(boxHelper);}
+        boxHelper.visible=true;
+        boxHelper.box.copy(model.deviceBounds.get(o)).expandByScalar(1.3);
+        boxHelper.material.color.set(0x0876e3);
       }
       function visibility(){
         const wire=traced&&P.wires.find(w=>w.id===traced);
@@ -274,6 +346,7 @@
         if(alone||zoom){if(alone)fit();visibility();focusDevice();}
         else if(reset)visibility();
         else schedule();
+        guideHint();
       }
       function focusDevice(){
         const d=dev();if(!d)return;
@@ -315,49 +388,70 @@
         to.push(positionList());const list=from.pop();
         P.devs.forEach((d,i)=>{[d.row,d.x]=list[i];});make();
         if(alone)focusDevice();
+        if(from===history)achieved('undo');
       }
       function startMove(e,id){
         if(traced){traced='';visibility();}
         select(id);
         const d=dev();if(!d||K.rail(P,d.row).kind==='plate')return;
         const ids=new Set([id]);
-        for(let i=0;i<P.combs.length;i++)for(const c of P.combs){
-          if(c.devs.some(k=>ids.has(k)))c.devs.forEach(k=>ids.add(k));
-        }
+        let count;
+        do{
+          count=ids.size;
+          for(const c of P.combs)if(c.devs.some(k=>ids.has(k)))c.devs.forEach(k=>ids.add(k));
+        }while(ids.size>count);
         const start=point(e);if(!start)return;
-        place={d,ids,start,all:P.devs.filter(v=>ids.has(v.id)),valid:false};
+        const all=P.devs.filter(v=>ids.has(v.id)),moving=all.map(v=>model.lookup.get(v.id));
+        const rails=Array.from({length:P.rows},(_,i)=>({y:K.railY(i),offset:K.railOff(i),
+          half:K.zoneH(i)/2+18,cap:K.rail(P,i).kind==='plate'?0:K.cap(P,i),busy:[]}));
+        for(const v of P.devs)if(!ids.has(v.id))rails[v.row]?.busy.push(v);
+        // Сдвиг вдоль луча камеры не меняет точку захвата под курсором.
+        const lift=new V(0,0,8).applyQuaternion(camera.quaternion);
+        place={d,start,all,moving,rails,lift,valid:false,casters:[],bounds:boxHelper.box.clone()};
       }
       function moveDevice(e){
         const p=point(e);if(!p||!place)return;
-        const {d,ids,all,start}=place;
-        const y=K.railY(d.row)+start.y-p.y;
-        let row=0;
-        for(let i=1;i<P.rows;i++)if(Math.abs(K.railY(i)-y)<Math.abs(K.railY(row)-y))row=i;
-        const x=Math.round(2*((p.x-start.x)/K.G.MOD+K.railOff(d.row)-K.railOff(row)))/2;
-        const valid=Math.abs(K.railY(row)-y)<K.zoneH(row)/2+18 && K.rail(P,row).kind!=='plate'&&all.every(v=>{
-          const left=v.x+x,right=left+v.w;
-          return left>=0&&right<=K.cap(P,row)&&!P.devs.some(t=>!ids.has(t.id)&&t.row===row&&t.x<right&&t.x+t.w>left);
-        });
-        if(place.row===row&&place.x===x&&place.valid===valid)return;
-        Object.assign(place,{row,x,valid});
-        const dx=(K.railOff(row)-K.railOff(d.row)+x)*K.G.MOD,dy=K.railY(d.row)-K.railY(row);
-        for(const o of model.groups){
-          const {kind,id}=o.userData;
-          if(kind==='device'&&ids.has(id))o.position.set(dx,dy,valid?5:12);
-          if(kind==='wire'||kind==='comb')o.visible=false;
+        const {d,all,start,rails,lift,moving,casters}=place;
+        const source=rails[d.row],dx=p.x-start.x,dy=p.y-start.y,y=source.y-dy;
+        const first=place.row===undefined;
+        if(first){
+          // Убираем тени скрытых проводов и старого положения аппаратов один раз.
+          for(const o of model.groups)if(o.userData.kind==='wire'||o.userData.kind==='comb')o.visible=false;
+          for(const o of moving)for(const m of o.children)if(m.castShadow){casters.push(m);m.castShadow=false;}
         }
-        highlight();if(boxHelper)boxHelper.material.color.set(valid?0x13874e:0xd43737);
-        say(valid?`Рейка ${row+1} · Место ${S.fmt(d.x+x+1,1)}${ids.size>1?' · Группа с гребёнкой':''}`:'Нужно свободное место на рейке',0);
-        schedule();
+        // Корпус следует за мышью непрерывно, рамка показывает точную посадку.
+        p.set(dx,dy,0).add(lift);
+        for(const o of moving)o.position.copy(p);
+        schedule(first);
+        let row=0;
+        for(let i=1;i<rails.length;i++)if(Math.abs(rails[i].y-y)<Math.abs(rails[row].y-y))row=i;
+        const rail=rails[row],x=Math.round(2*(dx/K.G.MOD+source.offset-rail.offset))/2;
+        const near=Math.abs(rail.y-y)<rail.half;
+        if(place.row===row&&place.x===x&&place.near===near){
+          if(!place.valid)boxHelper.box.copy(place.bounds).translate(p);
+          return;
+        }
+        const valid=near&&all.every(v=>{
+          const left=v.x+x,right=left+v.w;
+          return left>=0&&right<=rail.cap&&!rail.busy.some(t=>t.x<right&&t.x+t.w>left);
+        });
+        Object.assign(place,{row,x,near,valid});
+        if(valid)p.set((rail.offset-source.offset+x)*K.G.MOD,source.y-rail.y,0).add(lift);
+        boxHelper.box.copy(place.bounds).translate(p);
+        boxHelper.material.color.set(valid?0x13874e:0xd43737);
+        say(valid?`Рейка ${row+1} · Место ${S.fmt(d.x+x+1,1)}${all.length>1?' · Группа с гребёнкой':''}`:'Нужно свободное место на рейке',0);
       }
       function finishMove(cancel){
         if(!place)return;
         const {all,row,x,valid,d}=place;
+        for(const m of place.casters)m.castShadow=true;
         place=null;toast.hidden=true;
         if(!cancel&&valid&&(row!==d.row||x!==0)){
           history.push(positionList());if(history.length>60)history.shift();future.length=0;
           all.forEach(a=>{a.row=row;a.x+=x;});
-          make();say('Раскладка изменена. Нажми «Применить».');
+          make();
+          if(!practice||!['move','undo'].includes(practice.step))say('Раскладка изменена. Нажми «Применить».');
+          achieved('move');guideHint();
         }else{
           model.devices.forEach(o=>o.position.set(0,0,0));visibility();
           if(!cancel&&!valid)say('Место занято или вне рейки. Щит не изменён.');
@@ -370,11 +464,14 @@
       function pan(dx,dy){
         const m=span/scale/frame.clientHeight;
         target.add(new V(-dx*m,dy*m,0).applyQuaternion(camera.quaternion));schedule();
+        if(dx||dy)achieved('pan');
       }
       function turn(dx,dy){
+        const oldYaw=yaw,oldTilt=tilt;
         yaw=alone?Math.atan2(Math.sin(yaw-dx*.008),Math.cos(yaw-dx*.008)):S.clamp(yaw-dx*.008,-1.47,1.47);
         tilt=S.clamp(tilt+dy*.008,-1.44,1.44);
-        dialog.querySelectorAll('[data-pose]').forEach(b=>b.setAttribute('aria-pressed','false'));schedule();
+        q('[data-pose][aria-pressed=true]')?.setAttribute('aria-pressed','false');schedule();
+        if(oldYaw!==yaw||oldTilt!==tilt)achieved('orbit');
       }
       canvas.oncontextmenu=e=>e.preventDefault();
       canvas.onwheel=e=>{e.preventDefault();mag(Math.exp(-S.clamp(e.deltaY*(e.deltaMode===1?16:1),-180,180)*.0019),e.clientX,e.clientY);};
@@ -414,13 +511,14 @@
         frame.classList.remove('vol-down');
         const g=gesture;gesture=null;
         if(!g)return;
-        if(!g.moved&&!cancel){place=null;select(pick(e));return;}
+        if(!g.moved&&!cancel){place=null;const id=pick(e);select(id);if(id)achieved('select');return;}
+        if(place&&!cancel&&(e.clientX!==g.x||e.clientY!==g.y))moveDevice(e);
         finishMove(cancel);
       }
       canvas.onpointerup=e=>release(e,false);
       canvas.onpointercancel=canvas.onlostpointercapture=e=>release(e,true);
-      canvas.ondblclick=e=>{const id=pick(e);if(id)select(id,true);else pose('home');};
-      q('#volSelect').onchange=e=>{const id=e.target.value;if(!id&&alone)isolate(false);select(id,!!id);};
+      canvas.ondblclick=e=>{const id=pick(e);if(id){select(id,true);achieved('zoom');}else pose('home');};
+      q('#volSelect').onchange=e=>{const id=e.target.value;if(!id&&alone)isolate(false);select(id,!!id);if(id)achieved('select');};
       dialog.onclick=e=>{
         const b=e.target.closest('button');
         if(!b||gesture)return;
@@ -428,11 +526,18 @@
         if(b.dataset.pose)pose(b.dataset.pose);
         if(b.dataset.mag)mag(({1:1.35,'-1':1/1.35,0:0})[b.dataset.mag]);
         if(b.hasAttribute('data-vwire')){
+          const toggle=!traced;
           if(traced){traced='';details();pose('home');}else wires=!wires;
           visibility();
+          if(toggle)achieved('wire');
         }
-        if(b.hasAttribute('data-zoomdev'))focusDevice();
-        if(b.hasAttribute('data-solo'))isolate(!alone);
+        if(b.hasAttribute('data-zoomdev')){focusDevice();achieved('zoom');}
+        if(b.hasAttribute('data-solo')){
+          isolate(!alone);
+          // После перерисовки карточки нажатая кнопка исчезает из DOM.
+          frame.focus({preventScroll:true});
+          if(alone)achieved('solo');
+        }
         if(b.hasAttribute('data-all')){isolate(false);select('');}
         if(b.hasAttribute('data-vundo'))restore(history,future);
         if(b.hasAttribute('data-vredo'))restore(future,history);
@@ -440,6 +545,7 @@
           if(opts.apply(P))close(true);else say('Не удалось разместить группу. Выбери другое место.');
         }
       };
+      dialog.oncancel=e=>{e.preventDefault();if(alone)isolate(false);else close();};
       dialog.onkeydown=e=>{
         e.stopPropagation();
         if(cadBox.open)return;
@@ -526,6 +632,8 @@
       wait.hidden=true;
       frame.focus({preventScroll:true});
       paint();
+      dialog.practice=practiceStep;
+      if(pendingPractice){practiceStep(pendingPractice.step,pendingPractice.success);pendingPractice=null;}
     }catch(e){
       if(destroyed)return;
       console.warn('3D',e);

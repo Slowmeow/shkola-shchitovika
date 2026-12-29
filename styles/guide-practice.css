@@ -1,0 +1,55 @@
+/* Локальный тренажёр. Размер зависит от ширины кадра внутри гида. */
+.gp{container-type:inline-size;width:100%;min-width:0;color:var(--fg);font-size:16px;line-height:1.35}
+.gp .gp-frame{display:grid;gap:14px;width:min(100%,520px);margin-inline:auto;padding:6px;box-sizing:border-box}
+.gp h3{margin:0;font-size:clamp(19px,4cqi,23px);line-height:1.2;font-weight:650;overflow-wrap:anywhere;outline:none}
+.gp .gp-task,.gp .gp-options,.gp .gp-display{display:grid;gap:10px;min-width:0}
+.gp .btn,.gp .inp{min-height:44px;font:inherit;min-width:0}
+.gp .btn{font-weight:550;padding:8px 11px;white-space:normal;line-height:1.2}
+.gp .btn[hidden],.gp [hidden],.gp .gp-feedback:empty{display:none}
+.gp .btn[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--accent-subtle)}
+.gp .gp-row,.gp .gp-meter,.gp .gp-line,.gp .gp-feedback,.gp .gp-reminder{display:flex;align-items:center;gap:8px;min-width:0}
+.gp .gp-row .btn{flex:1}
+.gp .gp-row .gp-name{flex:1 1 auto;justify-content:flex-start;text-align:left}
+.gp [data-gp=edit]{flex:0 0 46px}
+.gp .gp-meter{justify-content:space-between;font-variant-numeric:tabular-nums}
+.gp .gp-meter span{font-weight:650}
+.gp .gp-line{padding:9px 5px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.gp .gp-line .ic,.gp .gp-label{color:var(--fg-muted)}
+.gp .gp-label{display:grid;gap:3px;font-size:15px}
+.gp .inp{font-size:16px;width:100%;box-sizing:border-box}
+.gp .gp-feedback,.gp .gp-reminder{align-items:flex-start;color:var(--fg-muted);font-size:15px;overflow-wrap:anywhere}
+.gp .ic{width:20px;height:20px;flex-shrink:0}
+.gp .gp-feedback.gp-bad{color:var(--danger)}
+.gp .gp-reminder{color:var(--attention);background:var(--attention-subtle);padding:11px;border-radius:6px}
+.gp .btn.gp-picked,.gp[data-done=true] .gp-feedback{color:var(--success);background:var(--success-subtle);font-weight:600}
+.gp[data-done=true] .gp-feedback{padding:10px;border-radius:6px}
+.gp .gp-drawing{display:block;width:100%;height:auto;max-height:138px;pointer-events:none}
+.gp .gp-width{display:flex;height:79px;padding:8px;gap:2px;background:var(--bg-muted);border-radius:8px}
+.gp .gp-width i{flex:1;border:1px dashed var(--border);border-radius:3px}
+.gp .gp-width .gp-used{border:1px solid var(--accent);background:linear-gradient(to bottom,var(--accent-subtle) 36%,var(--accent) 36% 57%,var(--accent-subtle) 57%)}
+.gp .gp-mount{display:grid;grid-template-columns:68px 1fr;align-items:center;gap:24px;padding:2px 6px;overflow:hidden}
+.gp .gp-device,.gp .gp-place{display:block;position:relative;box-sizing:border-box;width:59px;height:140px;padding:0;border:2px solid transparent;border-radius:6px;background:transparent}
+.gp button.gp-device{z-index:1;cursor:pointer;touch-action:none;user-select:none;opacity:1}
+.gp .gp-device .gp-drawing{height:100%}
+.gp .gp-device.gp-picked,.gp button.gp-device:not(:disabled):hover,.gp .gp-mount>.gp-device{border-color:var(--accent);background:var(--accent-subtle)}
+.gp .gp-mount>.gp-device{cursor:grab}
+.gp .gp-mount>.gp-device:active{cursor:grabbing}
+.gp .gp-mount .gp-device:disabled,.gp .gp-rail.gp-ready{border-color:var(--success);background:var(--success-subtle)}
+.gp .gp-rail{height:154px;display:grid;place-items:center;position:relative;border-radius:8px;border:1px solid var(--border);background:var(--bg-muted)}
+.gp .gp-rail::before{content:"";position:absolute;inset:calc(50% - 17px) 6px;border:1px solid #718292;border-radius:2px;background:linear-gradient(#f8fafc,#8b9aaa 20%,#cbd6dd 24% 76%,#8b9aaa 80%,#f8fafc)}
+.gp .gp-rail::after{content:"";position:absolute;inset:calc(50% - 4px) 7px;background:radial-gradient(ellipse at center,#8795a0 0 46%,transparent 49%) 0 0/35px 9px;pointer-events:none}
+.gp .gp-place{border:2px dashed var(--accent);background:var(--accent-subtle)}
+.gp .gp-rail>*{z-index:1}
+.gp .gp-wires{position:relative;width:min(100%,280px);margin-inline:auto;aspect-ratio:2}
+.gp .gp-wires .gp-drawing{max-height:none}
+.gp .gp-wires button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:44px;height:44px;top:58.571%;left:20%;font-size:19px}
+.gp .gp-wires [data-gp=pin-2]{left:80%}
+.gp .gp-wires .btn[aria-pressed=true]{color:var(--bg);background:var(--accent)}
+.gp .gp-wires [data-gp=bend]{left:50%;background:var(--accent);border:2px solid var(--bg);color:var(--bg);cursor:ns-resize;touch-action:none}
+.gp button:focus-visible,.gp input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@container (max-width:380px){
+  .gp .gp-frame{gap:10px;padding:4px}
+  .gp .gp-task,.gp .gp-options{gap:7px}
+  .gp .gp-row .btn{padding-inline:6px;font-size:15px}
+  .gp .gp-row{gap:5px}
+}

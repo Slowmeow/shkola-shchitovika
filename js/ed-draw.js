@@ -303,6 +303,44 @@
     return s;
   }
   const pathLenOf = (pts) => pts.reduce((a, q, k) => (k ? a + Math.hypot(q[0] - pts[k - 1][0], q[1] - pts[k - 1][1]) : 0), 0);
+  // Координаты условной отметки выводятся из той же трассы, что и сам провод.
+  // В модель записываем только выбор, поэтому перенос не оставляет старую точку.
+  function fasteningMark(w, pts, sel, zoom, width) {
+    const K = C(), mount = K.fastener(w), rear = w.rearSketch === true;
+    if (!mount && !rear) return '';
+    let mid;
+    if (pts.bez) mid = along(pts, pathLenOf(pts) / 2);
+    else {
+      let longest = -1;
+      for (let i = 1; i < pts.length; i++) {
+        const [x,y] = pts[i-1], [xx,yy] = pts[i];
+        const len = Math.hypot(xx-x, yy-y);
+        if (len <= longest) continue;
+        longest = len;
+        mid = {x:(x+xx)/2, y:(y+yy)/2, dx:xx-x, dy:yy-y};
+      }
+    }
+    if (!mid) return '';
+    const angle = f2(Math.atan2(mid.dy,mid.dx) * 180 / Math.PI);
+    const ink = '#143a53', cyan = '#94e5ff', amber = '#ffd778';
+    const title = [K.FASTENERS[mount], rear && 'За аппаратами · эскиз, зазор не проверен'].filter(Boolean).join(' · ');
+    let sign = '';
+    if (mount === 'pad') sign += r(-5,-5,10,10,'#ecf8ff',ink,{rx:1.2,w:.7}) + r(-3.5,-2,7,4,ink);
+    if (mount === 'clip') sign += r(-5,2,10,2.4,cyan,ink,{rx:.6,w:.8})
+      + '<path d="M-3.5 2 V-1 A3.5 3.5 0 0 1 3.5 -1 V2" fill="none" stroke="#143a53" stroke-width="2.8"/>'
+      + '<path d="M-3.5 2 V-1 A3.5 3.5 0 0 1 3.5 -1 V2" fill="none" stroke="#94e5ff" stroke-width="1.2"/>';
+    if (mount === 'tie' || mount === 'pad') sign += r(-1.6,-4,3.2,8,cyan,ink,{rx:.35,w:.8})
+      + r(-2.2,-4.5,4.4,2.8,'#fff',ink,{rx:.5,w:.8});
+    // Увеличиваем только выделенную метку на уменьшенном виде, не размер провода.
+    const scale = sel && zoom > 0 ? Math.max(1, Math.min(1.9, 1.5 / zoom)) : 1;
+    const side = mid.x + 23 * scale > width ? -14 : 14;
+    const flag = rear ? r(side-8,-6,16,10,amber,ink,{rx:2,w:.75}) + t(side,1.3,'ЗА',6.5,{f:ink,wt:700}) : '';
+    return `<g data-ed-mark="${esc(w.id)}" transform="translate(${f2(mid.x)} ${f2(mid.y)}) scale(${f2(scale)})" pointer-events="none">
+      <title>${esc(title)}</title>
+      ${sel ? '<circle r="8" fill="#ffffff" fill-opacity=".72" stroke="#03649c" stroke-width="1"/>' : ''}
+      <g transform="rotate(${angle})">${sign}</g>
+      <circle r="1.5" fill="#143a53" stroke="#fff" stroke-width=".6"/>${flag}</g>`;
+  }
   function wire(P, w, i, o) {
     const K = C();
     const pts = K.route(P, w, i);
@@ -338,6 +376,11 @@
         const hz = Math.abs(y1 - y0) < 0.01;
         s += `<line x1="${f2(x0)}" y1="${f2(y0)}" x2="${f2(x1)}" y2="${f2(y1)}" data-seg="${hz ? 'h' : 'v'}" data-wire="${esc(w.id)}" style="stroke:transparent;stroke-width:${sw + 4};cursor:${hz ? 'ns-resize' : 'ew-resize'}"/>`;
       }
+    }
+    if (o.marks && (w.fastener || w.rearSketch === true)) {
+      const mark = fasteningMark(w, pts, sel, o.zoom, K.W(P));
+      if (sel) o.marks.selected = mark;
+      else o.marks.push(mark);
     }
     const desc = [w.num ? '№ ' + w.num : '', K.endName(P, w.a), '→', K.endName(P, w.b), w.mm2 ? S.fmt(w.mm2, 2) + ' мм²' : ''].filter(Boolean).join(' ');
     return `<g data-wire="${esc(w.id)}"><title>${esc(desc)}</title>${s}</g>`;
@@ -459,8 +502,9 @@
     const span = P.lines.length ? Math.max(Wd, K.glandX(P, P.lines[P.lines.length - 1]) + 11) : Wd;
     const vb = [-14, -48, span + 28 + (dm ? 26 : 0), Hd + 48 + (P.lines.length ? 128 : 30)];
     const parts = S.panelParts(o.fast);
-    o = { ...o, parts };
+    o = { ...o, parts, marks: [] };
     const body = [enclosure(P, parts), P.buses.map((b) => bus(P, b, o)).join(''), P.devs.map((d) => device(P, d, o)).join(''), P.combs.map((c) => comb(P, c, parts)).join(''), feed(P, o), lines(P, o), P.wires.map((w, i) => wire(P, w, i, o)).join(''), terminalsHit(P, o)];
+    body.push(o.marks.join(''), o.marks.selected || '');
     /* ручки на концах выделенного провода: потяни, чтобы перекинуть конец на другую клемму */
     if (o.interactive && !o.fast && o.sel && o.sel.kind === 'wire') {
       const i = P.wires.findIndex((w) => w.id === o.sel.id);

@@ -281,7 +281,8 @@
       if (tail) mid.push(tail);
       const points = [...start, ...mid, ...finish.reverse()];
       remember(points, r);
-      tube(o, points, r, color, route.round || Math.min(15, 6 + r * 3.2));
+      const bend = route.round || Math.min(15, 6 + r * 3.2);
+      if (!A.reuseWire?.(w, o, points, r, color, bend)) tube(o, points, r, color, bend);
     });
   };
 })();

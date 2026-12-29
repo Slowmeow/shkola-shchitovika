@@ -373,5 +373,9 @@ window.SHK.seriesPapers = [
 {"name":"221-415 · проекции AutomationDirect","brand":"WAGO","type":"Чертёж","kind":"Клеммы и блоки","pages":1,"url":"https://cdn.automationdirect.com/static/drawings/2d/221-415.pdf"},
 {"name":"221-612 · проекции AutomationDirect","brand":"WAGO","type":"Чертёж","kind":"Клеммы и блоки","pages":1,"url":"https://cdn.automationdirect.com/static/drawings/2d/221-612.pdf"},
 {"name":"221-613 · проекции AutomationDirect","brand":"WAGO","type":"Чертёж","kind":"Клеммы и блоки","pages":1,"url":"https://cdn.automationdirect.com/static/drawings/2d/221-613.pdf"},
-{"name":"221-615 · проекции AutomationDirect","brand":"WAGO","type":"Чертёж","kind":"Клеммы и блоки","pages":1,"url":"https://cdn.automationdirect.com/static/drawings/2d/221-615.pdf"}
+{"name":"221-615 · проекции AutomationDirect","brand":"WAGO","type":"Чертёж","kind":"Клеммы и блоки","pages":1,"url":"https://cdn.automationdirect.com/static/drawings/2d/221-615.pdf"},
+{"url":"https://cdn-01.iek.ru/media/original/ab529e2e17bf259f832a504c29cbd47e0085319e0148e56bb0458e75e6fc7b5e.pdf","brand":"IEK","name":"Металлорукав типа РЗ · РЗ-ЦХ и РЗ-ЦПнг","type":"Краткое руководство","kind":"Гофра и металлорукав","pages":7},
+{"url":"https://cdn-01.iek.ru/media/original/7e3fd5c07d81b3077c26c4471007de4e165b23f7b6b2da7b4a24db7fafa0da04.pdf","brand":"IEK","name":"ELASTA · Аксессуары для труб, держатели CF","type":"Краткое руководство","kind":"Крепёж для кабеля","pages":10},
+{"url":"https://cdn-01.iek.ru/media/original/73783aa9d8834b49b8e7ed98b8aa1c8ec80399f25c51c9bd2223bcd2daa2852e.pdf","brand":"IEK","name":"ELASTA · Гофрированные трубы ПВХ с зондом","type":"Краткое руководство","kind":"Гофра и металлорукав","pages":6},
+{"url":"https://cdn-01.iek.ru/media/original/5f10420eb2cff025de7c6ca583dff20addc865f68fa2a30dc54a473f68baf0ac.pdf","brand":"IEK","name":"Кабельные хомуты ХКн и самоклеящиеся площадки","type":"Краткое руководство","kind":"Крепёж для кабеля","pages":7}
 ];

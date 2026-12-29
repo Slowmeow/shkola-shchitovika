@@ -20,6 +20,11 @@ def data(path, mime):
 def include(match):
     path = match[1]
     src = (ROOT / path).read_text('utf8')
+    if path == 'js/panel-guide.js':
+        import json
+        items = {'img/'+p.name:data('img/'+p.name,'image/webp') for p in (ROOT/'img').glob('pg-*.webp')}
+        items['audio/panel-guide.mp3']=data('audio/panel-guide.mp3','audio/mpeg')
+        src='window.SHK.guideAssets='+json.dumps(items)+';\n'+src
     if path == 'js/volume.js':
         license_text = (ROOT / 'vendor/three.LICENSE.txt').read_text('utf8')
         lib = (ROOT / 'vendor/three-r160.min.js').read_text('utf8')

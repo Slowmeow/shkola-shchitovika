@@ -217,6 +217,9 @@
   const CONDCOL = { L: 'коричневый', L1: 'коричневый', L2: 'чёрный', L3: 'серый', N: 'синий', PE: 'жёлто-зелёный', PEN: 'жёлто-зелёный с синими метками' };
   const wireColor = (w) => (w.color && WCOL[w.color] ? WCOL[w.color][0] : CONDCOL[w.cond] || 'цвет по назначению');
   const MARK = 'ПуГВнг(А)-LS';
+  // Необязательные пометки эскиза не участвуют в трассировке и расчёте цепей.
+  const FASTENERS = Object.freeze({ tie: 'Стяжка', pad: 'Площадка под стяжку', clip: 'Самоклеящаяся клипса' });
+  const fastener = w => typeof w.fastener === 'string' && Object.hasOwn(FASTENERS, w.fastener) ? w.fastener : '';
   function endName(P, e) {
     if (e.dev) return `${e.dev} : ${e.term}`;
     if (e.bus) return `${e.bus} : отв. ${(e.slot || 0) + 1}`;
@@ -871,6 +874,11 @@
     P.buses.forEach((b) => add('bus' + b.kind + b.n, `Шина ${b.kind === 'PE' ? 'PE' : 'N'} на ${b.n} отверстий`, 1));
     const lens = {};
     P.wires.forEach((w, i) => {
+      const mount = fastener(w);
+      if (mount) {
+        add('mount-' + mount, FASTENERS[mount] + ' · эскиз', 1);
+        if (mount === 'pad') add('mount-tie', FASTENERS.tie + ' · эскиз', 1);
+      }
       const L = wireLen(P, w, i);
       if (!L) return;
       const k = (w.mark || MARK) + '|' + (w.mm2 || 2.5) + '|' + wireColor(w);
@@ -948,4 +956,5 @@
   }
 
   S.edCore = { rail, cap, zoneH, railOff, setRail, vert, TEMPLATES, template, ENCLOSURES, setEnclosure, artOf, faceOf, devName, elements, usedAt, styleOf, exitDir, WN, VIEW, nextWireNum, numberWires, wireLen, WCOL, wireColor, MARK, endName, journal, autoStops, copyDevs, pasteDevs, ductH, pitchOf, railOp, placeBlock, fixCombs, faults, busBad, rcdFaults, ownClass, combGroups, G, PITCHES, PRESETS, PREFIX, COND_COL, FERRULE, SECTIONS, blank, sync, W, H, rowTop, railY, ductTop, devGeo, devH, terms, termNames, busW, busGeo, busSlot, busMaxX, busFree, busPlace, arrangeBuses, balanceBuses, feedCores, feedPt, lineCores, linePt, glandX, endInfo, route, pathLen, keyOf, nets, canWire, guessCond, checks, fromBuilder, bom, groups, nextId, fits, placeShift, placeInsert, resize, autoLine, renameDev, renumber, validate, spec, passPairs };
+  Object.assign(S.edCore, { FASTENERS, fastener });
 })();

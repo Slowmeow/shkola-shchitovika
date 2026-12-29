@@ -75,7 +75,20 @@
       const {geo,mat}=labels.get(key);
       const m=put(o,x,y,z,geo,mat);m.scale.set(w,h,1);return m;
     }
-    const A={T,group,box,cyl,text,session,ports:new Map(),parts:[],shared:new Map()};
+    // В сеансе меняются только места аппаратов. Сохраняем один комплект
+    // буферов на провод, если полностью совпала пересчитанная трасса.
+    const paths=new WeakMap(),reused=new WeakSet();
+    function reuseWire(w,o,points,r,color,bend){
+      const prev=paths.get(w);
+      paths.set(w,{o,points,r,color,bend});
+      if(!prev||r!==prev.r||color!==prev.color||bend!==prev.bend||
+        points.length!==prev.points.length||!points.every((p,i)=>p.equals(prev.points[i])))return false;
+      o.clear();
+      for(const mesh of prev.o.children.slice())o.add(mesh);
+      reused.add(o);
+      return true;
+    }
+    const A={T,group,box,cyl,text,session,ports:new Map(),parts:[],shared:new Map(),reuseWire};
     const back=group('case','body');
     box(back,W/2,H/2,-5,W+15,H+15,10,'#c4cbd0',3,.18);
     box(back,W/2,H/2,.01,W,H,.5,'#dae0e3',.2,.12);
@@ -120,6 +133,7 @@
     // На аппарат приходится до трёх вызовов рендера независимо от количества деталей.
     const plastics=new T.MeshStandardMaterial({vertexColors:true,metalness:.015,roughness:.52,envMapIntensity:.22});
     const metals=new T.MeshStandardMaterial({vertexColors:true,metalness:.39,roughness:.36,envMapIntensity:.66});
+    const identity=new T.Matrix4();
     function batch(o){
       const bins=new Map();
       for(const m of o.children){
@@ -142,7 +156,17 @@
         for(const m of items){
           m.updateMatrix();n.getNormalMatrix(m.matrix);
           const {position,normal,uv,color}=m.geometry.attributes;
-          for(let j=0;j<position.count;j++){
+          if(m.geometry.type==='TubeGeometry'&&m.matrix.equals(identity)&&normal&&!mat.map&&!color){
+            // Жилы строятся в координатах щита. Копируем их одним блоком,
+            // сохраняя ту же нормализацию, что и при applyNormalMatrix().
+            pos.set(position.array,offset*3);
+            const src=normal.array,tint=m.material.color;
+            for(let j=0,k=offset*3;j<src.length;j+=3,k+=3){
+              const x=src[j],y=src[j+1],z=src[j+2],f=1/(Math.sqrt(x*x+y*y+z*z)||1);
+              norm[k]=x*f;norm[k+1]=y*f;norm[k+2]=z*f;
+              col[k]=tint.r;col[k+1]=tint.g;col[k+2]=tint.b;
+            }
+          }else for(let j=0;j<position.count;j++){
             const l=offset+j;
             v.fromBufferAttribute(position,j).applyMatrix4(m.matrix).toArray(pos,3*l);
             if(normal)v.fromBufferAttribute(normal,j).applyNormalMatrix(n).toArray(norm,3*l);
@@ -173,6 +197,7 @@
     const devices=groups.filter(g=>g.userData.kind==='device');
     const lookup=new Map(devices.map(o=>[o.userData.id,o]));
     const allBounds=new T.Box3().setFromObject(root);
+    const deviceBounds=new Map(devices.map(o=>[o,new T.Box3().setFromObject(o)]));
     // В течение сеанса разрешён только перенос. При нём сохраняются корпус,
     // атлас надписей, шины и буферы аппаратов на видеокарте.
     const positions=new Map(P.devs.map(d=>[d.id,K.devGeo(d)]));
@@ -183,6 +208,7 @@
         const dx=g.x-before.x,dy=g.y-before.y;
         if(!dx&&!dy)continue;
         for(const m of o.children){m.position.x+=dx;m.position.y-=dy;}
+        deviceBounds.get(o).setFromObject(o);
         const ports=A.ports.get(d.id);
         if(ports)for(const row of Object.values(ports))for(const p of [row].flat()){
           if(p?.x!=null)p.x+=dx;
@@ -190,15 +216,18 @@
         }
         positions.set(d.id,g);
       }
+      const previous=[];
       for(let j=groups.length-1;j>=0;j--){
         const o=groups[j];
         if(o.userData.kind!=='wire'&&o.userData.kind!=='comb')continue;
         root.remove(o);groups.splice(j,1);
-        for(const m of o.children)m.geometry.dispose();
+        previous.push(o);
       }
       const start=groups.length;
       S.volumeWires(P,{...A,rewiring:true});
-      groups.slice(start).forEach(batch);
+      // Повторно использованные меши уже перенесены в новые группы.
+      for(const o of previous)for(const m of o.children)m.geometry.dispose();
+      for(let j=start;j<groups.length;j++)if(!reused.has(groups[j]))batch(groups[j]);
       allBounds.setFromObject(root);
     }
     function dispose(){
@@ -206,6 +235,6 @@
       textures.forEach(t=>{t.dispose();t.image.width=t.image.height=1;});
       for(const m of [plastics,metals,...pages.map(p=>p.mat)])m.dispose();
     }
-    return {root,groups,devices,lookup,allBounds,dispose,relocate,session,W,H};
+    return {root,groups,devices,lookup,deviceBounds,allBounds,dispose,relocate,session,W,H};
   };
 })();
