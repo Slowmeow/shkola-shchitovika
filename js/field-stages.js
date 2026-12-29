@@ -91,12 +91,12 @@
   F.render.stages = () => {
     const st = ck.get();
     return `<div class="wrap">${crumbs('Этапы работ')}
-      <div class="page-head" style="margin-top:8px"><h1 class="h1">Этапы работ и чек-листы</h1><p class="muted">Короткий порядок действий на объекте. Отмечай пункты галочками — отметки хранятся только на этом устройстве. «Подробнее» ведёт к уроку или правилу.</p><div class="row" style="margin-top:8px">${S.tts.btn('Слушать этапы')}<button class="btn sm" type="button" data-ckreset>${S.icon('refresh')}Снять все отметки</button></div></div>
+      <div class="page-head" style="margin-top:8px"><h1 class="h1">Этапы работ и чек-листы</h1><p class="muted">Отметки сохраняются на этом устройстве.</p><div class="row" style="margin-top:8px">${S.tts.btn('Слушать этапы')}<button class="btn sm" type="button" data-ckreset>${S.icon('refresh')}Снять все отметки</button></div></div>
       <div class="stack">${F.stages.map((s, si) => `<details class="acc"${si === 0 ? ' open' : ''}><summary>${S.icon(s.ic)}<span style="flex:1">${si + 1}. ${esc(s.t)}</span><span class="counter" data-cnt="${s.id}">${s.items.filter((_, i) => st[s.id + i]).length}/${s.items.length}</span></summary><div class="in stack-sm">${s.items.map(([t, r], i) => `<label class="check"><input type="checkbox" data-ck="${s.id + i}" data-st="${s.id}"${st[s.id + i] ? ' checked' : ''}><span>${esc(t)}${link(r)}</span></label>`).join('')}</div></details>`).join('')}</div>
     </div>`;
   };
   F.render.measure = () => `<div class="wrap">${crumbs('Замеры')}
-    <div class="page-head" style="margin-top:8px"><h1 class="h1">Замеры</h1><p class="muted">Что измерить, каким прибором, как и какое значение считать нормой. Измерения под напряжением выполняет персонал с допуском, в средствах защиты.</p><div class="row" style="margin-top:8px">${S.tts.btn('Слушать замеры')}</div></div>
+    <div class="page-head" style="margin-top:8px"><h1 class="h1">Замеры</h1><p class="muted"><strong>Под напряжением измерения выполняет только персонал с допуском и средствами защиты.</strong></p><div class="row" style="margin-top:8px">${S.tts.btn('Слушать замеры')}</div></div>
     <div class="stack-sm">${F.measures.map((m) => `<details class="acc"><summary>${S.icon('target')}<span style="flex:1">${esc(m.t)}</span></summary><div class="in"><dl class="kv"><dt>Прибор</dt><dd>${esc(m.dev)}</dd><dt>Как</dt><dd>${esc(m.how)}</dd><dt>Норма</dt><dd>${m.norm}</dd><dt>Документ</dt><dd>${esc(m.ref)}</dd><dt>Зачем</dt><dd>${esc(m.why)}</dd></dl></div></details>`).join('')}</div>
   </div>`;
 

@@ -8,25 +8,25 @@
 
   const crumbs = (items) => `<nav class="crumbs" aria-label="Путь">${items.map(([t, r], i) => (r ? `<a href="#${r}" data-go="${r}">${esc(t)}</a>` : `<span>${esc(t)}</span>`) + (i < items.length - 1 ? '<span>/</span>' : '')).join('')}</nav>`;
   const sections = () => [
-    ['stages', 'Этапы работ и чек-листы', 'list', 'Что делать по шагам на объекте: подготовка, монтаж, сборка щита, проверка, сдача.', (F.stages || []).length],
-    ['measure', 'Замеры', 'target', 'Что измерить, каким прибором и какой результат считается нормой.', (F.measures || []).length],
+    ['stages', 'Этапы работ', 'list', 'От подготовки до сдачи объекта', (F.stages || []).length],
+    ['measure', 'Замеры', 'target', 'Приборы, порядок и оценка результата', (F.measures || []).length],
     ['rules', 'Правила монтажа', 'tool', 'Трассы, соединения, розетки, ванная, стройка — с пунктами норм.', F.rules.length],
-    ['video', 'Разборы советов из видео', 'eye', 'Каждый совет сверен с ПУЭ, СП и ГОСТ: что верно, что нет и почему.', F.videos.length],
+    ['video', 'Советы из видео', 'eye', 'Проверка по ПУЭ, СП и ГОСТ', F.videos.length],
     ['abbr', 'Сокращения', 'doc', 'ПУЭ, ВРУ, ВВГнг(А)-LS, QF, IP44 — расшифровка и смысл.', (F.abbr || []).length]
   ];
 
   const ruleCard = (r) => `<details class="acc rule" data-cat="${r.cat}" data-kind="${r.kind}" data-text="${esc((r.t + ' ' + r.why + ' ' + r.norm).toLowerCase())}"><summary><span class="badge ${r.kind === 'norm' ? 'done' : 'info'}">${r.kind === 'norm' ? 'норма' : 'практика'}</span><span style="flex:1">${esc(r.t)}</span></summary><div class="in prose small-prose"><p>${esc(r.why)}</p><p class="small muted">${S.icon('doc')} ${esc(r.norm)}</p></div></details>`;
 
   const pageOverview = () => `<div class="wrap">
-    <div class="page-head"><div class="eyebrow">Объект</div><h1 class="h1">Объект</h1><p class="muted">Короткие подсказки для работы руками: что делать по шагам, что замерить, какие правила монтажа и откуда они взялись. Подробности — по ссылкам на уроки.</p></div>
-    <div class="grid">${sections().map(([id, t, ic, d, n]) => `<a class="card repo" href="#field.${id}" data-go="field.${id}"><div class="rt">${S.icon(ic)}${esc(t)}</div><p>${esc(d)}</p><div class="rf">${n ? `<span>${n} ${id === 'video' ? 'разбор' : 'пунктов'}</span>` : '<span>скоро</span>'}</div></a>`).join('')}</div>
+    <div class="page-head"><h1 class="h1">Объект</h1></div>
+    <div class="guide-directory">${sections().map(([id,t,ic,d,n])=>`<a href="#field.${id}" data-go="field.${id}">${S.art(id)}<span><b>${esc(t)}</b><small>${esc(d)}</small></span><em>${n||''}</em></a>`).join('')}</div>
     ${S.anki ? S.anki.box(null, ', подколода «80 Объект» — правила монтажа и разборы') : ''}
   </div>`;
 
   const pageRules = () => `<div class="wrap">${crumbs([['Объект', 'field'], ['Правила монтажа', null]])}
-    <div class="page-head" style="margin-top:8px"><h1 class="h1">Правила монтажа</h1><p class="muted">Каждое правило — с причиной и пунктом документа. «Норма» — требование ПУЭ, СП или ГОСТ; «практика» — проверенный приём, который нормы прямо не требуют.</p><div class="row" style="margin-top:8px">${S.tts.btn('Слушать правила')}</div></div>
-    <div class="stack-sm" style="margin-bottom:14px"><input class="inp" type="search" placeholder="Поиск: труба, ванная, PE, 0,5 м…" data-rq aria-label="Поиск по правилам">
-      <div class="chips" data-rcat><button class="chip" type="button" data-c="" aria-pressed="true">Все</button>${F.ruleCats.map(([id, t]) => `<button class="chip" type="button" data-c="${id}" aria-pressed="false">${esc(t)}</button>`).join('')}</div></div>
+    <div class="page-head" style="margin-top:8px"><h1 class="h1">Правила монтажа</h1><div class="row" style="margin-top:8px">${S.tts.btn('Слушать правила')}</div></div>
+    <div class="stack-sm" style="margin-bottom:14px">${S.routeDemo()}<input class="inp" type="search" placeholder="Найти правило" data-rq aria-label="Поиск по правилам">
+      <select class="inp" data-rcat aria-label="Раздел правил монтажа"><option value="">Все разделы · ${F.rules.length}</option>${F.ruleCats.map(([id,t])=>`<option value="${id}">${esc(t)}</option>`).join('')}</select></div>
     ${F.ruleCats.map(([id, t]) => `<section class="stack-sm rcat" data-sec="${id}" style="margin-top:18px"><h2 class="h3">${esc(t)}</h2>${F.rules.filter((r) => r.cat === id).map(ruleCard).join('')}</section>`).join('')}
     <p class="empty" data-rnone hidden>Ничего не найдено.</p>
   </div>`;
@@ -76,11 +76,8 @@
           root.querySelector('[data-rnone]').hidden = !!any;
         };
         q.addEventListener('input', apply);
-        root.querySelector('[data-rcat]').addEventListener('click', (e) => {
-          const b = e.target.closest('[data-c]');
-          if (!b) return;
-          cur = b.dataset.c;
-          root.querySelectorAll('[data-rcat] [data-c]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        root.querySelector('[data-rcat]').addEventListener('change', (e) => {
+          cur = e.target.value;
           apply();
         });
       }

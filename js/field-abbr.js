@@ -111,8 +111,8 @@
 
   F.render = F.render || {};
   F.render.abbr = () => `<div class="wrap"><nav class="crumbs"><a href="#field" data-go="field">Объект</a><span>/</span><span>Сокращения</span></nav>
-    <div class="page-head" style="margin-top:8px"><h1 class="h1">Сокращения</h1><p class="muted">Что значат буквы в документах, на щитах, кабелях, аппаратах и схемах. Набери сокращение в поиске — например, «ВРУ», «нг», «QF».</p></div>
-    <input class="inp" type="search" placeholder="Поиск сокращения или слова" data-aq aria-label="Поиск сокращения" style="margin-bottom:12px">
+    <div class="page-head" style="margin-top:8px"><h1 class="h1">Сокращения</h1></div>
+    <input class="inp" type="search" placeholder="Например, ВРУ или QF" data-aq aria-label="Поиск сокращения" style="margin-bottom:12px">
     ${F.abbrCats.map(([id, t]) => `<section class="acat" style="margin-top:16px"><h2 class="h3" style="margin-bottom:8px">${esc(t)}</h2><dl class="kv abbr">${F.abbr.filter((a) => a[3] === id).map((a) => `<div class="ab" data-t="${esc((a[0] + ' ' + a[1] + ' ' + a[2]).toLowerCase())}" style="display:contents"><dt>${esc(a[0])}</dt><dd><b style="color:var(--fg)">${esc(a[1])}</b>${a[2] ? `. ${esc(a[2])}` : ''}</dd></div>`).join('')}</dl></section>`).join('')}
     <p class="empty" data-anone hidden>Не нашлось. Пришли сокращение в «Разборы» — добавлю.</p>
   </div>`;

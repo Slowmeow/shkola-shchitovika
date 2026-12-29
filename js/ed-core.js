@@ -804,7 +804,7 @@
     const room = W(P) - 2 * G.SD;
     ['top', 'bottom'].forEach((z) => { const bs = P.buses.filter((b) => b.zone === z); let tot = bs.reduce((s, b) => s + busW(b) + 6, 0); while (tot > room && bs.some((b) => b.n > 4)) { const b = bs.sort((a, c) => c.n - a.n)[0]; b.n -= 1; tot -= 8; } });
     arrangeBuses(P);
-    P.lines = R.lines.map((l) => ({ id: l.id, num: l.num, name: l.name, cable: `${l.cableMark} ${l.cores}×${String(l.s).replace('.', ',')}`, len: l.len, ph: l.ph, cores: l.ph === 3 && R.three ? (l.noN ? ['L1', 'L2', 'L3', 'PE'] : ['L1', 'L2', 'L3', 'N', 'PE']) : ['L', 'N', 'PE'], mm2: l.s }));
+    P.lines = R.lines.filter(l => !l.cableStatus).map((l) => ({ id: l.id, num: l.num, name: l.name, cable: `${l.cableMark} ${l.cores}×${String(l.s).replace('.', ',')}`, len: l.len, ph: l.ph, cores: l.ph === 3 && R.three ? (l.noN ? ['L1', 'L2', 'L3', 'PE'] : ['L1', 'L2', 'L3', 'N', 'PE']) : ['L', 'N', 'PE'], mm2: l.s }));
     const end = (e) => {
       if (e.dev) return { dev: e.dev, term: e.term };
       if (e.bus) return { bus: e.bus, slot: e.slot };

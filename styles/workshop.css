@@ -1,0 +1,115 @@
+/* Иллюстрация и одно главное действие на каждом шаге. */
+.work-art{display:block;width:90px;max-width:100%;height:auto;flex:none;filter:drop-shadow(0 5px 5px #16314f0a)}
+.guide-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+.guide-head>span,.guide .level{font-size:16px;font-weight:600;color:var(--fg-muted)}
+.guide .level{display:inline-flex;align-items:center;gap:7px}
+.guide .level .ic{color:#d6901f;width:20px;height:20px}
+.guide .guide-head .h1{margin:0}
+.guide .welcome{display:grid;grid-template-columns:1.15fr 1fr;border:0;gap:20px}
+.guide .welcome-study,.guide .welcome-board{border:0;border-radius:20px;padding:26px;overflow:hidden}
+.guide .welcome-study{position:relative;background:linear-gradient(125deg,var(--accent-subtle),color-mix(in srgb,var(--accent-subtle),var(--bg) 42%));display:flex;gap:10px}
+.guide .welcome-study .small{width:100%;display:flex;align-items:center;gap:10px}
+.guide .welcome-study .small span{color:var(--fg-muted);font-weight:500;font-variant-numeric:tabular-nums}
+.guide .welcome-study .bar{max-width:57%;margin:0 0 8px;height:6px;background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.guide .welcome-study h2{max-width:69%;font-size:clamp(25px,2.1vw,32px);line-height:1.2}
+.guide .welcome-study p{font-size:16px}
+.guide .lesson-art{position:absolute;right:2%;top:12%;width:32%;pointer-events:none}
+.guide .lesson-art .work-art{width:100%;max-width:156px}
+.guide .welcome-study .row{margin-top:12px}
+.guide .welcome-study .btn{min-height:48px;flex:0 1 152px;border-radius:10px}
+.guide .welcome-board{background:linear-gradient(110deg,var(--bg-subtle),var(--bg-muted));gap:18px}
+.guide .welcome-board>svg{max-width:47%;flex-basis:47%;width:47%;height:auto}
+.guide .welcome-board .ic{width:17px;height:17px;flex:none;filter:none}
+.guide .welcome-board .board-go{display:inline-flex;align-items:center;font-size:16px;color:var(--accent);font-weight:600}
+.guide .welcome-board h2{font-size:24px}
+.guide .quick-paths{margin-bottom:28px}
+.guide .quick-paths a{justify-content:center;min-height:54px;border:1px solid var(--border-muted);border-radius:11px}
+.guide .quest .qi{border-radius:50%;background:var(--accent-subtle);color:var(--accent)}
+.guide .quest .badge.xp{background:none;color:var(--success);font-family:inherit;font-size:15px;letter-spacing:0;padding:0}
+.guide-hero,.ref-showcase,.guide-directory a,.table-illustration,.missions a{display:flex;gap:18px;align-items:center;color:var(--fg);min-width:0}
+.guide :is(.ref-showcase,.guide-directory a,.missions a,.welcome-board):hover{background-color:var(--accent-subtle);text-decoration:none}
+.guide .ref-showcase{padding:18px 24px 18px 16px;justify-content:space-between;border-radius:18px;background:var(--accent-subtle);margin-bottom:12px}
+.guide-hero b,.guide-directory b,.missions b{display:block;font-size:21px;font-weight:650;line-height:1.25;letter-spacing:-.01em}
+.guide-hero b{font-size:25px}
+.guide-hero span,.guide-directory small,.missions span{display:block;font-size:16px;color:var(--fg-muted);margin-top:6px;line-height:1.4}
+.guide-directory,.missions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.guide-directory a,.missions a{padding:18px 4px;border-bottom:1px solid var(--border-muted)}
+.guide-directory .work-art{width:72px}
+.guide-directory em,.guide-directory .ic,.missions .ic{margin-left:auto;font-style:normal;font-weight:550;color:var(--fg-muted)}
+.missions small{display:block;color:var(--accent);font-size:15px;font-weight:550;margin-bottom:5px}
+.missions .mission-img{background:var(--bg-subtle);padding:4px;border-radius:16px;flex:none}
+.missions a:first-child .mission-img{background:var(--accent-subtle)}
+.guide .mission-list .guide-head{margin-bottom:0}
+.guide .mission-list .h3{font-size:24px}
+.guide .guide-face{display:flex;flex-direction:column;align-items:center;font-size:16px;flex:none;width:62px;gap:4px}
+.guide .guide-face svg{width:100%;height:90px}
+.guide .guide-face small{font-weight:650;font-size:15px}
+.guide .table-illustration{margin:0 0 8px;background:var(--bg-subtle);border-radius:14px;padding:12px 16px}
+.guide .table-illustration .h3{font-size:21px}
+.guide .table-illustration .work-art{width:80px}
+.guide[data-section=tables] .stack-sm>p{margin:0 0 10px}
+.guide [data-table-index] .tbl{font-size:16px}
+.guide [data-table-index] td:first-child{font-size:18px;font-weight:650;color:var(--accent)}
+.guide .formula-lab,.route-lab{padding:16px;background:var(--accent-subtle);border-radius:16px}
+.guide .formula-lab .row,.route-lab .row{display:flex;gap:8px;flex-wrap:wrap}
+.guide .formula-lab .row button,.route-lab .row button{flex:1;background:transparent;border:0;box-shadow:none}
+.guide .formula-lab button[aria-pressed=true],.route-lab button[aria-pressed=true]{background:var(--bg);color:var(--accent);box-shadow:0 1px 5px #1e3d6523}
+.guide .formula-lab output{display:flex;align-items:center;gap:16px;justify-content:center;font-size:28px;line-height:1.2;font-weight:650}
+.guide .formula-lab .work-art{width:80px}
+.guide .formula-lab p,.route-lab p{font-size:17px;line-height:1.5;margin:6px 0}
+.route-lab svg{width:100%;max-width:340px;margin:0 auto;display:block}
+.route-lab{margin-bottom:15px}
+.guide .route-lab b{font-size:21px;line-height:1.3}
+.guide .setting.change-look{flex-wrap:nowrap}
+.guide .setting.change-look .btn,.guide .setting.change-look .t{flex:initial}
+.guide .setting.change-look .btn{margin-left:auto}
+.guide[data-screen=claude] .work-art{width:74px}
+.guide[data-screen=claude] .tabs-in[aria-label="Разборы"]{display:flex;gap:4px;justify-content:space-between;flex-wrap:wrap}
+.guide[data-screen=claude] .tabs-in a{font-size:16px;min-height:42px}
+.guide [data-table-index][hidden]{display:none}
+.guide .page-head:has(+.section-switch){padding-bottom:0;border:0;margin-bottom:14px}
+.guide .section-switch{margin-bottom:14px}
+.guide .school-home .h1{padding:0;border:0}
+@media(max-width:850px),(min-width:1012px) and (max-width:1180px){
+  .guide .welcome,.guide-directory,.missions{grid-template-columns:minmax(0,1fr)}
+  .guide .welcome{gap:14px}
+  .guide .welcome-study{padding:22px}
+  .guide .welcome-study h2{max-width:72%}
+  .guide .welcome-board{padding:18px}
+  .guide .welcome-board>svg{flex-basis:36%;max-width:36%;max-height:142px}
+  .guide .welcome-board h2{font-size:22px}
+  .guide .welcome-board p{margin:6px 0}
+  .guide .guide-head{margin-bottom:16px}
+  .guide-directory a,.missions a{padding-block:16px}
+  .guide-directory a,.guide-hero,.missions a{gap:14px}
+  .guide .ref-showcase{padding:14px 14px 14px 8px;gap:7px}
+  .guide-hero b{font-size:22px}
+  .guide-hero .work-art{width:80px}
+  .guide-directory .work-art{width:60px}
+  .missions .work-art{width:78px}
+  .guide .welcome-study .btn{flex:1;padding-inline:8px}
+  .guide .quick-paths{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guide-directory b,.missions b{font-size:20px}
+  .guide[data-screen=claude] .tabs-in .ic{display:none}
+  .guide[data-screen=claude] .tabs-in a{padding-inline:6px}
+}
+@media(max-width:375px){
+  .guide .guide-head .level{font-size:15px}
+  .guide .guide-head .level .ic,.missions .ic,.guide .ref-showcase>.ic{display:none}
+  .guide .welcome-study{padding:16px}
+  .guide .welcome-study .btn .ic{display:none}
+  .guide .lesson-art{top:26%;width:27%;right:1%}
+  .guide .welcome-study h2{max-width:76%}
+  .guide .welcome-board{padding:14px;gap:12px}
+  .guide .welcome-board .board-go{font-size:15px}
+  .guide .welcome-board h2{font-size:20px}
+  .guide .quick-paths a{font-size:15px}
+  .guide .quick-paths .ic{width:17px}
+  .guide .quick-paths a:last-child{gap:4px}
+  .guide .setting.change-look .t{display:none}
+  .guide[data-screen=claude] .tabs-in a{font-size:15px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .guide-directory .work-art,.missions .work-art,.welcome-board>svg{transition:transform .22s ease-out}
+ .guide-directory a:hover .work-art,.missions a:hover .work-art,.welcome-board:hover>svg{transform:translateY(-3px)}
+}

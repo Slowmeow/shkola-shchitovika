@@ -1,0 +1,145 @@
+/* Общие размеры подложки и поиска. Внутренние панели редактора имеют свою сетку. */
+@media(min-width:1012px){
+  .tabs .tab{height:44px;min-height:42px;font-size:16px;gap:12px}
+  .tabs .tab .ic{width:18px;height:18px}
+  .tabs .side-me{font-size:15px}
+}
+@media(min-width:360px) and (max-width:1011px){.tabs .tab{font-size:clamp(11px,3vw,13px)}}
+.sheet .sheet-head .h3{font-size:20px;line-height:1.28}
+.sheet .search-res .li{padding-block:14px}
+.sheet .search-res .li .t b{font-size:17px}
+.sheet .search-res .li .t span{font-size:15px;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sheet input.inp{min-height:44px;font-size:16px}
+.guide .wrap{font-size:17px;line-height:1.55;overflow-wrap:anywhere}
+.guide .h1{font-size:clamp(26px,3vw,32px);line-height:1.2;letter-spacing:-.02em;text-wrap:pretty}
+.guide .h2,.guide .prose h2{font-size:23px}
+.guide .h3,.guide .sec-title{font-size:20px;line-height:1.3}
+.guide .sec-title{margin-bottom:14px;flex-wrap:wrap}
+.guide .sec-title a{font-size:16px}
+.guide .page-head{margin-bottom:18px;padding-bottom:14px}
+.guide .page-head p,.guide .prose,.guide .small-prose{font-size:17px;line-height:1.6}
+.guide .prose p,.guide .page-head p{max-width:67ch}
+.guide .small,.guide .crumbs,.guide .eyebrow,.guide .card .rf,.guide .li .t span,.guide .cta .t span,.guide .setting .t span{font-size:15px;line-height:1.45}
+.guide .crumbs{flex-wrap:wrap;row-gap:2px}
+.guide .crumbs a{padding:3px 0}
+.guide .badge:not(.xp),.guide .counter{font-size:13px;font-weight:550;flex-shrink:0}
+.guide .wrap .btn{min-height:43px;font-size:16px;padding:8px 14px;white-space:normal;line-height:1.3}
+.guide .wrap .inp{min-height:46px;font-size:16px;min-width:0}
+.guide .list-head{font-size:17px}
+.guide .li{padding-block:15px}
+.guide .li .t b,.guide .acc summary,.guide .setting .t b,.guide .issue b,.guide .qt2{font-size:17px;line-height:1.4}
+.guide .acc summary{padding-block:14px;min-height:52px}
+.guide .card .rt,.guide .cta .t b,.guide .arcade .bd b{font-size:19px;line-height:1.32}
+.guide .card.repo p,.guide .arcade .bd p{font-size:16px;line-height:1.45;margin:6px 0 0}
+.guide .card .rf{flex-wrap:wrap;gap:10px;margin-top:12px}
+.guide .card .rt .counter{margin-left:auto}
+.guide .card .rt .ic,.guide .cta>.ic{color:var(--accent);width:22px;height:22px}
+.guide .grid{gap:16px}
+.guide .grid>*{min-width:0}
+.guide .ill figcaption{font-size:15px}
+.guide .kv{font-size:16px;gap:12px 18px;grid-template-columns:fit-content(40%) minmax(0,1fr)}
+.guide .kv dt{white-space:normal}
+.guide .kv dd{min-width:0}
+.guide .fx{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:clamp(18px,2vw,22px)}
+.guide .field label,.guide table{font-size:16px}
+.guide :where(td,th){line-height:1.42;overflow-wrap:normal}
+.guide .calc-out .num{font-size:22px!important}
+.guide [data-calc] .eyebrow{color:var(--fg);font-size:19px;font-weight:600}
+.guide .school-home .welcome-study h2{font-size:clamp(25px,2.1vw,30px)}
+.guide .welcome-study .small{font-size:16px;font-weight:550}
+.guide .welcome-study .row{margin-top:5px}
+.guide .welcome-study .btn{min-height:46px}
+.guide .welcome-board h2{display:flex;align-items:center;gap:4px;font-size:22px}
+.guide .welcome-board p{font-size:16px;margin:6px 0}
+.guide .welcome-board span{font-size:15px}
+.guide .quick-paths a{font-size:16px;min-height:46px}
+.guide .quest{padding-block:15px}
+.guide .quest .bar{margin-top:8px}
+.guide #qh .small{font-size:14px}
+.guide .section-switch,.guide .table-pick{display:flex;align-items:center;gap:14px;margin:0 0 20px}
+.guide .section-switch a{display:flex;align-items:center;gap:6px;font-size:16px}
+.guide .section-switch .inp{margin-left:auto;width:auto;max-width:55%}
+.guide .table-pick{font-weight:550;font-size:16px;flex-wrap:wrap;gap:6px}
+.guide .table-pick .inp{flex:1 1 270px;max-width:100%;text-overflow:ellipsis;font-weight:400}
+.guide [data-rcat]{text-overflow:ellipsis}
+.guide #glist summary .small{display:block;margin-top:3px}
+.guide .check{font-size:17px;line-height:1.5;gap:14px;align-items:flex-start;padding:12px 0}
+.guide .check+.check{border-top:1px solid var(--border-muted)}
+.guide .check input{width:22px;height:22px;margin-top:2px;flex:none}
+.guide .kv.abbr{row-gap:0}
+.guide .kv.abbr :is(dt,dd){border-top:1px solid var(--border-muted);padding:14px 0}
+.guide .kv.abbr dt{font-size:18px;color:var(--accent)}
+.guide .kv.abbr dd{font-size:17px}
+.guide .practice-links,.guide :is([aria-label="Профиль"],[aria-label="Разборы"]).tabs-in{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;border:0;overflow:visible;margin:16px 0 22px
+}
+.guide .practice-links a,.guide .tabs-in[aria-label="Профиль"] a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:6px 8px;color:var(--fg);font-size:16px;font-weight:500;line-height:1.25;border-radius:7px;white-space:normal}
+.guide .practice-links a[aria-current=page],.guide .tabs-in[aria-label="Профиль"] [aria-selected=true]{font-weight:600;color:var(--accent);background:var(--accent-subtle)}
+.guide .tabs-in[aria-label="Профиль"] [aria-selected=true]:after{display:none}
+.guide .practice-links a:hover{background:var(--bg-subtle)}
+.guide .setting{padding:16px;gap:16px}
+.guide .setting .t span{margin-top:4px}
+.guide .setting .seg button{font-size:16px;min-height:40px}
+.guide .arcade .play{font:600 16px var(--font);letter-spacing:0}
+.guide .opt,.guide .expl{font-size:17px;line-height:1.5}
+.guide .qt{font-size:20px;line-height:1.4}
+@media(max-width:740px){
+  .guide .wrap{padding-top:16px}
+  .guide .page-head{padding-bottom:0;border-bottom:0;margin-bottom:16px}
+  .guide .practice-links,.guide .tabs-in[aria-label="Профиль"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guide .practice-links a,.guide .tabs-in[aria-label="Профиль"] a{justify-content:flex-start}
+  .guide .grid:not(.games):has(>.repo){display:block}
+  .guide .grid>.repo,.guide a.cta[data-go=gear]{display:flex;flex-direction:column;background:none;border:0;border-radius:0;margin:0!important;box-shadow:none;padding:16px 0;border-top:1px solid var(--border-muted);gap:0;min-height:auto}
+  .guide a.cta[data-go=gear]{flex-direction:row;gap:8px;color:var(--fg)}
+  .guide .grid>.repo .rt{width:100%;color:var(--fg)}
+  .guide .grid>.repo p{margin-left:30px}
+  .guide .grid>.repo .rf{margin-left:30px}
+  .guide .setting:has(.inp,.seg,.btn){flex-wrap:wrap;gap:12px}
+  .guide .setting:has(.inp,.seg,.btn) .t{flex:1 1 70%}
+  .guide .setting :is(.inp,.seg,.btn){flex:1 1 100%;max-width:100%!important}
+  .guide .setting .seg button{flex:1;padding-inline:5px}
+  .guide .welcome-board{gap:12px}
+  .guide .welcome-board h2{font-size:21px}
+  .guide .quick-paths a{padding:8px 4px;gap:8px}
+  .guide .quick-paths{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guide .school-home .card.row:has([data-compose]){flex-wrap:wrap!important}
+  .guide .school-home .card.row [data-compose]{flex:1 1 100%}
+  .guide .school-home .quest{padding-inline:10px}
+  .guide .kv.abbr{grid-template-columns:minmax(0,1fr)}
+  .guide .kv.abbr dt{padding-bottom:3px}
+  .guide .kv.abbr dd{border-top:0;padding-top:0}
+  .guide .rule summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .guide .rule summary .badge{justify-self:start}
+  .guide .rule summary span:nth-child(2){grid-column:1}
+  .guide .rule summary:after{grid-column:2;grid-row:1/3}
+  .guide .card .rf{gap:6px}
+}
+@media(max-width:480px){
+  .guide .calc-out .kv{grid-template-columns:minmax(0,1fr);gap:3px}
+  .guide .calc-out dt:not(:first-child){margin-top:14px}
+  .guide .section-switch a .ic,.guide .school-home #qh .small{display:none}
+  .guide .section-switch{gap:6px}
+  .guide .li,.guide .acc summary{padding-inline:12px}
+}
+@media(max-width:370px){
+  .guide .setting{padding:14px 12px}
+  .guide .practice-links .ic,.guide .tabs-in[aria-label="Профиль"] .ic{display:none}
+  .guide .quick-paths a{font-size:15px;gap:6px}
+  .guide .welcome-study .btn{flex:auto;padding-inline:8px}
+  .guide .welcome-board svg{flex-basis:37%;max-width:37%}
+  .guide .welcome-board span{display:block}
+  .guide .quest .qi{display:none}
+  .guide .quest{grid-template-columns:1fr auto}
+}
+.cad-manager .vol-head #cad-title{font-size:22px}
+.cad-manager h3{font-size:18px;margin-block:16px 8px}
+.cad-manager :is(.cad-list div,.cad-local,p,small){font-size:16px}
+.cad-manager .cad-local summary{cursor:pointer;padding:9px 0;color:var(--accent);font-weight:550}
+.cad-manager .cad-list b{font-size:15px}
+.cad-manager .cad-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0;text-align:center;line-height:1.3;font-size:15px;color:var(--fg-muted)}
+.cad-manager .cad-summary div+div{border-left:1px solid var(--border)}
+.cad-manager .cad-summary b{display:block;font-size:26px;color:var(--fg);margin-bottom:5px}
+.cad-manager .vol-actions .btn{font-size:16px;flex:1}
+.vol-info .vol-spec,.vol-info select,.vol-info p{font-size:16px}
+.vol-info .cad-kind{font-size:15px}
+@media(max-width:760px){.vol-info .vol-spec,.vol-info .vol-tips p,.vol-info .cad-kind{font-size:14px}}

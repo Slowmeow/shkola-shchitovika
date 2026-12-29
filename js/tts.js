@@ -247,11 +247,11 @@
       ${sy && n ? `<div class="tts-bar">${ib('data-tts-pp', 'skipb', 'На абзац назад')}${ib('data-tts-pc', 'prev', 'На фразу назад')}<button class="btn primary" type="button" data-tts-play></button>${ib('data-tts-nc', 'next', 'На фразу вперёд')}${ib('data-tts-np', 'skipf', 'На абзац вперёд')}</div>
         <div><input class="tts-seek" id="ttsPos" type="range" min="0" max="${Math.max(0, n - 1)}" step="1" value="${state.i}" aria-label="Место в тексте">
         <div class="row small muted" style="justify-content:space-between"><span data-tts-where></span><button class="btn sm" type="button" data-tts-restart>${S.icon('refresh')}С начала</button></div></div>
-        <p class="small muted" data-tts-status></p>
+        <p class="small muted" data-tts-status role="status"></p>
         <div class="tts-bar"><label class="small muted" for="ttsRate">Скорость</label><input id="ttsRate" type="range" min="0.6" max="1.8" step="0.1" value="${rate}" style="flex:1;min-width:90px;accent-color:var(--accent)"><span class="mono small" data-tts-rate>${rate.toFixed(1)}×</span></div>
+        <div class="tts-text" id="ttsView" tabindex="0" role="region" aria-label="Текст озвучки">${textHTML}</div>
         <div class="tts-bar"><label class="small muted" for="ttsVoice">Голос</label><select class="inp" id="ttsVoice" style="flex:1;min-width:0;width:auto"></select><button class="btn" type="button" data-tts-try>${S.icon('volume')}Проба</button></div>
-        ${HELP}
-        <div class="tts-text" id="ttsView">${textHTML}</div>` : `<div class="flash warn">${sy ? 'На этой странице нет текста для чтения.' : 'В этом браузере нет встроенной озвучки. Скопируй текст и вставь в любое приложение для чтения вслух.'}</div>`}
+        ${HELP}` : `<div class="flash warn">${sy ? 'На этой странице нет текста для чтения.' : 'В этом браузере нет встроенной озвучки. Скопируй текст и вставь в любое приложение для чтения вслух.'}</div>`}
       <textarea class="inp" id="ttsPlainView" readonly ${sy && n ? 'hidden ' : ''}style="min-height:40vh;font-size:14px;line-height:1.6">${esc(sy && n ? plain : spoken.join('\n\n'))}</textarea>
       <div class="row"><button class="btn" type="button" data-tts-copy>${S.icon('copy')}Скопировать текст</button><button class="btn" type="button" data-tts-save>${S.icon('download')}Скачать .txt</button>${sy && n ? '<label class="check small" style="align-items:center"><input type="checkbox" id="ttsPlain"><span>Сокращения как есть</span></label>' : ''}</div>
       <p class="small muted">${sy && n ? 'Нажми на любую фразу в тексте — чтение начнётся с неё. Место, где ты остановился, запоминается для каждой страницы. ' : ''}Текст подготовлен для озвучки: сокращения, единицы и формулы расписаны словами.</p></div>`, {
@@ -278,10 +278,12 @@
           const i = Math.min(state.i, n - 1);
           seek.value = i;
           where.textContent = whereText(state.i);
+          seek.setAttribute('aria-valuetext',where.textContent);
           if (lit) lit.classList.remove('on');
           lit = view.querySelector(`[data-c="${i}"]`);
           if (lit) { lit.classList.add('on'); if (scroll) view.scrollTo({ top: Math.max(0, lit.offsetTop - view.clientHeight / 3), behavior: scroll === 'now' ? 'auto' : 'smooth' }); }
           playBtn.innerHTML = state.playing ? S.icon('pause') + 'Пауза' : S.icon('play') + (state.i ? 'Продолжить' : 'Слушать');
+          playBtn.setAttribute('aria-label',playBtn.textContent.trim());
         };
         const speak = () => {
           const g = state.gen;

@@ -44,17 +44,23 @@ function check(name, cfg) {
   R.lines.forEach((l) => {
     if (!(l.In > 0)) fail(name, `линия ${l.name}: нет номинала`);
     if (!K.sections.includes(l.s)) fail(name, `линия ${l.name}: нестандартное сечение ${l.s}`);
-    if (l.In > l.iz && !R.checks.some((c) => c.level === 'err' && c.text.includes(l.name))) fail(name, `линия ${l.name}: ${l.In} А на ${l.s} мм² без ошибки в проверках`);
+    const external = !['spare','sauna'].includes(l.kind);
+    if (external !== !l.cableStatus) fail(name, `линия ${l.name}: неверная граница расчёта кабеля`);
+    if (external && l.In > l.iz && !R.checks.some((c) => c.level === 'err' && c.text.includes(l.name))) fail(name, `линия ${l.name}: ${l.In} А на ${l.s} мм² без ошибки в проверках`);
     if (l.how === 'grp') {
       const wiring = R.wires.filter((w) => w.cond === 'N');
       if (l.dev.poles !== 2 || !wiring.some((w) => w.to.dev === l.dev.id && w.to.term === 'N' && w.from.bus)
-        || !wiring.some((w) => w.from.dev === l.dev.id && w.from.term === 'N>' && w.to.line === l.id))
+        || external !== wiring.some((w) => w.from.dev === l.dev.id && w.from.term === 'N>' && w.to.line === l.id))
         fail(name, 'нейтраль группы не проходит через её двухполюсный автомат');
     }
-    if (!isFinite(l.I) || !isFinite(l.du)) fail(name, `линия ${l.name}: ток или потеря не число`);
+    if (!Number.isFinite(l.I) || (external && ![l.du,l.iz,l.ik].every(Number.isFinite))) fail(name, `линия ${l.name}: ток или потеря не число`);
+    if (!external && ([l.du,l.iz,l.ik].some(v=>v!==null) || R.wires.some(w=>w.to.line===l.id))) fail(name, `линия ${l.name}: появился неподтверждённый кабель`);
   });
-  // 5. каждая линия получила аппарат и кабель
-  R.lines.forEach((l) => { if (!R.cables.some((c) => c.line.id === l.id)) fail(name, `линия ${l.name}: нет кабеля в щите`); });
+  // 5. аппарат есть у каждой линии, кабель только при известной трассе
+  R.lines.forEach((l) => {
+    if (!l.dev || !devById.has(l.dev.id)) fail(name, `линия ${l.name}: нет аппарата`);
+    if (R.cables.some((c) => c.line.id === l.id) !== !l.cableStatus) fail(name, `линия ${l.name}: несогласованный кабель в щите`);
+  });
   // 6. шаги: подсветка ссылается на существующее
   R.steps.forEach((s, i) => {
     const hl = s.hl || {};

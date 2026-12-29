@@ -34,7 +34,7 @@
       params: [['FR', 'огнестойкость (Fire Resistant)'], ['LS', 'пониженное дымо- и газовыделение']],
       choose: ['Только для систем противопожарной защиты — по проекту.', 'Огнестойкой должна быть вся кабельная линия: кабель, крепления и коробки.'],
       mistakes: ['Крепить огнестойкий кабель пластиковыми клипсами: при пожаре они расплавятся, и кабель упадёт.'],
-      norm: 'ГОСТ 31565-2012; СП 6.13130.2021', lesson: 'cables',
+      norm: 'ГОСТ 31565-2012; СП 6.13130.2025', lesson: 'cables',
       cards: [['Для чего применяют кабели с индексом FR?', 'Для цепей, которые должны работать при пожаре: сигнализация, оповещение, противодымная вентиляция, пожарные насосы, аварийное освещение.']] },
     { id: 'nym', cat: 'cable', name: 'NYM', alt: 'кабель по немецкой маркировке',
       what: 'Медный кабель в ПВХ-изоляции и ПВХ-оболочке, между жилами — мягкое заполнение. Буквы по немецкой системе: N — по нормам VDE, Y — ПВХ, M — провод в оболочке. Круглый, удобно вводится в коробки через сальники.',
@@ -376,14 +376,13 @@
     render(arg) {
       const [a, b] = String(arg || '').split(/\.(.+)/);
       if (!a) return `<div class="wrap">${crumbs([['Справочник', 'ref'], ['Оборудование', null]])}
-        <div class="page-head" style="margin-top:8px"><h1 class="h1">Оборудование</h1><p class="muted">Всё, с чем работает электрик: что это, как устроено, что написано на маркировке, как выбрать и где ошибаются. Плюс интерактивные схемы и твои собственные паспорта.</p></div>
-        <h2 class="h3" style="margin-bottom:8px">Разделы</h2>
+        <div class="page-head" style="margin-top:8px"><h1 class="h1">Оборудование</h1></div>
         <div class="grid">${S.gearCats.map(([id, t, ic, d]) => `<a class="card repo" href="${id === 'modular' ? '#ref.devices' : '#gear.' + id}" data-go="${id === 'modular' ? 'ref.devices' : 'gear.' + id}" style="min-height:0"><span class="rt">${S.icon(ic)}${esc(t)}<span class="counter" style="margin-left:auto">${id === 'modular' ? (S.devices || []).length : S.gear.filter((g) => g.cat === id).length}</span></span><p>${esc(d)}</p></a>`).join('')}</div>
         <h2 class="h3" style="margin:22px 0 8px">Наглядно</h2>
         <div class="list">${tools.map(([id, t, d]) => `<a class="li" href="#gear.${id}" data-go="gear.${id}">${S.icon(id === 'my' ? 'camera' : 'eye')}<span class="t"><b>${esc(t)}</b><span>${esc(d)}</span></span>${S.icon('next')}</a>`).join('')}</div>
         ${S.anki ? S.anki.box(null, ', подколода «82 Оборудование»') : ''}</div>`;
       if (a === 'curves') return `<div class="wrap">${crumbs([['Оборудование', 'gear'], ['Характеристики B, C, D', null]])}<div class="page-head" style="margin-top:8px"><h1 class="h1">Характеристики B, C, D</h1><p class="muted">Выбери тип и передвинь ползунок тока — график покажет, отключит ли автомат и как быстро.</p></div>${G.mcbWidget('C')}
-        <div class="prose" style="margin-top:16px"><h2>Где что применяют</h2><ul><li><b>B</b> — длинные линии и линии с малым током КЗ, освещение, нагреватели: мгновенное срабатывание уже при 3–5·In.</li><li><b>C</b> — большинство групп в домах и офисах: выдерживает умеренные пусковые токи.</li><li><b>D</b> — двигатели, трансформаторы, сварка: большие пусковые токи не вызывают отключения, но нужна малая петля фаза–нуль, чтобы ток КЗ превысил 10–20·In.</li></ul><p>${S.B ? S.B.go('lesson.three-troubles', 'Урок об аварийных режимах') : ''}</p></div></div>`;
+        <div class="prose" style="margin-top:16px"><h2>Как выбрать характеристику</h2><ul><li><b>B</b> — нижний диапазон. При меньшем токе КЗ легче обеспечить быстрое отключение, но возможна реакция на пуск.</li><li><b>C</b> — промежуточный диапазон. У C16 верхняя граница 160 А против 80 А у B16.</li><li><b>D</b> — для проверки мгновенного расцепления берут 20·In. Проверь, хватит ли тока КЗ и выдержит ли аппарат пуск по току и времени.</li></ul><p>${S.B ? S.B.go('lesson.three-troubles', 'Урок об аварийных режимах') : ''}</p></div></div>`;
       if (a === 'rcd-types') return `<div class="wrap">${crumbs([['Оборудование', 'gear'], ['Типы УЗО', null]])}<div class="page-head" style="margin-top:8px"><h1 class="h1">Типы УЗО: AC, A, F, B</h1></div>${G.rcdTypes()}</div>`;
       if (a === 'ip') return `<div class="wrap">${crumbs([['Оборудование', 'gear'], ['IP', null]])}<div class="page-head" style="margin-top:8px"><h1 class="h1">Степень защиты IP</h1></div>${G.ipWidget()}</div>`;
       if (a === 'cable-code') return `<div class="wrap">${crumbs([['Оборудование', 'gear'], ['Маркировка кабеля', null]])}<div class="page-head" style="margin-top:8px"><h1 class="h1">Маркировка кабеля</h1></div>${G.cableWidget()}</div>`;

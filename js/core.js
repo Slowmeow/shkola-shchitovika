@@ -516,6 +516,9 @@
     /* каждому экрану — чистый контейнер: обработчики, которые прошлый экран повесил на #view, не ловят клики нового */
     const old = S.$('#view');
     const root = old.cloneNode(false);
+    root.dataset.screen = r.name;
+    root.classList.toggle('guide', ['home','ref','lab','products','device','gear','formula','norm','field','profile','practice','game','project','photos','claude'].includes(r.name));
+    root.dataset.section = (r.arg || '').split('.')[0];
     old.replaceWith(root);
     let html = '';
     try { html = v.render(r.arg); } catch (e) { console.error(e); html = `<div class="wrap"><div class="empty">Не получилось открыть этот раздел. ${S.esc(e.message)}</div></div>`; }

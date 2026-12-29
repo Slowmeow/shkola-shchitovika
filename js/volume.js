@@ -15,6 +15,7 @@
     });
     return loader;
   }
+  S.loadThree=three;
   S.cubeIcon='<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 22 7.5v9L12 22 2 16.5v-9ZM2 7.5 12 13l10-5.5M12 13v9"/></svg>';
   const clone=v=>JSON.parse(JSON.stringify(v));
   const esc=v=>S.esc(String(v??''));
@@ -41,6 +42,7 @@
         <button class="btn" data-vredo title="Повторить перенос · Ctrl+Y" aria-label="Повторить" disabled>↷</button>
       </div>
       <button class="btn" data-vwire aria-pressed="true">${S.icon('cable')}Провода</button>
+      <button class="btn" data-cad-open title="Локальные модели корпусов" disabled>Модели</button>
       <button class="btn primary" data-vapply disabled ${edit?'':'hidden'}>Применить</button>
     </div>
     <div class="vol-body">
@@ -57,7 +59,18 @@
         <div data-vdetail></div>
         <div class="vol-tips"><p data-vhint></p><p>${opts.blocked?'В проекте есть ошибки. Перенос отключён. ':''}Учебная модель. Глубина, форма клемм и изгибы проводов условны.</p></div>
       </aside>
-    </div>`;
+    </div>
+    <dialog class="cad-manager" aria-labelledby="cad-title">
+      <div class="vol-head"><b id="cad-title">Модели корпусов</b><button class="btn" data-cad-close aria-label="Закрыть библиотеку">${S.icon('x')}</button></div>
+      <div data-cad-report></div>
+      <details class="cad-local"><summary>О размерах и хранении</summary>Файл .shkcad хранится в браузере. Для совпадения нужны серия и число полюсов. Габаритная модель передаёт только общий размер корпуса. Ширина в щите подогнана под шаг рейки.</details>
+      <input type="file" accept=".shkcad" hidden data-cad-file>
+      <div class="vol-actions">
+        <button class="btn primary" data-cad-choose>Выбрать файл</button>
+        <button class="btn" data-cad-toggle hidden>Отключить</button>
+      </div>
+      <div role="status" data-cad-status></div>
+    </dialog>`;
     document.body.append(dialog);
     dialog.showModal();
     const q=s=>dialog.querySelector(s),wait=q('.vol-wait'),frame=q('.vol-render'),toast=q('.vol-toast');
@@ -84,7 +97,10 @@
       for(const b of dialog.querySelectorAll('.vol-tools button,.vol-work button,.vol-info button,select'))b.disabled=true;
     };
     try{
-      const T=await three();if(destroyed)return;
+      const [T,initialCad]=await Promise.all([three(),S.cad.start(P).catch(()=>null)]);
+      if(destroyed)return;
+      let session=initialCad||S.cad.empty(),cadActive=!!session.count;
+      if(!initialCad)say('Библиотека недоступна. Загружены учебные корпуса.',5200);
       renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
       renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
       renderer.outputColorSpace=T.SRGBColorSpace;
@@ -117,6 +133,7 @@
       ctx.fillStyle=grad;ctx.fillRect(0,0,64,128);
       const studio=new T.CanvasTexture(env);studio.colorSpace=T.SRGBColorSpace;studio.mapping=T.EquirectangularReflectionMapping;
       scene.environment=studio;
+      const cadBox=q('.cad-manager'),cadOpen=q('[data-cad-open]'),cadFile=q('[data-cad-file]'),cadStatus=q('[data-cad-status]');
       const picker=new T.Raycaster(),plane=new T.Plane(new V(0,0,1),-45);
       let model,boxHelper,selected=opts.selected||'',mode='orbit',wires=true,alone=false,traced='';
       let yaw=-.40,tilt=.34,scale=1,span=1,raf=0,anim=0,place=null;
@@ -170,7 +187,7 @@
         const g=K.devGeo(d);return new V(g.x+g.w/2,-g.y-g.h/2,43);
       };
       function pose(id){
-        const [a,b]=({home:alone?[-.43,.2]:[-.40,.34],flat:[0,0],top:[0,1.06]})[id];
+        const [a,b]=({home:alone?[-.43,.152]:[-.40,.34],flat:[0,0],top:[0,1.06]})[id];
         for(const z of dialog.querySelectorAll('[data-pose]'))z.setAttribute('aria-pressed',String(z.dataset.pose===id));
         fly(a,b,1,alone?focusPoint(dev()):center);
       }
@@ -228,11 +245,13 @@
           <option value="">Проследить провод (${attached.length})</option>
           ${attached.map(w=>`<option value="${esc(w.id)}" ${w.id===traced?'selected':''}>${esc(K.endName(P,w.a))} ↔ ${esc(K.endName(P,w.b))} · ${esc(w.cond||K.wireColor(w))}</option>`).join('')}
         </select>`;
+        const shape=model.lookup.get(d.id)?.userData.cad;
+        const origin=shape?(shape.approx?'По размеру':'Корпус из STEP'):'Учебный корпус';
         const rating=[d.In?(d.curve||'')+d.In+' А':'',d.ma?d.ma+' мА':'',d.cls||''].filter(Boolean).join(' · ');
         area.innerHTML=`<h3>${esc(d.id)} · ${esc(d.label||K.faceOf(d)||K.devName(d))}</h3>
-          <p>${esc(K.devName(d))}</p>
+          <p>${esc(K.devName(d))}<span class="cad-kind">${origin}${shape?' · '+shape.size.map(x=>S.fmt(x,1)).join(' × ')+' мм':''}</span></p>
           <div class="vol-spec">Рейка ${d.row+1} · Место ${S.fmt(d.x+1,1)} · ${S.fmt(d.w,1)} мод.${rating?' · '+esc(rating):''}</div>
-          <div class="vol-actions"><button class="btn" data-zoomdev>Крупно</button><button class="btn" aria-pressed="${alone}" data-solo>${alone?'К щиту':'Отдельно'}</button></div>${selector}`;
+          <div class="vol-actions"><button class="btn" data-zoomdev>Крупно</button><button class="btn" aria-pressed="${alone}" data-solo>${alone?'К щиту':'Отдельно'}</button>${S.docLink?.(d)||''}</div>${selector}`;
         const trace=q('[data-trace]');
         if(trace)trace.onchange=()=>{
           traced=trace.value;
@@ -263,21 +282,31 @@
       function setMode(m){
         if(m==='move'&&(!edit||alone))return;
         mode=m;
-        q('[data-vhint]').textContent=({orbit:'Веди по щиту, чтобы повернуть. Нажми на аппарат для выбора, дважды для приближения.',pan:'Веди по щиту, чтобы сдвинуть изображение. Колесо и два пальца меняют масштаб.',move:'Перетащи аппарат на свободное место. Гребёнка движется вместе с группой. После переноса нажми «Применить».'})[m];
+        q('[data-vhint]').textContent=({orbit:alone?'Вращай аппарат, чтобы осмотреть заднюю защёлку и клеммы.':'Веди пальцем или мышью, чтобы повернуть щит. Двойное нажатие приближает аппарат.',pan:'Веди по щиту, чтобы сдвинуть изображение. Колесо и два пальца меняют масштаб.',move:'Перетащи аппарат на свободное место. Гребёнка движется вместе с группой. После переноса нажми «Применить».'})[m];
         for(const b of dialog.querySelectorAll('[data-mode]')){
           b.disabled=alone&&b.dataset.mode==='move';b.setAttribute('aria-pressed',String(b.dataset.mode===m));
         }
         frame.dataset.mode=m;
       }
       function isolate(flag){
-        traced='';alone=flag&&!!dev();fit();setMode('orbit');visibility();details();
+        const oldSpan=span;
+        traced='';alone=flag&&!!dev();fit();scale*=span/oldSpan;
+        setMode('orbit');visibility();details();
         pose('home');
       }
       function make(){
         K.sync(P);
-        const next=S.volumeModel(P,T);
-        if(model){scene.remove(model.root);model.dispose();}
-        model=next;scene.add(model.root);fit();visibility();details();historyUI();
+        const current=cadActive?session:null;
+        if(model&&model.session===current)model.relocate();
+        else{
+          const next=S.volumeModel(P,T,current);
+          if(model){scene.remove(model.root);model.dispose();}
+          model=next;scene.add(model.root);
+        }
+        fit();visibility();details();historyUI();
+        cadOpen.disabled=false;
+        cadOpen.classList.toggle('has-cad',cadActive);
+        cadOpen.title=cadActive?'Моделей в библиотеке — '+session.count:'Подключить локальную библиотеку моделей';
       }
       function restore(from,to){
         if(!from.length||gesture)return;
@@ -341,7 +370,7 @@
         target.add(new V(-dx*m,dy*m,0).applyQuaternion(camera.quaternion));schedule();
       }
       function turn(dx,dy){
-        yaw=S.clamp(yaw-dx*.008,-1.47,1.47);
+        yaw=alone?Math.atan2(Math.sin(yaw-dx*.008),Math.cos(yaw-dx*.008)):S.clamp(yaw-dx*.008,-1.47,1.47);
         tilt=S.clamp(tilt+dy*.008,-1.44,1.44);
         dialog.querySelectorAll('[data-pose]').forEach(b=>b.setAttribute('aria-pressed','false'));schedule();
       }
@@ -411,6 +440,7 @@
       };
       dialog.onkeydown=e=>{
         e.stopPropagation();
+        if(cadBox.open)return;
         if(e.key==='Escape'){
           e.preventDefault();
           if(gesture){finishMove(true);gesture=null;pointers.clear();frame.classList.remove('vol-down');}
@@ -433,8 +463,50 @@
         renderer.setSize(frame.clientWidth,frame.clientHeight,false);fit();schedule();
       }
       const ro=new ResizeObserver(resize);ro.observe(frame);
-      cleanup=()=>{ro.disconnect();stop();cancelAnimationFrame(raf);model?.dispose();studio.dispose();
+      cleanup=()=>{if(cadBox.open)cadBox.close();ro.disconnect();stop();cancelAnimationFrame(raf);model?.dispose();studio.dispose();
         sun.shadow.dispose();if(boxHelper){boxHelper.material.dispose();boxHelper.geometry.dispose();}};
+      function cadReport(){
+        const driven=model.devices.filter(m=>m.userData.cad);
+        const live=driven.filter(m=>!m.userData.cad.approx).length;
+        const coarse=driven.length-live;
+        const list=new Map();
+        for(const d of P.devs){
+          const c=model.lookup.get(d.id)?.userData.cad;
+          const name=[d.brand==='gen'?'':S.edLib.BRANDS[d.brand]?.name,K.faceOf(d)||K.spec(d)?.series||d.id,d.poles>1?d.poles+'P':''].filter(Boolean).join(' ');
+          const status=c?(c.approx?'По размеру':'По серии'):'Учебная модель';
+          const k=name+' / '+status;
+          if(!list.has(k))list.set(k,{name,status,n:0});
+          list.get(k).n++;
+        }
+        q('[data-cad-report]').innerHTML=`<h3>${cadActive?'В библиотеке '+session.count+' '+S.plural(session.count,'модель','модели','моделей'):'Учебные корпуса'}</h3>
+          ${cadActive?`<div class="cad-summary"><div><b>${live}</b>По серии</div><div><b>${coarse}</b>По размеру</div><div><b>${P.devs.length-driven.length}</b>Учебные</div></div>`:'<p>Выбери файл .shkcad, чтобы увидеть заводские корпуса в этом щите.</p>'}
+          <div class="cad-list">${[...list.values()].map(({name,status,n})=>`<div><span>${esc(name)} × ${n}</span><b>${status}</b></div>`).join('')}</div>
+          ${cadActive?'<small>Маркировка и подключения учебные.</small>':''}`;
+        q('[data-cad-choose]').textContent=session.count?'Заменить файл':'Выбрать файл';
+        q('[data-cad-toggle]').hidden=!session.count;
+        q('[data-cad-toggle]').textContent=cadActive?'Отключить':'Включить';
+      }
+      cadOpen.onclick=()=>{if(!gesture){cadReport();cadStatus.textContent='';cadBox.showModal();}};
+      q('[data-cad-close]').onclick=()=>cadBox.close();
+      cadBox.oncancel=e=>{e.preventDefault();cadBox.close();};
+      cadBox.onclick=e=>e.stopPropagation();
+      q('[data-cad-choose]').onclick=()=>cadFile.click();
+      q('[data-cad-toggle]').onclick=()=>{
+        cadActive=!cadActive;make();cadBox.close();say(cadActive?'Библиотека включена':'Учебные корпуса до закрытия 3D');
+      };
+      cadFile.onchange=async()=>{
+        const file=cadFile.files[0];if(!file)return;
+        cadStatus.textContent='Проверяю библиотеку…';
+        const actions=cadBox.querySelectorAll('button');
+        actions.forEach(b=>b.disabled=true);
+        try{
+          const next=await S.cad.install(P,file);
+          if(destroyed)return;
+          session=next;cadActive=true;make();cadReport();cadBox.close();
+          say(next.temporary?'Библиотека загружена на время сеанса':'Подключено моделей — '+session.count);
+        }catch(e){cadStatus.textContent='Не удалось открыть библиотеку. Выбери исправный файл .shkcad.';}
+        finally{actions.forEach(b=>b.disabled=false);cadFile.value='';}
+      };
       const save=q('[data-vexport]');
       save.disabled=false;
       save.onclick=async()=>{

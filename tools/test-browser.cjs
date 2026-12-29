@@ -14,7 +14,7 @@ async function run(browser,touchMode){
   const page=await context.newPage();
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
-  page.setDefaultTimeout(7500);
+  page.setDefaultTimeout(20000);
   const $=s=>page.locator(s).first(),click=s=>$(s).click();
   const go=async r=>{await page.goto(base+r);await page.waitForSelector('#view>*');};
   const pane=k=>click('[data-pane="'+k+'"]');

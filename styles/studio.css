@@ -1,0 +1,194 @@
+/* Конструктор и панель сборки. Общие цвета и шрифты — из темы приложения. */
+.bench .h3,.ed-wrap .ed-report .h3{font-size:21px;line-height:1.28;margin:0}
+.bench .small,.bench .st-info,.bench .st-load p,.ed-wrap .small,.line-settings .small{font-size:15px;line-height:1.5}
+.bench .btn,.bench .seg button,.bench .bench-tabs button,.line-settings .btn{font-size:16px;min-height:42px}
+.bench .bench-tabs{gap:4px}
+.bench .bench-tabs button{padding-inline:13px;font-weight:550}
+.bench .counter{font-size:13px;min-width:20px}
+.bench .bench-bar #bName{font-size:18px;font-weight:550}
+.bench .bench-title :is([data-undo],[data-redo]){font-size:23px}
+.bench .icon-btn .ic{width:18px;height:18px}
+.line-settings .form-grid{align-items:end}
+.bench #bPane .field :is(label,.lab),.line-settings .field label{font-size:16px;line-height:1.35}
+.bench .field .inp,.line-settings .inp{min-height:44px;font-size:16px;width:100%;min-width:0}
+.bench #bPane :is(.input-settings,.protection){gap:18px 24px;align-items:end}
+.bench .input-settings .seg{display:flex}
+.bench .input-settings .seg button{flex:1}
+.bench .seg button{min-height:36px}
+.bench :is(.check,details.acc summary),.line-settings details.acc summary{font-size:16px}
+.bench .bench-rule{height:1px;border:0;background:var(--border);margin:8px 0 2px}
+.bench #bPane>.stack>.h3{margin-top:5px}
+.bench .bench-summary{display:flex;align-items:center;gap:14px 28px;flex-wrap:wrap;background:var(--bg-subtle);border-block:1px solid var(--border);padding:16px 18px;font-variant-numeric:tabular-nums}
+#bPane .bench-summary[data-quick]{border-color:var(--border);background:var(--bg-subtle)}
+.bench-summary>div{flex:1 0 auto;min-width:0}
+.bench-summary span,.bench .estimate-head [data-progress]{display:block;color:var(--fg-muted);font-size:15px}
+.bench-summary b,.bench .estimate-head [data-cost]{display:block;font-size:22px;line-height:1.4;font-weight:650;overflow-wrap:anywhere}
+.bench-summary .btn{border-color:var(--border);color:var(--danger);background:var(--bg)}
+.bench .line-list{border-block:1px solid var(--border)}
+.bench .line-item{display:flex;gap:1px;padding:3px 0;border:0;border-bottom:1px solid var(--border-muted);border-radius:0}
+.bench .line-item:last-child{border:0}
+.bench .line-open{display:grid;grid-template-columns:38px minmax(0,1.3fr) minmax(0,1fr) 28px;align-items:center;gap:6px 12px;flex:1;min-width:0;padding:12px 0;background:none;color:var(--fg);border:0;border-radius:5px;text-align:left;cursor:pointer}
+.bench .line-open:hover,.bench .line-open:focus-visible{background:var(--bg-subtle)}
+.bench .line-open>.ic{width:18px;height:18px;color:var(--fg-muted);justify-self:center}
+.bench .line-item .icon-btn,.bench .st-circuit .icon-btn{width:42px;height:42px;flex-shrink:0}
+.bench .line-about,.bench .line-spec{font-size:15px;line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bench .line-about b{font-size:17px;font-weight:600;display:block}
+.bench .line-about span{color:var(--fg-muted)}
+.bench .line-spec{font-size:16px}
+.bench .st-head>b,.bench .step-card .h3{font-size:19px;line-height:1.35}
+.bench .st-visual>.st-head>b{font-size:17px}
+.bench .st-head .btn,.bench .st-tools [data-wires]{font-size:15px}
+.bench .st-focus b{font-size:16px;font-weight:600}
+.bench .st-focus small,.bench .st-focus>span:first-child{font-size:14px}
+.bench .st-focus>span:last-child,.bench .st-inspector>div:last-child{min-width:0}
+.bench .st-phase,.bench .st-total,.bench .st-total small,.bench .steps-nav [data-number]{font-size:16px}
+.bench .st-total b{font-size:26px}
+.bench .st-phase span{font-variant-numeric:tabular-nums;font-weight:550}
+.bench .st-circuit{min-height:62px}
+.bench .st-switch{min-width:44px;justify-content:center}
+.bench .st-numbers,.line-settings .st-numbers{font-size:15px;gap:14px}
+.bench .st-numbers b,.line-settings .st-numbers b{font-size:18px}
+.bench .guided .step-card p{font-size:17px;line-height:1.55}
+.bench .guided .step-card .n{font-size:15px}
+.bench .steps-nav button{min-width:44px}
+.bench .steps-nav input{min-width:0}
+:is(.bench,.ed-wrap) .bench-report{padding:10px 0 12px}
+:is(.bench,.ed-wrap) .bench-report h3{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:650;margin:0 0 8px;line-height:1.4}
+:is(.bench,.ed-wrap) .bench-report h3 span{color:var(--fg-muted);font-size:16px}
+:is(.bench,.ed-wrap) .bench-report .check-row{font-size:16px;line-height:1.5;padding:11px 6px;border:0;border-bottom:1px solid var(--border-muted);border-radius:0;background:none;overflow-wrap:anywhere}
+:is(.bench,.ed-wrap) .bench-report .check-row:is(.warn,.err){padding-inline:14px;border-inline-start:3px solid var(--attention);background:color-mix(in srgb,var(--attention-subtle) 46%,var(--bg))}
+:is(.bench,.ed-wrap) .bench-report .check-row.err{background:var(--danger-subtle);border-inline-start-color:var(--danger)}
+:is(.bench,.ed-wrap) .bench-report .check-row .ic{width:19px;height:19px}
+:is(.bench,.ed-wrap) .bench-report .check-row.ok .ic{color:var(--success)}
+:is(.bench,.ed-wrap) .bench-report .check-row .ref{margin-top:6px;font-size:14px}
+:is(.bench,.ed-wrap) .bench-report.note .check-row{color:var(--fg-muted)}
+:is(.bench,.ed-wrap) table.tbl{font-size:15px;line-height:1.45}
+:is(.bench,.ed-wrap) .tbl caption{font-size:14px;line-height:1.5}
+:is(.bench,.ed-wrap) .tbl :is(th,td){padding:10px}
+:is(.bench,.ed-wrap) .tbl .mono{font-size:14px}
+.bench .estimate-head{gap:10px}
+.bench .estimate-head>div{min-width:0}
+.bench .estimate-head [data-cost]{font-size:25px}
+.bench .st-cost,.bench .cost-columns{display:grid;align-items:center;gap:14px;grid-template-columns:minmax(0,1fr) 165px 142px 150px;padding:13px 10px}
+.bench .cost-columns{font-weight:550;font-size:15px;background:var(--bg-subtle);border-block:1px solid var(--border)}
+.bench .cost-columns span:last-child{text-align:right}
+.bench .st-cost>span{font-size:16px;font-weight:550;line-height:1.45}
+.bench .st-cost small{font-size:15px;font-weight:400}
+.bench .st-cost b{font-size:17px;font-variant-numeric:tabular-nums}
+.bench .st-cost label{min-width:0}
+.bench .st-cost label span{display:none}
+.bench .st-cost .inp{min-width:0;width:100%;font-size:16px;min-height:43px}
+.bench .st-cost:focus-within{background:var(--bg-subtle)}
+/* Не меняем сетку рабочей области и обработку жестов на чертеже. */
+#view .ed-wrap .ed-kind{font-size:15px;font-weight:600;color:var(--fg);line-height:1.45;margin:10px 0 6px}
+#view .ed-wrap .ed-card[data-sid]{display:grid;grid-template-columns:38px minmax(0,1fr);align-content:center;gap:2px 8px;padding:10px 8px;margin-bottom:7px;line-height:1.4}
+#view .ed-wrap .ed-card[data-sid] .ed-preview{grid-row:1/4;align-self:center;float:none;margin:0}
+#view .ed-wrap .ed-card[data-sid]>:is(b,span){grid-column:2;overflow-wrap:anywhere}
+#view .ed-wrap .ed-card b{font-size:15px}
+#view .ed-wrap .ed-card span,#view .ed-wrap .ed-card .w{font-size:14px;line-height:1.4}
+#view .ed-wrap .ed-filters{grid-template-columns:1fr 1fr 36px}
+#view .ed-wrap .ed-filters select{font-size:14px;min-height:37px;padding-inline:2px}
+#view .ed-wrap .ed-rib-tabs [data-rtab],#view .ed-wrap .ed-tabs [data-tab]{font-size:15px}
+#view .ed-wrap .ed-rib-body .ed-rb{font-size:13px}
+@media(min-width:1200px) and (max-width:1510px){
+  #view .ed-wrap .ed-rib-body .ed-rb{padding-inline:3px}
+  #view .ed-wrap .ed-rib-body .ed-grp{padding-inline:4px}
+  #view .ed-wrap .ed-rib-body .gi{gap:1px}
+}
+#view .ed-wrap .ed-props h3{font-size:19px;line-height:1.35}
+#view .ed-wrap .ed-props h4{font-size:17px}
+#view .ed-wrap .ed-props label,#view .ed-wrap .ed-props .ed-kv,#view .ed-wrap .ed-props .btn{font-size:15px}
+#view .ed-wrap .ed-props :is(.btn,select,.inp){min-height:39px}
+#view .ed-wrap .ed-props :is(.g2,.g2>div){min-width:0;align-items:end}
+#view .ed-wrap .ed-rail{font-size:14px;line-height:1.35;gap:5px}
+#view .ed-wrap .ed-rail span{min-width:0}
+#view .ed-wrap .ed-rail b{display:block;color:var(--fg)}
+#view .ed-wrap .ed-rail button{font-size:15px;min-width:32px;min-height:34px;padding:3px 5px}
+#view .ed-wrap .ed-rails{gap:8px;padding-block:10px;border-block:1px solid var(--border)}
+#view .ed-wrap .ed-pitch span{padding-left:0}
+#view .ed-wrap .ed-pitch select{font-size:14px;min-height:32px}
+#view .ed-wrap .ed-status{font-size:14px;line-height:1.4}
+#view .ed-wrap .ed-pane{font-size:16px}
+@media(max-width:980px){
+  .bench .line-open{grid-template-columns:34px minmax(0,1fr) 32px}
+  .bench .line-open .lic{grid-row:1/3}
+  .bench .line-spec{grid-column:2;grid-row:2;font-size:15px}
+  .bench .line-open>.ic{grid-column:3;grid-row:1/3}
+  .bench .st-cost,.bench .cost-columns{grid-template-columns:minmax(0,1fr) 112px 115px 104px;gap:9px}
+}
+@media(max-width:760px){
+  .bench .bench-bar #bName{font-size:17px}
+  .bench .bench-title h1{font-size:22px;line-height:1.25}
+  .bench .bench-title .btn.primary,.bench .bench-bar button{font-size:15px}
+  .bench .bench-tabs{grid-template-columns: .85fr 1fr .9fr 1.28fr;gap:3px 1px}
+  .bench .bench-tabs button{font-size:14px;padding:7px 1px;min-height:40px}
+  .bench .bench-tabs .counter{min-width:16px;padding:0 3px;font-size:12px}
+  .bench .btn,.bench .seg button{font-size:15px}
+  .bench .st-head .btn{font-size:14px;min-height:40px}
+  .bench #bPane :is(.input-settings,.protection){gap:16px}
+  .bench .input-settings .seg button{min-height:38px}
+  .bench .protection .seg{max-width:100%}
+  .bench .protection .seg button{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+  .bench .bench-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 10px}
+  .bench-summary span{font-size:14px}
+  .bench-summary b{font-size:19px}
+  .bench-summary .btn{grid-column:1/-1}
+  .bench .line-tools{gap:6px}
+  .bench .line-tools button{flex:auto;min-width:0;padding-inline:7px;gap:5px}
+  .bench .line-item{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;position:relative;align-items:start;padding-block:10px}
+  .bench .line-open{grid-row:1;grid-column:1/-1;display:block;padding:0;text-align:left}
+  .bench .line-open>.ic{position:absolute;right:92px;top:12px}
+  .bench .line-about b{padding-right:120px;min-height:40px;display:flex;align-items:center}
+  .bench .line-item .icon-btn{grid-row:1;grid-column:2;width:40px;position:relative}
+  .bench .line-item .icon-btn:last-child{grid-column:3}
+  .bench .line-spec{display:block;margin-top:3px}
+  .bench .st-visual>.st-head>b{font-size:15px}
+  .bench .st-phase,.bench .st-total{font-size:15px}
+  .bench .st-numbers{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bench .st-numbers b,.line-settings .st-numbers b{font-size:17px}
+  .bench .st-cost{grid-template-columns:1fr 1fr;gap:10px;padding:15px 0}
+  .bench .st-cost>span{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+  .bench .st-cost small{flex-shrink:0}
+  .bench .st-cost label span{display:block;color:var(--fg-muted);font-size:14px;margin-bottom:3px}
+  .bench .st-cost input::placeholder{color:transparent}
+  .bench .st-cost b{grid-column:1/-1}
+  .bench .st-cost b::before{content:'Сумма';float:left;color:var(--fg-muted);font-size:15px;font-weight:400}
+  .bench .cost-columns{display:none}
+  .bench .estimate-head [data-cost]{font-size:21px}
+  #view .ed-wrap .ed-rib-tabs [data-rtab]{font-size:14px}
+  #view .ed-wrap .ed-main .ed-card[data-sid]{padding:6px 8px;gap:0 8px}
+  #view .ed-wrap .ed-kind{margin:4px 0}
+  #view .ed-wrap .ed-tabs [data-tab]{font-size:14px}
+  #view .ed-wrap .ed-props :is(.inp,select,.btn){min-height:44px;font-size:16px}
+  #view .ed-wrap .ed-rail button{min-width:39px;min-height:40px}
+  :is(.bench,.ed-wrap) .bench-table{display:block}
+  :is(.bench,.ed-wrap) .bench-table thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  :is(.bench,.ed-wrap) .bench-table :is(tbody,caption){display:block}
+  :is(.bench,.ed-wrap) .bench-table tbody tr{display:block;border-top:1px solid var(--border);padding:10px 4px;background:none}
+  :is(.bench,.ed-wrap) .bench-table td{display:grid;gap:4px 12px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);font:inherit;padding:5px 0;border:0;overflow-wrap:anywhere;text-align:left;white-space:normal!important}
+  :is(.bench,.ed-wrap) .bench-table td::before{content:attr(data-column);color:var(--fg-muted);font-size:14px;line-height:1.5}
+  :is(.bench,.ed-wrap) .bench-table td>*{grid-column:2}
+  :is(.bench,.ed-wrap) .bench-table td:nth-child(2){font-weight:600}
+}
+@media(max-width:440px){
+  .bench .bench-title{gap:4px}
+  .bench .bench-title h1{font-size:20px}
+  .bench .bench-title .btn.primary{font-size:14px;padding-inline:5px}
+  .bench .bench-tabs .counter{font-size:11px}
+  .bench .bench-tabs button{font-size:clamp(13px,3.8vw,15px)}
+  .bench .st-visual>.st-head>b{font-size:14px}
+  .bench .st-head .vol-links .btn{font-size:14px}
+  .bench .st-head .vol-links .btn[data-toeditor] .ic{display:none}
+}
+@media(max-width:370px){
+  .bench .bench-title h1{width:100%;font-size:22px}
+  .bench .bench-title .row{width:100%}
+  .bench .bench-title [data-save]{font-size:15px}
+  .bench .bench-title [data-save] .ic{display:block;width:17px;height:17px}
+  #view .ed-wrap .ed-rib-tabs [data-rtab]{font-size:12.5px;padding-inline:2px}
+  #view .ed-wrap .ed-rib-tabs .ed-rb.sm{padding-inline:4px}
+  .bench .bench-bar button{font-size:14px}
+  .bench .st-head .vol-links{gap:3px}
+  .bench .line-tools button{font-size:14px}
+  .bench .bench-tabs .counter{padding:0 2px;min-width:13px}
+}

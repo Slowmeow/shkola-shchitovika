@@ -5,6 +5,49 @@
   const S = window.SHK, E = S.engine, esc = S.esc;
   const W = S.studio = {};
   const f = (x, n = 1) => S.fmt(x, n);
+  W.quick = R => {
+    const amps = Object.entries(R.phaseCurrent).slice(0,R.three?3:1);
+    const { Pcalc, inRating } = R.totals;
+    const above = Pcalc > R.cfg.kw || amps.some(([,v])=>v>inRating);
+    const stat = (title,value,bad=false) => `<div><span>${title}</span><b class="${bad?'limit':''}">${value}</b></div>`;
+    return stat('Оценка спроса',f(Pcalc)+' кВт', Pcalc>R.cfg.kw) + stat('Вводной аппарат',inRating+' А') +
+      stat('Корпус',R.layout.rails+' × '+R.layout.W+' мод.') +
+      amps.map(([k,v])=>stat('Ток '+esc(k), '≈ '+f(v)+' А',v>inRating)).join('') +
+      (above && R.lines.length ? '<button type="button" class="btn" data-goto="checks">Превышение лимита '+S.icon('next')+'</button>' : '');
+  };
+  // Подпись каждой ячейки из заголовка таблицы остаётся рядом со значением на телефоне.
+  W.labelTables = root => {
+    for (const table of root.querySelectorAll('table.tbl')) {
+      const labels = [...table.querySelectorAll('thead th')].map(t=>t.textContent);
+      if (!labels.length) continue;
+      table.classList.add('bench-table');
+      table.querySelectorAll('tbody tr').forEach(row=>[...row.cells].forEach((td,i)=>{
+        td.dataset.column = labels[i];
+      }));
+    }
+  };
+  W.report = (checks, notes=[]) => {
+    const section = (cls,title,rows) => rows.length ? `<section class="bench-report ${cls}">
+      <h3>${title} <span>${rows.length}</span></h3>
+      ${rows.map(c=>`<div class="check-row ${cls}">${S.icon(({err:'x',ok:'check',warn:'alert',note:'info'})[cls])}
+        <div>${esc(c.text)}${c.ref?`<span class="ref">${esc(c.ref)}</span>`:''}</div></div>`).join('')}</section>` : '';
+    return section('err','Нужно исправить',checks.filter(c=>c.level==='err')) +
+      section('warn','Требует внимания',checks.filter(c=>c.level==='warn')) +
+      section('ok','Проверено',checks.filter(c=>c.level==='ok')) +
+      section('note','Условия и ограничения',[...notes.map(text=>({text})),...checks.filter(c=>!['err','warn','ok'].includes(c.level))]);
+  };
+  W.present = (pane,R,tab) => {
+    if (tab==='checks') {
+      const compare = pane.querySelector('[data-compare]');
+      if (compare) {
+        compare.parentElement.classList.add('st-head');
+        compare.insertAdjacentHTML('beforebegin','<h2 class="h3">Проверки щита</h2>');
+      }
+      const list = pane.querySelector('.check-row')?.parentElement;
+      if (list) list.innerHTML = W.report(R.checks,R.notes);
+    }
+    if (tab==='checks' || tab==='groups') W.labelTables(pane);
+  };
   const own = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
   const names = {mcb:'Автомат', sw:'Выключатель нагрузки', rcd:'УЗО', rcbo:'Дифавтомат', xt:'Распределительный блок', rn:'Реле напряжения', meter:'Счётчик', spd:'УЗИП'};
   // Сумма модулей токов для верхней оценки. Это не расчёт переходных процессов.
@@ -21,7 +64,8 @@
     return { kw, amps, spread:Math.max(...a)-Math.min(...a), over:Math.max(...a)>R.totals.inRating || kw>R.cfg.kw };
   };
   W.summary = R => `${R.three ? '3 фазы' : '1 фаза'} · ${f(R.cfg.kw)} кВт · ${R.layout.rails} × ${R.layout.W} мод.`;
-  W.details = l => `<div class="st-numbers"><span>Ток нагрузки <b>${f(l.I,2)} А</b></span><span>Автомат <b>${esc(l.curve)}${l.In} А</b></span><span>Кабель <b>${l.cores} × ${f(l.s)} мм²</b></span>${l.iz != null ? `<span>Допустимо <b>${f(l.iz,2)} А</b></span>` : ''}<span>Потеря <b>${f(l.du,2)} %</b></span><span>УДТ <b>${l.rcd ? esc(l.rt)+' '+l.ma+' мА' : '—'}</b></span></div>`;
+  const cableText = l => l.cableStatus || `${l.cores} × ${f(l.s)} мм²`;
+  W.details = l => `<div class="st-numbers"><span>Ток нагрузки <b>${f(l.I,2)} А</b></span><span>Автомат <b>${esc(l.curve)}${l.In} А</b></span><span>Кабель <b>${esc(cableText(l))}</b></span>${l.iz != null ? `<span>Допустимо <b>${f(l.iz,2)} А</b></span><span>Потеря <b>${f(l.du,2)} %</b></span>` : ''}<span>УДТ <b>${l.rcd ? esc(l.rt)+' '+l.ma+' мА' : '—'}</b></span></div>`;
   W.board = (body,R,svg,opts) => {
     const lines = [...R.lines].sort((a,b)=>a.num-b.num);
     const enabled = opts.enabled || new Set();
@@ -264,11 +308,13 @@
       const l=E.newLine(kind,name);
       l.p=num(p,'мощность',kind==='spare'?0:0.001,1000);
       l.len=num(len,'длину',0,10000);
+      if(kind==='spare' && (l.p || l.len)) throw Error(`Строка ${i+1}. Для резерва укажи 0 кВт и 0 м. Для рабочей линии выбери тип потребителя.`);
       if(ph && ph!=='auto') {
         if(ph==='3' || ph==='L123') l.ph=3;
         else if(['L1','L2','L3'].includes(ph) && l.ph===1) l.phase=ph;
         else bad('фазу');
       }
+      if(kind==='stove1' && l.ph===3) bad('фазность плиты. Для трёх фаз выбери stove3');
       if(room){if(!own(E.ROOMS,room)) bad('помещение'); l.room=room;}
       if(br && br!=='auto'){
         const b=br.match(/^([BCD])(\d+)$/i);
@@ -316,7 +362,7 @@
     const t=String(v??'');
     return '"'+(/^[\s]*[=+\-@]/.test(t)?"'":'')+t.replace(/"/g,'""')+'"';
   }).join(';')).join('\r\n');
-  const cash = n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+  const cash = n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽';
   W.cost = (bom,prices) => {
     let sum=0, count=0;
     const rows=bom.map(b=>{
@@ -330,12 +376,13 @@
   };
   W.estimate = (el,R,opts) => {
     const prices=opts.prices||{};
-    el.innerHTML=`<div class="stack"><div class="st-head"><b data-cost aria-live="polite"></b><button class="btn" data-csv>${S.icon('download')}Смета CSV</button></div>
-      <p class="small muted">Введи артикулы и цены поставщика за единицу. Сумма учитывает только заполненные цены. Сверь совместимость и запас кабеля.${opts.keep?' Значения сохраняются в проекте.':''}</p>
-      <div class="estimate">${R.bom.map((b,i)=>`<div class="st-cost"><span>${esc(b.name)}<small>${f(b.qty,2)} ${esc(b.unit)}</small></span><input class="inp" aria-label="Артикул ${i+1}" data-price="${i}" data-key="code" placeholder="Артикул" maxlength="60" value="${esc(prices[b.name]?.code)}"><input class="inp" aria-label="Цена ${i+1}" data-price="${i}" data-key="price" placeholder="Цена, ₽" type="number" step="0.01" min="0" max="1000000000" inputmode="decimal" value="${esc(prices[b.name]?.price)}"><b></b></div>`).join('')}</div></div>`;
+    el.innerHTML=`<div class="stack"><div class="st-head estimate-head"><div aria-live="polite"><b data-cost></b><span data-progress></span></div><a href="#products" data-go="products" class="btn">${S.icon('book')}Паспорта</a><button class="btn" data-csv>${S.icon('download')}Смета CSV</button></div>
+      <p class="small muted">Сумма учитывает только заполненные цены. Сверь артикулы, совместимость и запас кабеля.${opts.keep?' Цены сохраняются в проекте.':''}</p>
+      <div class="estimate"><div class="cost-columns" aria-hidden="true"><span>Материалы и количество</span><span>Артикул</span><span>Цена за ед., ₽</span><span>Сумма</span></div>${R.bom.map((b,i)=>`<div class="st-cost"><span>${esc(b.name)}<small>${f(b.qty,2)} ${esc(b.unit)}</small></span><label><span>Артикул</span><input class="inp" aria-label="Артикул ${i+1}" data-price="${i}" data-key="code" placeholder="Артикул" maxlength="60" value="${esc(prices[b.name]?.code)}"></label><label><span>Цена за ед., ₽</span><input class="inp" aria-label="Цена ${i+1}" data-price="${i}" data-key="price" placeholder="Цена, ₽" type="number" step="0.01" min="0" max="1000000000" inputmode="decimal" value="${esc(prices[b.name]?.price)}"></label><b></b></div>`).join('')}</div></div>`;
     const update=()=>{
       const c=W.cost(R.bom,prices);
-      el.querySelector('[data-cost]').textContent=`${cash(c.sum)} · с ценой ${c.count} из ${R.bom.length}`;
+      el.querySelector('[data-cost]').textContent=c.count?cash(c.sum):'Введи цены';
+      el.querySelector('[data-progress]').textContent=`С ценой ${c.count} из ${R.bom.length}`;
       el.querySelectorAll('.st-cost b').forEach((b,i)=>b.textContent=c.rows[i][5]===''?'—':cash(c.rows[i][5]));
     };
     el.oninput=e=>{
@@ -351,7 +398,9 @@
     update();
   };
   W.audit = R => `<div class="stack"><div><h2 class="h3">Защита линий</h2><p class="small muted">Токи оценены для медного многожильного кабеля с ПВХ-изоляцией. Проверь способ прокладки и поправки в параметрах каждой линии.</p></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Линия</th><th>Прокладка</th><th>Нагрузка ≤ автомат ≤ допустимый ток</th><th>Потеря</th></tr></thead><tbody>${R.lines.map(l=>`<tr><td>${esc(l.name)}</td><td>${esc(l.method)} × ${f(l.factor,2)}</td><td class="${l.I>l.In||l.In>l.iz?'limit':''}">${f(l.I,2)} ${l.I>l.In?'>':'≤'} ${l.In} ${l.In>l.iz?'>':'≤'} ${f(l.iz,2)} А</td><td>${f(l.du,2)} %</td></tr>`).join('')}</tbody></table></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Линия</th><th>Прокладка</th><th>Нагрузка ≤ автомат ≤ допустимый ток</th><th>Потеря</th></tr></thead><tbody>${R.lines.map(l=>l.cableStatus
+      ? `<tr><td>${esc(l.name)}</td><td>${esc(l.cableStatus)}</td><td>${l.kind==='spare'?'Нет отходящего кабеля':'Кабель требует отдельного расчёта'}</td><td>—</td></tr>`
+      : `<tr><td>${esc(l.name)}</td><td>${esc(l.method)} × ${f(l.factor,2)}</td><td class="${l.I>l.In||l.In>l.iz?'limit':''}">${f(l.I,2)} ${l.I>l.In?'>':'≤'} ${l.In} ${l.In>l.iz?'>':'≤'} ${f(l.iz,2)} А</td><td>${f(l.du,2)} %</td></tr>`).join('')}</tbody></table></div>
     <details class="acc"><summary>Селективность · ${R.selectivity.length} пар</summary><div class="in stack-sm"><p>Для подтверждения нужны паспортные кривые, таблицы производителя и ток КЗ. Разница номиналов сама по себе ничего не гарантирует.</p>${R.selectivity.map(x=>`<p class="${x.state==='conflict'?'limit':''}"><b>${esc(x.up)} → ${esc(x.down)}</b> ${esc(x.text)}</p>`).join('')}</div></details></div>`;
   W.compare=R=>{
     const lines=[...R.lines].sort((a,b)=>a.num-b.num);
@@ -383,7 +432,7 @@
       if(marks[i] && next>=0)sel.value=String(next);
       show();
     };
-    q('[data-report]').onclick=()=>S.saveFile('Сверка.csv',W.csv([['Обозначение','Линия','Автомат','Кабель','УДТ','Ручная сверка'],...lines.map((l,i)=>[l.devId,l.name,l.curve+l.In,l.cores+' × '+l.s+' мм²',l.rcd?l.rt+' '+l.ma+' мА':'—',marks[i]||'Пропущено'])]),'text/csv;charset=utf-8');
+    q('[data-report]').onclick=()=>S.saveFile('Сверка.csv',W.csv([['Обозначение','Линия','Автомат','Кабель','УДТ','Ручная сверка'],...lines.map((l,i)=>[l.devId,l.name,l.curve+l.In,cableText(l),l.rcd?l.rt+' '+l.ma+' мА':'—',marks[i]||'Пропущено'])]),'text/csv;charset=utf-8');
     let url='',seq=0;
     const release=()=>{box.replaceChildren();if(url)URL.revokeObjectURL(url);url='';};
     el.closest('#sheetBg')._onDismiss=()=>{seq++;release();};

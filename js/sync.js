@@ -270,12 +270,12 @@
   const typeName = (t) => t === 'task' ? 'Задание' : (TYPES[t] ? TYPES[t].t : 'Разбор');
   const navHTML = (cur) => {
     const n = Y.items().length, mine = Object.keys(store.data.sent).length;
-    const tabs = [['claude', 'Разборы', 'inbox', n], ['claude.sent', 'Мои заявки', 'send', mine], ['claude.how', 'Как это работает', 'info', null]];
+    const tabs = [['claude', 'Разборы', 'inbox', n], ['claude.sent', 'Заявки', 'send', mine], ['claude.how', 'Помощь', 'info', null]];
     if (S.env === 'artifact') tabs.push(['ai', 'Чат', 'chat', null]);
     return `<nav class="tabs-in" aria-label="Разборы" style="margin-bottom:16px">${tabs.map(([r, t, ic, c]) => `<a href="#${r}" data-go="${r}" aria-selected="${r === cur}">${S.icon(ic)}${t}${c != null ? ` <span class="counter">${c}</span>` : ''}</a>`).join('')}</nav>`;
   };
   Y.navHTML = navHTML;
-  const headHTML = () => `<div class="page-head"><div class="row" style="align-items:flex-start;gap:14px;flex-wrap:nowrap"><span class="cmt"><span class="who cl" style="width:48px;height:48px">${S.icon('sparkle')}</span></span><div style="min-width:0;flex:1"><h1 class="h1">Разборы от Claude</h1><p class="muted" style="margin-top:4px">Отправь щит, вопрос, фото или прогресс — Claude разберёт в чате, а ответ сохранится здесь навсегда.</p></div></div><div class="row" style="margin-top:12px"><button class="btn game" type="button" data-compose>${S.icon('send')}Отправить на разбор</button><button class="btn" type="button" data-refresh>${S.icon('refresh')}${Y.busy ? 'Проверяю…' : 'Проверить новые'}</button></div></div>`;
+  const headHTML = () => `<div class="page-head"><div class="row" style="align-items:flex-start;gap:14px;flex-wrap:nowrap">${S.art('stages')}<div style="min-width:0;flex:1"><h1 class="h1">Разборы</h1><p class="muted" style="margin-top:4px">Вопросы и ответы Claude</p></div></div><div class="row" style="margin-top:12px"><button class="btn game" type="button" data-compose>${S.icon('send')}На разбор</button><button class="btn" type="button" data-refresh>${S.icon('refresh')}${Y.busy ? 'Проверяю…' : 'Обновить'}</button></div></div>`;
   const statusLine = () => {
     if (Y.err === 'file') return '<p class="small muted">Открыто файлом: разборы видны на сайте или внутри Claude.</p>';
     if (Y.err === 'offline') return '<p class="small muted">Нет интернета — показаны сохранённые разборы.</p>';

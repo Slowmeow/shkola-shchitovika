@@ -3,7 +3,7 @@
 (function(){
   'use strict';
   const S=window.SHK;
-  S.volumeModel=(P,T)=>{
+  S.volumeModel=(P,T,session)=>{
     const K=S.edCore,root=new T.Group(),shapes=new Map(),paint=new Map(),textures=[],groups=[];
     K.sync(P);
     const W=K.W(P),H=K.H(P);
@@ -75,7 +75,7 @@
       const {geo,mat}=labels.get(key);
       const m=put(o,x,y,z,geo,mat);m.scale.set(w,h,1);return m;
     }
-    const A={T,group,box,cyl,text};
+    const A={T,group,box,cyl,text,session,ports:new Map(),parts:[],shared:new Map()};
     const back=group('case','body');
     box(back,W/2,H/2,-5,W+15,H+15,10,'#c4cbd0',3,.18);
     box(back,W/2,H/2,.01,W,H,.5,'#dae0e3',.2,.12);
@@ -163,14 +163,49 @@
       }
     }
     groups.forEach(batch);
+    // Геометрия одной серии загружается на видеокарту один раз для всех её экземпляров.
+    for(const {o,geo,X,Y,z0} of A.parts){
+      const m=new T.Mesh(geo,plastics);
+      m.position.set(X,-Y,z0);
+      m.castShadow=m.receiveShadow=true;
+      o.add(m);
+    }
     const devices=groups.filter(g=>g.userData.kind==='device');
     const lookup=new Map(devices.map(o=>[o.userData.id,o]));
     const allBounds=new T.Box3().setFromObject(root);
+    // В течение сеанса разрешён только перенос. При нём сохраняются корпус,
+    // атлас надписей, шины и буферы аппаратов на видеокарте.
+    const positions=new Map(P.devs.map(d=>[d.id,K.devGeo(d)]));
+    function relocate(){
+      for(const d of P.devs){
+        const o=lookup.get(d.id),before=positions.get(d.id),g=K.devGeo(d);
+        o.position.set(0,0,0);
+        const dx=g.x-before.x,dy=g.y-before.y;
+        if(!dx&&!dy)continue;
+        for(const m of o.children){m.position.x+=dx;m.position.y-=dy;}
+        const ports=A.ports.get(d.id);
+        if(ports)for(const row of Object.values(ports))for(const p of [row].flat()){
+          if(p?.x!=null)p.x+=dx;
+          if(p?.y!=null)p.y+=dy;
+        }
+        positions.set(d.id,g);
+      }
+      for(let j=groups.length-1;j>=0;j--){
+        const o=groups[j];
+        if(o.userData.kind!=='wire'&&o.userData.kind!=='comb')continue;
+        root.remove(o);groups.splice(j,1);
+        for(const m of o.children)m.geometry.dispose();
+      }
+      const start=groups.length;
+      S.volumeWires(P,{...A,rewiring:true});
+      groups.slice(start).forEach(batch);
+      allBounds.setFromObject(root);
+    }
     function dispose(){
-      root.traverse(m=>{if(m.isMesh)m.geometry.dispose();});
+      const used=new Set();root.traverse(m=>{if(m.isMesh)used.add(m.geometry);});used.forEach(g=>g.dispose());
       textures.forEach(t=>{t.dispose();t.image.width=t.image.height=1;});
       for(const m of [plastics,metals,...pages.map(p=>p.mat)])m.dispose();
     }
-    return {root,groups,devices,lookup,allBounds,dispose,W,H};
+    return {root,groups,devices,lookup,allBounds,dispose,relocate,session,W,H};
   };
 })();

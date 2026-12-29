@@ -133,6 +133,37 @@
   const allProg = () => S.program.reduce((a, t) => a.concat(t.modules.reduce((b, m) => b.concat(m.lessons), [])), []);
   const status = (id) => S.reworked[id] ? 'ready' : lessonExists(id) ? 'old' : 'new';
   S.programStatus = status;
+  // Иллюстрации для указателей на маршруте. Одинаковая тема получает
+  // одинаковый рисунок и в списке уроков, и в программе.
+  const artById={};
+  Object.entries({
+    rules:'danger body touch protect-classes g-safety g-ip ip g-spd spd insulation',order:'five-rules org-measures docs norms-map panel-rules estimate soft-docs g-system',
+    hat:'groups career',aid:'first-aid',measure:'tools-safety ohm meter instruments testing rcd-test first-on faults g-quality tools-panel ac-start',
+    symbols:'series-parallel magnet contactor switches sockets control sym-basic sym-control sym-wires sym-rare soft-logic',
+    wave:'charge ac cosfi three unbalance mcb-curves phases g-mcb rn vfd',
+    bulb:'power joule light-control gd-light',cable:'resistivity pen cables cross aluminium crimp connections laying busbars tighten g-cables ac-route',
+    earth:'earth ground equip loop kz',device:'fuse mcb rcd rcbo rcd-select input selectivity leak g-rcd g-switchgear wiring-rcd avr',
+    calc:'calc-current calc-load choose vdrop gd-vru',house:'connection bathroom flat-rules gd-house3 soft-project g-50571',
+    board:'din boards layout assembly old-panel three-panel vru g-boards gd-office soft-wb',
+    plan:'schemes symbols read-single groups-plan sym-read sym-single soft-cad gd-flat',
+    machine:'motors generator gd-generator gd-pump gd-workshop',pc:'soft-tools soft-bim soft-knx soft-radio',
+    stages:'sym-history sym-letters g-read',air:'ac-cycle ac-select ac-indoor ac-outdoor ac-service'
+  }).forEach(([kind,ids])=>ids.split(' ').forEach(id=>artById[id]=kind));
+  const illustration = type => S.art(type);
+  S.lessonArt=(id,n=0)=>illustration(artById[id]||(id.startsWith('ac-')?'air':'rules'),n);
+  const routes={
+    shchit:['board','От безопасной работы до сборки и проверки щита.'],
+    sym:['symbols','По значку узнай аппарат, по линиям проследи его связи.'],
+    gost:['stages','Узнай, откуда взялось требование и когда оно применимо.'],
+    hvac:['air','От устройства сплит-системы до проверки готовой установки.'],
+    soft:['pc','Построй план, свяжи устройства и проверь сценарий.'],
+    guides:['house','Разбери путь от списка нагрузок до готового проекта.']
+  };
+  S.trackPicture=(track,heading=false)=>{
+    const [image,insight]=routes[track.id]||['stages',track.about];
+    return `<div class="learn-route">${illustration(image,1)}<div>${heading?`<h2 tabindex="-1">${esc(track.title)}</h2>`:''}<p>${esc(insight)}</p></div></div>`;
+  };
+
 
   /* Колода Anki: одно имя подколоды для сайта и для генератора (tools/export-cards.cjs).
      Номера в названиях держат порядок курса: модули щитовика 00–13, другие направления — с 20 по порядку,
@@ -181,17 +212,10 @@
       const all = allProg();
       const ready = all.filter((l) => status(l.id) === 'ready').length;
       const old = all.filter((l) => status(l.id) === 'old').length;
-      const pct = Math.round(ready / all.length * 100);
       const dot = (st) => st === 'ready' ? '<span class="badge fill-ok">готов</span>' : st === 'old' ? '<span class="badge warn">старая версия</span>' : '<span class="badge">в плане</span>';
-      return `<div class="wrap">
-        <nav class="crumbs"><a href="#course" data-go="course">Курс</a><span>/</span><span>Программа</span></nav>
-        <div class="page-head" style="margin-top:8px"><h1 class="h1">Программа обучения</h1>
-          <p class="muted">${S.program.length} направлений, ${all.length} тем. Порядок построен так, чтобы каждая тема опиралась только на пройденные. Сейчас курс перерабатывается: переработанные уроки отмечены зелёным.</p>
-          <div class="bar" style="margin-top:10px"><i style="width:${pct}%"></i></div><div class="row small muted" style="justify-content:space-between"><span>Готово по новому шаблону: ${ready} из ${all.length}</span><span>старая версия: ${old} · в плане: ${all.length - ready - old}</span></div>
-          <div class="row" style="margin-top:6px">${S.tts.btn('Слушать программу')}</div></div>
-        <section class="stack-sm"><h2 class="h2">Как устроен каждый урок</h2>
-          <div class="list">${TEMPLATE.map(([ic, t, d]) => `<div class="setting">${S.icon(ic)}<span class="t"><b>${t}</b><span>${d}</span></span></div>`).join('')}</div></section>
-        <section class="stack-sm" style="margin-top:24px"><h2 class="h2">Как учиться, чтобы запомнить</h2><div class="prose">
+      const help=`<details class="acc"><summary>Как устроен каждый урок</summary>
+          <div class="list">${TEMPLATE.map(([ic, t, d]) => `<div class="setting">${S.icon(ic)}<span class="t"><b>${t}</b><span>${d}</span></span></div>`).join('')}</div></details>
+        <details class="acc"><summary>Как учиться, чтобы запомнить</summary><div class="in prose">
           <p>Знание закрепляется не чтением, а попытками вспомнить. Поэтому после каждого урока — тест и карточки, а через несколько дней карточки возвращаются. Интервалы между повторами растут: так забывание останавливается с наименьшими затратами времени.</p>
           <ul>
             <li><b>Кривая забывания.</b> Герман Эббингауз в 1885 году заучивал бессмысленные слоги и измерял, сколько осталось в памяти. Без повторения большая часть забывалась за первые сутки.</li>
@@ -200,11 +224,33 @@
             <li><b>Спиральная программа.</b> Джером Брунер (1960): к важной теме возвращаются несколько раз, каждый раз глубже. Так здесь устроены УЗО, заземление и короткое замыкание.</li>
             <li><b>Решённые примеры.</b> Джон Свеллер (теория когнитивной нагрузки, 1988): новичок быстрее учится на разобранных решениях, чем на самостоятельном поиске. Поэтому задачи идут от разобранных к самостоятельным.</li>
           </ul>
-          <p>Ритм: один урок в день, затем карточки этого урока и задачи. Раз в неделю — итоговый тест по пройденному вперемешку.</p></div></section>
-        ${S.program.map((t) => `<section style="margin-top:28px"><div class="arcade" style="cursor:default"><span class="art" style="--g1:${t.color[0]};--g2:${t.color[1]};height:auto;padding:14px"><span><b style="font-size:17px;display:block">${esc(t.title)}</b><span style="font-size:13px;opacity:.9">${esc(t.about)}</span></span></span></div>
+          <p>Ритм: один урок в день, затем карточки этого урока и задачи. Раз в неделю — итоговый тест по пройденному вперемешку.</p></div></details>`;
+      return `<div class="wrap learn-plan">
+        <div class="bench-title"><h1 class="h1">Программа <span class="learn-total" title="Готово тем">${ready}/${all.length}</span></h1>
+          <div class="row"><a class="btn" href="#course" data-go="course">Курс</a>${S.tts.btn('Слушать')}</div></div>
+        ${old?`<p class="muted">Старая версия — ${old}. В плане — ${all.length - ready - old}.</p>`:''}
+        <label class="learn-index"><select class="inp" data-program-jump aria-label="Перейти к направлению"><option value="">Перейти к направлению</option>${S.program.map((t,i)=>`<option value="${i}">${esc(t.title)}</option>`).join('')}</select><button class="btn" type="button" data-study-help>Как учиться</button></label>
+        ${S.program.map((t) => `<section class="learn-section">${S.trackPicture(t,true)}
           ${t.modules.map((m) => `<details class="mod" style="margin-top:10px"${t.id === 'shchit' && m.n <= 1 ? ' open' : ''}><summary><span class="node"><b>${m.n}</b></span><span class="mt"><b>${esc(m.title)}</b><span>${esc(m.why)}</span></span><span class="side"><span>${m.lessons.filter((l) => status(l.id) === 'ready').length}/${m.lessons.length}</span></span></summary>
-            ${m.lessons.map((l) => { const st = status(l.id); const inner = `<span class="t"><b>${esc(l.title)}</b>${l.needs.length ? `<span>опирается на: ${l.needs.map((x) => { const p = allProg().find((y) => y.id === x); return esc(p ? p.title : x); }).join('; ')}</span>` : ''}</span>${dot(st)}`; return st === 'new' ? `<div class="lrow">${inner}</div>` : `<a class="lrow" href="#lesson.${l.id}" data-go="lesson.${l.id}">${inner}</a>`; }).join('')}</details>`).join('')}</section>`).join('')}
+            ${m.lessons.map((l,i) => { const st = status(l.id); const inner = `<span class="learn-mark">${S.lessonArt(l.id,i)}</span><span class="t"><b>${esc(l.title)}</b>${l.needs.length ? `<span>Сначала — ${l.needs.map((x) => { const p = allProg().find((y) => y.id === x); return esc(p ? p.title : x); }).join('; ')}</span>` : ''}</span>${st==='ready'?'':dot(st)}`; return st === 'new' ? `<div class="lrow">${inner}</div>` : `<a class="lrow" href="#lesson.${l.id}" data-go="lesson.${l.id}">${inner}</a>`; }).join('')}</details>`).join('')}</section>`).join('')}
+        <div class="learn-help">${help}</div>
       </div>`;
+    },
+    mount(root) {
+      const chooser=root.querySelector('[data-program-jump]');
+      root.querySelector('[data-study-help]').onclick=()=>{
+        const info=root.querySelector('.learn-help .acc:last-child');
+        info.open=true;
+        info.querySelector('summary').focus({preventScroll:true});
+        root.querySelector('.learn-help').scrollIntoView({block:'start'});
+      };
+      chooser.onchange=()=>{
+        if(!chooser.value)return;
+        const heading=root.querySelectorAll('.learn-section h2')[Number(chooser.value)];
+        heading.focus({preventScroll:true});
+        heading.scrollIntoView({block:'start'});
+        chooser.value='';
+      };
     }
   });
 })();

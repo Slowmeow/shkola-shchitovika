@@ -231,7 +231,10 @@ body.ed-full .ed-canvas{max-height:none;min-height:0}
 <button type="button" class="btn" title="Создать свой аппарат" aria-label="Создать свой аппарат" data-act="mydev">${S.icon('plus')}</button>
 </div>
 ${kinds.map((k) => `<div class="ed-kind">${esc(L.KIND[k])}</div>${list.filter((s) => s.kind === k).map((s) => {
-      const ws = s.wOpts ? `${s.wOpts.map((x) => String(x).replace('.', ',')).join(' / ')}` : s.poles.map((p) => `${p}P ${String(L.widthOf(s, p)).replace('.', ',')}`).join(' · ');
+      const range = a => a.length > 2 && a.every((n,i)=>!i || n===a[i-1]+1) ? a[0]+'–'+a.at(-1) : a.join(', ');
+      const ws = s.wOpts ? s.wOpts.map(x=>S.fmt(x,1)).join(' / ') :
+        s.poles.every(p=>L.widthOf(s,p)===p) ? range(s.poles)+'P · '+range(s.poles) :
+        s.poles.map(p=>p+'P '+S.fmt(L.widthOf(s,p),1)).join(' · ');
       return `<div class="ed-card" data-sid="${esc(s.id)}" role="button" tabindex="0" title="Перетащи на рейку или нажми, чтобы поставить на свободное место">${previewSeries(s)}<b>${esc(s.brand === 'gen' || s.brand === 'my' ? s.series : (L.BRANDS[s.brand].name + ' ' + s.series))}</b><span>${s.In ? `${S.fmt(s.In[0], 1)}${s.In.length > 1 ? '–' + s.In[s.In.length - 1] : ''} А` : ''}${s.ma ? ` · ${s.ma.join('/')} мА` : ''}${s.curves ? ` · ${s.curves.join(', ')}` : ''}</span><span class="w">${ws} мод.</span>${s.brand === 'my' ? `<span class="ed-myb"><button type="button" data-myedit="${esc(s.id)}" title="Изменить">${S.icon('edit')}</button><button type="button" data-mydel="${esc(s.id)}" title="Удалить из библиотеки">${S.icon('trash')}</button></span>` : ''}</div>`;
     }).join('')}`).join('') || '<p class="small muted">Ничего не найдено.</p>'}
 <div class="row" style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="mylib-export">${S.icon('download')}Мои — в файл</button><button class="btn sm" type="button" data-act="mylib-import">${S.icon('upload')}Из файла</button></div>
@@ -295,7 +298,7 @@ ${kinds.map((k) => `<div class="ed-kind">${esc(L.KIND[k])}</div>${list.filter((s
 <label>Модель корпуса EKF</label><select data-pf="enc"><option value="">${P.enc ? 'без корпуса из каталога' : 'Свой корпус'}</option>${C.ENCLOSURES.map((e) => `<option value="${e.id}"${P.enc && P.enc.id === e.id ? ' selected' : ''}>${esc(e.name)} — ${e.rows} × ${e.mods} мод., ${e.H} × ${e.B} мм</option>`).join('')}</select>
 ${P.enc ? `<p class="small muted" style="margin:2px 0 0">${esc(P.enc.name)}: ${P.enc.H} × ${P.enc.B} × ${P.enc.D} мм (высота × ширина × глубина), ${esc(P.enc.mount)}. Источник: ${esc(P.enc.src)}.</p>` : ''}
 <div class="g2"><div><label>Реек</label><select data-pf="rows">${opt([1, 2, 3, 4, 5, 6, 7, 8], P.rows)}</select></div><div><label>Модулей на рейке</label><select data-pf="mods">${opt([6, 8, 9, 12, 14, 15, 16, 18, 24, 36], P.mods)}</select></div></div>
-<div class="ed-rails">${[...Array(P.rows).keys()].map((k) => { const used = P.devs.filter((d) => d.row === k).reduce((a, d) => a + d.w, 0); return `${k ? `<div class="ed-rail ed-pitch"><span>↕ между ${k} и ${k + 1}</span><select data-pf="rp${k - 1}" title="Расстояние между осями реек, мм">${opt(RPITCH, C.pitchOf(P, k - 1), (v) => `${v} мм`)}</select></div>` : ''}<div class="ed-rail"><span>Рейка ${k + 1} · ${S.fmt(used, 1)} из ${P.mods}</span><button type="button" data-rail="insert" data-k="${k}" title="Вставить пустую рейку над этой">+ выше</button>${k + 1 < P.rows ? `<button type="button" data-rail="swap" data-k="${k}" title="Поменять местами с рейкой ниже">⇅</button>` : ''}${used ? '' : `<button type="button" data-rail="remove" data-k="${k}" title="Убрать пустую рейку">×</button>`}<button type="button" data-railedit="${k}" title="Длина, отступ, монтажная панель, высота, подпись">⚙</button></div>`; }).join('')}</div>
+<div class="ed-rails">${[...Array(P.rows).keys()].map((k) => { const used = P.devs.filter((d) => d.row === k).reduce((a, d) => a + d.w, 0); return `${k ? `<div class="ed-rail ed-pitch"><span>↕ между ${k} и ${k + 1}</span><select data-pf="rp${k - 1}" title="Расстояние между осями реек, мм">${opt(RPITCH, C.pitchOf(P, k - 1), (v) => `${v} мм`)}</select></div>` : ''}<div class="ed-rail"><span><b>Рейка ${k + 1}</b> ${S.fmt(used, 1)} из ${C.cap(P,k)}</span><button type="button" data-rail="insert" data-k="${k}" title="Вставить пустую рейку над этой">+ выше</button>${k + 1 < P.rows ? `<button type="button" data-rail="swap" data-k="${k}" title="Поменять местами с рейкой ниже">⇅</button>` : ''}${used ? '' : `<button type="button" data-rail="remove" data-k="${k}" title="Убрать пустую рейку">×</button>`}<button type="button" data-railedit="${k}" title="Длина, отступ, монтажная панель, высота, подпись">⚙</button></div>`; }).join('')}</div>
 <label>Общий шаг реек, мм</label><select data-pf="pitch">${opt(RPITCH, P.pitch || 134, (v) => `${v} мм${v === 134 ? ' (по умолчанию)' : ''}`)}</select>
 <div class="row"><button class="btn sm" type="button" data-act="stops">Ограничители по краям реек</button></div>
 <p class="small muted">Шаг задаёт расстояние между рейками и до крайних шин.</p>
@@ -486,6 +489,14 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
   }
 
   function tabHTML() {
+    const html = tabContents();
+    if (!html.includes('<table')) return html;
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    S.studio.labelTables(template.content);
+    return template.innerHTML;
+  }
+  function tabContents() {
     const P = E.P, C = K();
     if (E.tab === 'scheme') return `<div class="ed-pane">${schemeSVG()}</div>`;
     if (E.tab === 'groups') {
@@ -503,7 +514,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
     }
     if (E.tab === 'checks') {
       const ch = C.checks(P);
-      return `<div class="ed-pane"><div class="stack-sm">${ch.map((c) => `<div class="check-row ${c.level}">${S.icon(c.level === 'ok' ? 'check' : c.level === 'warn' ? 'alert' : 'x')}<div>${esc(c.text)}${c.ref ? `<span class="ref">${esc(c.ref)}</span>` : ''}</div></div>`).join('')}</div><p class="small muted" style="margin-top:10px">Проверка не заменяет расчёт токов КЗ, селективности и проект: она ловит ошибки сборки — чужие нули, лишние провода в клемме, линии без защиты.</p></div>`;
+      return `<div class="ed-pane ed-report"><h2 class="h3">Проверки сборки</h2>${S.studio.report(ch)}<p class="small muted">Проверь также проект, токи КЗ и селективность. Здесь проверяются соединения, принадлежность нейтралей и защита линий.</p></div>`;
     }
     return `<div class="ed-canvas" data-canvas></div><div class="ed-status" data-hint></div>`;
   }

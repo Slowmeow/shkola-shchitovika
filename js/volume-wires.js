@@ -54,7 +54,7 @@
     }
 
     // Шина на двух изоляторах с прижимными винтами и входами под жилы.
-    P.buses.forEach(b => {
+    if (!A.rewiring) P.buses.forEach(b => {
       const g = K.busGeo(P, b), v = g.vertical, o = group('bus', b.id);
       const [dx, dy] = K.exitDir(P, { bus: b.id }), plastic = b.kind === 'PE' ? '#258553' : '#2374bb';
       const part = (at, z, w, h, depth, color, bevel, metal) =>
@@ -77,30 +77,49 @@
       }
     });
 
-    const bodies = P.devs.map(K.devGeo);
+    // У заводских корпусов вход в зажим может быть глубже или ближе к рейке.
+    // A.ports задаёт координаты целого ряда либо каждой клеммы по порядку.
+    const sockets = new Map(), bodies = P.devs.map(d => {
+      const body = K.devGeo(d), rows = A.ports?.get(d.id), counts = { top: 0, bot: 0 };
+      let top = Infinity, bottom = -Infinity;
+      for (const t of K.terms(d)) {
+        const row = rows?.[t.side], port = Array.isArray(row) ? row[counts[t.side]++] : row;
+        const x = port?.x ?? t.x, y = port?.y ?? t.y + (t.side === 'top' ? -7 : 7), z = port?.z ?? 40;
+        sockets.set(K.keyOf({ dev: d.id, term: t.t }), { x, y, z });
+        if (t.side === 'top') top = Math.min(top, y); else bottom = Math.max(bottom, y);
+      }
+      if (!Number.isFinite(top)) top = body.y;
+      if (!Number.isFinite(bottom)) bottom = body.y + body.h;
+      return { x: body.x, y: top, w: body.w, h: bottom - top };
+    });
     P.combs.forEach(c => {
       const groups = K.combGroups(P, c), teeth = [];
       P.devs.forEach(d => K.terms(d).forEach(t => {
         const phase = groups.findIndex(keys => keys.includes('d:' + d.id + ':' + t.t));
-        if (phase >= 0) teeth.push({ x: t.x, y: t.y - 7, color: palette[c.conds[phase]] });
+        if (phase >= 0) teeth.push({ ...sockets.get(K.keyOf({ dev: d.id, term: t.t })), color: palette[c.conds[phase]] });
       }));
       if (!teeth.length) return;
       const o = group('comb', c.id), x1 = Math.min(...teeth.map(p => p.x)) - 6, x2 = Math.max(...teeth.map(p => p.x)) + 6;
       const y = Math.min(...teeth.map(p => p.y)) - 7, x = (x1 + x2) / 2;
-      box(o, x, y, 33, x2 - x1, 8, 10, '#e1e3e1', .85);
-      box(o, x, y - 2.6, 38, x2 - x1, 1, .45, '#bcc0c0', .2);
-      [x1, x2].forEach(edge => box(o, edge, y, 33, 2, 8.6, 10.6, '#767f84', .55));
+      const z = Math.max(12, Math.min(...teeth.map(p => p.z)) - 8);
+      box(o, x, y, z, x2 - x1, 8, 9, '#e1e3e1', .85);
+      box(o, x, y - 2.6, z + 4.5, x2 - x1, 1, .45, '#bcc0c0', .2);
+      [x1, x2].forEach(edge => box(o, edge, y, z, 2, 8.6, 9.6, '#767f84', .55));
       teeth.forEach(t => {
         const fork = String(c.kind).toLowerCase() === 'fork';
         const h = t.y - y + 1;
-        (fork ? [-2, 2] : [0]).forEach(dx => box(o, t.x + dx, y + h / 2 + 2, 35, fork ? 1.6 : 4.5, h, 1.8, '#c97c3b', .3, .6));
-        box(o, t.x, y + .65, 38.1, 4, 2.2, .45, paint(t.color), .2);
+        const pin = t.z - 2.4;
+        (fork ? [-2, 2] : [0]).forEach(dx => {
+          box(o, t.x + dx, y + h / 2 + 2, pin, fork ? 1.6 : 4.5, h, 1.8, '#c97c3b', .3, .6);
+          box(o, t.x + dx, y + 2.5, (pin + z) / 2, fork ? 1.6 : 4.5, 1.5, pin - z + 1.5, '#c97c3b', .3, .6);
+        });
+        box(o, t.x, y + .65, z + 4.6, 4, 2.2, .45, paint(t.color), .2);
       });
     });
 
     // Жилы расходятся из общей оболочки к тем же точкам, что на монтажном чертеже.
     function cable(id, cores, point, sign, label, r) {
-      if (!cores.length) return;
+      if (A.rewiring || !cores.length) return;
       const o = group('feed', id), first = point(cores[0]), last = point(cores[cores.length - 1]);
       const x = (first.x + last.x) / 2, y = first.y, z = 32;
       const radius = r * (cores.length > 3 ? 3.1 : 2.55) + 1.1;
@@ -134,6 +153,66 @@
         return Math.max(0, Math.min(x0, x1), Math.min(y0, y1)) <= Math.min(1, Math.max(x0, x1), Math.max(y0, y1));
       });
     }
+    // Карта уже проложенных жил. Дискретизация по длине не зависит от числа
+    // полигонов модели. Для каждого пролёта ищем свободную глубину в канале.
+    const occupied = new Map();
+    const cell = (x, y) => Math.floor(x / 9) * 65536 + Math.floor(y / 9);
+    function walk(path, visit, projected = false) {
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1], b = path[i];
+        const n = Math.ceil((projected ? Math.hypot(a.x - b.x, a.y - b.y) : a.distanceTo(b)) / 4);
+        for (let j = 0; j < n; j++) {
+          const f = (j + .5) / n;
+          visit(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f, i);
+        }
+      }
+    }
+    function remember(path, r) {
+      walk(path, (x, y, z) => {
+        const key = cell(x, y);
+        if (!occupied.has(key)) occupied.set(key, []);
+        occupied.get(key).push({ x, y, z, r });
+      });
+    }
+    function depth(path, r, bridge) {
+      const levels = bridge ? [81, 87, 93, 99] : [39, 34, 44, 29, 49, 54, 59, 64];
+      // Длинный боковой участок может занимать отдельный слой. Меняем глубину
+      // постепенно в начале и конце стояка, без смещения ручных трасс по x/y.
+      const side = bridge ? -1 : path.findIndex((p, i) => i > 1 && i < path.length - 1 &&
+        p.x === path[i - 1].x && Math.abs(p.y - path[i - 1].y) > 60 &&
+        (p.x < K.G.SD || p.x > K.W(P) - K.G.SD));
+      const across = levels.map((z, i) => i * .65), along = levels.map(() => 0);
+      walk(path, (x, y, z, segment) => {
+        const scores = segment === side ? along : across;
+        const key = cell(x, y);
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+          const near = occupied.get(key + i * 65536 + j);
+          if (!near) continue;
+          for (const p of near) {
+            const margin = (r + p.r + 1) ** 2 - (p.x - x) ** 2 - (p.y - y) ** 2;
+            if (margin <= 0) continue;
+            for (let k = 0; k < levels.length; k++) {
+              const cost = margin - (p.z - levels[k]) ** 2;
+              if (cost > 0) scores[k] += cost;
+            }
+          }
+        }
+      }, true);
+      const lane = levels.slice();
+      if (side > 0) {
+        for (let i = 0; i < levels.length; i++) {
+          let best = along[i];
+          for (let j = 0; j < levels.length; j++) {
+            const shift = Math.abs(levels[i] - levels[j]), score = along[j] + 100 + 6 * shift;
+            if (score < best) { lane[i] = levels[j]; best = score; }
+          }
+          across[i] += best;
+        }
+      }
+      const best = across.indexOf(Math.min(...across));
+      return { z: levels[best], side, sideZ: lane[best] };
+    }
+
     // У пары жил под одним зажимом оси наконечников смещены от центра.
     const terminals = new Map();
     P.wires.forEach(w => [w.a, w.b].forEach(e => {
@@ -151,20 +230,22 @@
       function end(e, xy) {
         const pair = e.dev && terminals.get(K.keyOf(e));
         const shift = pair && pair.length > 1 ? (pair.indexOf(e) ? 1.8 : -1.8) : 0;
-        const x = xy[0] + shift, y = xy[1], [dx, dy] = K.exitDir(P, e), z = e.dev ? 40 : e.bus ? 16 : 32;
+        const port = e.dev && sockets.get(K.keyOf(e));
+        const x = (port?.x ?? xy[0]) + shift, y = port?.y ?? xy[1], [dx, dy] = K.exitDir(P, e);
+        const z = port?.z ?? (e.bus ? 16 : 32);
         const at = dist => vec(x + dx * dist, y + dy * dist, z);
-        if (!(e.dev || e.bus)) return [at(0), at(2)];
-        const face = e.dev ? 7 : 4.8, axis = dx ? 'x' : 'y';
+        if (!(e.dev || e.bus)) return [at(-.5), at(5)];
+        const face = e.dev ? 0 : 4.8, axis = dx ? 'x' : 'y';
         function ring(s, radius, depth, tint, metal = 0) {
           cyl(o, x + dx * (face + s), y + dy * (face + s), z, radius, depth, tint, axis, metal);
         }
         if (views.ferrules) {
-          ring(0, r * .8, 3.6, '#c9ced0', .7);
+          ring(-1.6, r * .8, 6.4, '#c9ced0', .7);
           ring(3, r + .31, 4.3, K.FERRULE[mm] || '#60686b');
           ring(4.85, r + .53, .9, K.FERRULE[mm] || '#60686b');
         }
         if (w.cond === 'PEN') ring(6.7, r + .13, 2.5, paint('blue'));
-        return [at(face + (views.ferrules ? 3.5 : -.35)), at(face + 8.4)];
+        return [at(face + (views.ferrules ? 2 : -3)), at(face + (dx ? 6.5 : 10))];
       }
       const start = end(w.a, route[0]), finish = end(w.b, route[route.length - 1]);
       const a = start[1], b = finish[1];
@@ -181,11 +262,26 @@
       trim(w.a, a, false); trim(w.b, b, true);
       const path = [a, ...mid, b];
       const bridge = path.some((p, i) => i && crosses(path[i - 1], p, r + 1));
-      const z = bridge ? 80 + index % 4 * 4 : 29 + ((index * 3 + Math.floor(index / 11)) % 7) * 4.4;
+      const { z, side, sideZ } = depth(path, r, bridge);
       mid.forEach(p => { p.z = z; });
-      if (bridge || w.a.bus) mid.unshift(vec(a.x, -a.y, z));
-      if (bridge || w.b.bus) mid.push(vec(b.x, -b.y, z));
-      tube(o, [...start, ...mid, ...finish.reverse()], r, color, route.round || Math.min(13, 5 + r * 2.8));
+      if (sideZ !== z) {
+        const first = path[side - 1], last = path[side];
+        const inset = Math.sign(last.y - first.y) * Math.min(24, 14 + .5 * Math.abs(z - sideZ));
+        mid.splice(side - 1, 0, vec(first.x, -first.y - inset, sideZ), vec(last.x, -last.y + inset, sideZ));
+      }
+      function rise(e, p, q) {
+        if (bridge || e.bus) return vec(p.x, -p.y, z);
+        const span = Math.hypot(p.x - q.x, p.y - q.y);
+        if (span < 23 || Math.abs(z - p.z) < 2) return null;
+        const t = Math.min(.38, 17 / span);
+        return vec(p.x + (q.x - p.x) * t, -p.y - (q.y - p.y) * t, z);
+      }
+      const lead = rise(w.a, a, mid[0] || b), tail = rise(w.b, b, mid.at(-1) || a);
+      if (lead) mid.unshift(lead);
+      if (tail) mid.push(tail);
+      const points = [...start, ...mid, ...finish.reverse()];
+      remember(points, r);
+      tube(o, points, r, color, route.round || Math.min(15, 6 + r * 3.2));
     });
   };
 })();

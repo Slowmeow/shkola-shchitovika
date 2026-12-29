@@ -5,8 +5,8 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-if len(sys.argv) != 2:
-    raise SystemExit('python tools/build_portable.py путь/Школа.html')
+if len(sys.argv) not in (2, 3):
+    raise SystemExit('python tools/build_portable.py путь/Школа.html [локальная_библиотека.shkcad]')
 dest = Path(sys.argv[1]).resolve()
 if dest in (ROOT / 'app.html', ROOT / 'index.html'):
     raise SystemExit('Выберите отдельный файл для локальной версии.')
@@ -23,6 +23,13 @@ def include(match):
         license_text = (ROOT / 'vendor/three.LICENSE.txt').read_text('utf8')
         lib = (ROOT / 'vendor/three-r160.min.js').read_text('utf8')
         src = '/*\n' + license_text + '\n*/\n' + lib + '\n' + src
+    if path == 'js/media-data.js':
+        import json
+        meta = json.loads(src.split('=',1)[1].strip().rstrip(';'))
+        for m in meta:
+            mime = {'.mp4':'video/mp4','.webm':'video/webm','.gif':'image/gif','.webp':'image/webp'}[Path(m['filename']).suffix]
+            m['embedded'] = data('img/'+m['filename'],mime)
+        src = 'window.SHK.media='+json.dumps(meta,ensure_ascii=False)+';'
     if path == 'js/photos.js':
         src = re.sub(r"'(img/\d+\.webp)'", lambda m: "'" + data(m[1], 'image/webp') + "'", src)
     if path == 'js/program.js':
@@ -49,6 +56,19 @@ html = re.sub(r'<script src="(js/[\w.-]+\.js)\?v=[^"]*"></script>', include, htm
 html = html.replace('download target="_blank" rel="noopener"', 'download="shkola-shchitovika.apkg" target="_blank" rel="noopener"')
 if '<script src=' in html:
     raise SystemExit('Не все скрипты встроены.')
+if len(sys.argv) == 3:
+    pack = Path(sys.argv[2]).resolve()
+    if dest.is_relative_to(ROOT) or dest == pack:
+        raise SystemExit('Сохрани личную версию отдельно от репозитория и исходного набора.')
+    raw = pack.read_bytes()
+    if not raw.startswith(b'SHKCAD1\n') or len(raw) > 80 * 1024 * 1024:
+        raise SystemExit('Нужна библиотека SHKCAD1 размером до 80 МиБ.')
+    embedded = 'window.SHK.embeddedCad="' + b64encode(raw).decode('ascii') + '";'
+    embedded += "if(!location.hash)history.replaceState(null,'','#builder.3d');"
+    marker = '/* Локальная библиотека геометрии.'
+    if marker not in html:
+        raise SystemExit('Обнови index.html перед сборкой с библиотекой.')
+    html = html.replace(marker, embedded + '\n' + marker, 1)
 dest.parent.mkdir(exist_ok=True, parents=True)
 dest.write_text(html, encoding='utf-8', newline='\n')
 print(f'{dest.name} — {dest.stat().st_size} байт')

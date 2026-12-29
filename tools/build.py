@@ -11,9 +11,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 app = (ROOT / 'app.html').read_text(encoding='utf-8')
 
+# Включаем стили разделов в HTML и в расчёт версии автономного кэша.
+section_style = re.compile(r'<link rel="stylesheet" href="(styles/[\w-]+\.css)">')
+extra = '\n'.join((ROOT / path).read_text(encoding='utf-8') for path in section_style.findall(app))
+app = section_style.sub('', app).replace('</style>', '\n' + extra + '\n</style>', 1)
+
 # что кладём в офлайн-кэш
 assets = ['./', 'index.html', 'manifest.webmanifest']
-for folder, pattern in (('js', '*.js'), ('img', '*.webp'), ('fonts', '*.woff2'), ('icons', '*.png'), ('icons', '*.svg')):
+for folder, pattern in (('js', '*.js'), ('img', '*.webp'), ('img', '*.gif'), ('img', '*.mp4'), ('img','*.webm'), ('fonts', '*.woff2'), ('icons', '*.png'), ('icons', '*.svg')):
     assets += sorted(f'{folder}/{p.name}' for p in (ROOT / folder).glob(pattern) if p.name != 'og.png')
 assets.extend(['vendor/three-r160.min.js', 'razbory/index.json'])
 

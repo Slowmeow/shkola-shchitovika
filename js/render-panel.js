@@ -587,7 +587,7 @@
       if (!(c.grp && !c.first)) g.push(V.ci(x, top, 2.2, { f: 'var(--ink)' }));
     });
     // таблица
-    const rowsDef = [['Группа', (l) => String(l.num)], ['Аппарат', (l) => l.devId || ''], ['Защита', (l) => l.how === 'rcbo' ? `${l.curve}${l.In} ${l.ma}мА` : (l.dev?.poles>1 ? l.dev.poles+'P ' : '') + l.curve + l.In], ['Кабель', (l) => `${l.cores}×${sec(l.s)}`], ['Длина, м', (l) => l.len ? String(l.len) : '—'], ['P, кВт', (l) => S.fmt(l.p, 2)], ['I, А', (l) => S.fmt(l.I, 1)], ['Фаза', (l) => l.phase === 'L123' ? 'L1-3' : (three ? l.phase : 'L')], ['ΔU, %', (l) => l.len ? S.fmt(l.du, 1) : '—']];
+    const rowsDef = [['Группа', (l) => String(l.num)], ['Аппарат', (l) => l.devId || ''], ['Защита', (l) => l.how === 'rcbo' ? `${l.curve}${l.In} ${l.ma}мА` : (l.dev?.poles>1 ? l.dev.poles+'P ' : '') + l.curve + l.In], ['Кабель', (l) => l.cableStatus || `${l.cores}×${sec(l.s)}`], ['Длина, м', (l) => l.len && !l.cableStatus ? String(l.len) : '—'], ['P, кВт', (l) => S.fmt(l.p, 2)], ['I, А', (l) => S.fmt(l.I, 1)], ['Фаза', (l) => l.phase === 'L123' ? 'L1-3' : (three ? l.phase : 'L')], ['ΔU, %', (l) => l.len && l.du != null ? S.fmt(l.du, 1) : '—']];
     const rh = 16;
     rowsDef.forEach((rd, ri) => {
       const yy = yTbl + ri * rh;
@@ -618,7 +618,7 @@
   // кабельный журнал по образцу формы 7 ГОСТ 21.613-2014 (упрощённо): длина по плану, в журнал — с надбавкой (п. 6.5.6)
   S.renderCableJournal = (R) => {
     const name = (R.cfg && R.cfg.name) || '';
-    const rows = R.groupsTable.filter((r) => r.cable);
+    const rows = R.groupsTable.filter((r) => r.cable && !r.cableStatus);
     if (!rows.length) return '';
     return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Обозначение</th><th>Начало</th><th>Конец</th><th>Марка, число и сечение жил</th><th class="r">Длина по плану, м</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="mono">Гр. ${r.num}</td><td>Щит</td><td>${esc(r.name)}</td><td class="mono">${esc(r.cable)}</td><td class="r num">${r.len ? S.fmt(r.len, 1) : '—'}</td></tr>`).join('')}</tbody><caption>${name ? esc(name) + ". " : ""}Кабельный журнал по образцу формы 7 ГОСТ 21.613-2014. В журнал длину записывают с надбавкой на подъёмы к щиту, спуски к потребителю, изгибы и разделку (п. 6.5.6).</caption></table></div>`;
   };

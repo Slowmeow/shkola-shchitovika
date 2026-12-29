@@ -91,10 +91,15 @@
       }
       return { min, max };
     }
+    const translated = mesh => {
+      const arr = mesh.geometry.attributes.position.array, pos = mesh.position.toArray();
+      if (pos.every(v => !v)) return arr;
+      return arr.map((v, i) => v + pos[i % 3]);
+    };
     function primitive(mesh, center) {
       const { attributes: a, index } = mesh.geometry;
-      const xyz = new Float32Array(a.position.array.length);
-      for (let i = 0; i < xyz.length; i++) xyz[i] = (a.position.array[i] - center[i % 3]) * mm;
+      const xyz = new Float32Array(a.position.array.length), coords = translated(mesh);
+      for (let i = 0; i < xyz.length; i++) xyz[i] = (coords[i] - center[i % 3]) * mm;
       const attributes = { POSITION: attribute(xyz, 3, bounds(xyz)) };
       if (a.normal) attributes.NORMAL = attribute(a.normal.array, 3);
       if (a.color) attributes.COLOR_0 = attribute(a.color.array, a.color.itemSize);
@@ -115,7 +120,7 @@
       if (!items.length) continue;
       const { kind, id } = group.userData;
       const name = group.name || [names[kind] || kind, id].join(' ');
-      const boxes = items.map(m => bounds(m.geometry.attributes.position.array));
+      const boxes = items.map(m => bounds(translated(m)));
       const center = [0, 1, 2].map(j =>
         (Math.min(...boxes.map(b => b.min[j])) + Math.max(...boxes.map(b => b.max[j]))) / 2);
       const translation = group.position.toArray().map((p, i) => (p + center[i]) * mm);

@@ -58,23 +58,22 @@
       const showMedals = got.slice(0, 7).concat(achs.filter((a) => !a.got).slice(0, Math.max(0, 9 - Math.min(7, got.length))));
       const follow=nextLesson();
       const model=E.build(store.data.draft?.cfg||E.defaultCfg());
-      const example=model.devices.filter(d=>d.rail===0 && d.w>0 && ['mcb','rn','rcd','sw','rcbo'].includes(d.type)).slice(0,4);
-      const parts=S.panelParts(), width=example.reduce((sum,d)=>sum+d.w*18,0)+22;
-      let left=11;
-      const front=parts.rail(3,56,width-6)+example.map(d=>{const out=S.devFace(d,left,8,{parts});left+=d.w*18;return out;}).join('');
       return `<div class="wrap wide school-home">
-        <h1 class="h1">Моя мастерская</h1>
+        <div class="guide-head"><h1 class="h1">Мастерская</h1><a href="#profile" data-go="profile" class="level">${S.icon('trophy')} Уровень ${R.info().L}</a></div>
         <div class="welcome">
-          <div class="welcome-study"><a href="#course" data-go="course" class="small">Курс · ${done} из ${L.length} уроков</a>
+          <div class="welcome-study">
+          <a href="#course" data-go="course" class="small">${done||store.data.last?'Твой курс':'Первый урок'} <span>${done} / ${L.length}</span></a>
+          <div class="lesson-art">${S.topicArt(follow?.id)}</div>
           <div class="bar"><i style="width:${100*done/L.length}%"></i></div>
           <h2>${esc(follow?.title||'Итоговый экзамен')}</h2>
-          <p>${follow?esc(follow.module.title)+' · '+follow.min+' мин':'Проверь знания по всем разделам'}</p>
+          <p>${follow?follow.min+' мин · Теория и практика':'Проверь знания по всем разделам'}</p>
           <div class="row"><a class="btn primary" href="#${follow?'lesson.'+follow.id:'game.exam'}" data-go="${follow?'lesson.'+follow.id:'game.exam'}">${S.icon('book')}${done||store.data.last?'Продолжить':'Начать'}</a>${follow?`<button class="btn" data-listen-id="${follow.id}">${S.icon('volume')}Слушать</button>`:''}</div></div>
-          <a class="welcome-board" href="#builder" data-go="builder"><svg role="img" aria-label="Вводные аппараты" viewBox="0 0 ${width} 112">${parts.defs()}${front}</svg><div><h2>Конструктор щита</h2><p>${esc(model.cfg.name)}</p><span>${W.summary(model)}</span></div></a>
+          <a class="welcome-board" href="#builder.3d" data-go="builder.3d">${S.art('board')}<div><h2>Собрать щит</h2><p>${esc(model.cfg.name)}</p><span class="board-go">Открыть в 3D ${S.icon("next")}</span></div></a>
         </div>
-        <div class="quick-paths">${[['editor','layers','Редактор щита'],['ref.norms','doc','Нормы и приёмка'],['ref.formulas','calc','Расчёты'],['photos','photo','Разбор щитов']].map(([r,ic,t])=>`<a href="#${r}" data-go="${r}">${S.icon(ic)}${t}</a>`).join('')}</div>
+        <div class="quick-paths">${[['editor','layers','Редактор'],['ref.norms','doc','Нормы'],['ref.formulas','calc','Расчёты'],['lab.films','play','Видео и GIF']].map(([r,ic,t])=>`<a href="#${r}" data-go="${r}">${S.icon(ic)}${t}</a>`).join('')}</div>
+        ${S.labEntry()}
         <section style="margin-top:24px" aria-labelledby="qh"><div class="sec-title" id="qh">${S.icon('quest')}Квесты дня<span class="small muted" style="font-weight:400;margin-left:auto">обновятся в полночь</span></div>
-          <div class="list">${qs.map(({ q, have, done: ok }) => `<div class="quest${ok ? ' ok' : ''}"><span class="qi">${S.icon(ok ? 'check' : q.ic)}</span><div style="min-width:0"><div class="qt2">${esc(q.t)}</div><div class="bar"><i style="width:${Math.round(have / q.n * 100)}%"></i></div></div><span class="badge xp${ok ? ' got' : ''}">${ok ? '✓' : '+' + q.xp} XP</span></div>`).join('')}</div>
+          <div class="list">${qs.map(({ q, have, done: ok }) => `<div class="quest${ok ? ' ok' : ''}"><span class="qi">${S.icon(ok ? 'check' : q.ic)}</span><div style="min-width:0"><div class="qt2">${esc(q.t)}${q.n > 1 ? ` · ${Math.min(have,q.n)}/${q.n}` : ""}</div><div class="bar"><i style="width:${Math.round(have / q.n * 100)}%"></i></div></div><span class="badge xp${ok ? ' got' : ''}">${ok ? '✓' : '+' + q.xp} XP</span></div>`).join('')}</div>
           ${qs.length && qs.every((x) => x.done) ? '<p class="small" style="margin-top:8px;color:var(--success)">Все квесты выполнены — бонус +50 XP получен. Так держать!</p>' : '<p class="small muted" style="margin-top:8px">Выполни все три — получишь ещё +50 XP.</p>'}
         </section>
         <section style="margin-top:24px"><div class="sec-title">${S.icon('inbox')}Разборы от Claude<a href="#claude" data-go="claude">Все</a></div>
@@ -115,30 +114,31 @@
   S.view('course', {
     tab: 'course', top: (arg) => !arg, live: true, parent: 'course',
     render(arg) {
-      const track = S.program.find((t) => t.id === arg) || S.program[0];
+      const cont = nextLesson();
+      const track = S.program.find((t) => t.id === (arg || cont?.module.track)) || S.program[0];
       const L = allLessons();
       const done = L.filter((l) => isDone(l.id)).length;
       const pct = L.length ? Math.round(done / L.length * 100) : 0;
-      const cont = nextLesson();
       const mods = S.course.filter((m) => m.track === track.id);
       const tl = mods.reduce((a, m) => a.concat(m.lessons), []);
+      const resume = tl.find(l=>l.id===cont?.id) || tl.find(l=>!isDone(l.id));
       return `<div class="wrap school-track">
-        <div class="bench-title"><h1 class="h1">Курс</h1><div class="row"><a class="btn" href="#program" data-go="program">Программа</a><a class="btn" href="${S.anki.url}" download target="_blank" rel="noopener">${S.icon('download')}Anki</a></div></div>
-        <div class="st-head"><span>Пройдено ${done} из ${L.length}</span><span>${pct}%</span></div>
-        <div class="bar"><i style="width:${pct}%"></i></div>
-        <input type="search" class="inp" id="lessonFilter" placeholder="Найти урок во всех направлениях" aria-label="Поиск уроков">
+        <div class="bench-title"><h1 class="h1">Курс <span class="learn-total" aria-label="Пройдено ${done} из ${L.length} уроков">${done}/${L.length}</span></h1><div class="row"><a class="btn" href="#program" data-go="program">Программа</a><a class="btn" href="${S.anki.url}" download target="_blank" rel="noopener" aria-label="Скачать Anki">${S.icon('download')}<span>Anki</span></a></div></div>
+        <div class="bar" role="progressbar" aria-label="Пройдено уроков" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${L.length}"><i style="width:${pct}%"></i></div>
+        <div class="learn-filters"><input type="search" class="inp" id="lessonFilter" placeholder="Найти урок" aria-label="Поиск по всем урокам"></div>
         <div id="lessonFound"></div><div data-tracks>
         <nav class="tabs-in" aria-label="Направления" style="margin-top:18px">${S.program.map((t) => { const n = S.course.filter((m) => m.track === t.id).reduce((x, m) => x + m.lessons.length, 0); if(!n && track.id!==t.id)return ''; return `<a href="#course.${t.id}" data-go="course.${t.id}" aria-selected="${t.id === track.id}">${esc(t.title.split(':')[0])} <span class="counter">${n}</span></a>`; }).join('')}</nav>
-        <p class="small muted" style="margin:12px 0">${esc(track.about)}${tl.length ? '' : ' Уроки этого направления сейчас пишутся.'}</p>
+        ${S.trackPicture(track)}
+        ${tl.length?'':'<p class="track-about muted">Уроки этого направления сейчас пишутся.</p>'}
         <div>${mods.map((m) => {
           const md = m.lessons.filter((l) => isDone(l.id)).length;
-          const open = (cont?.module?.track===track.id ? cont.module.id===m.id : mods[0]===m);
+          const open = resume ? m.lessons.some(l=>l.id===resume.id) : mods[0]===m;
           const st = m.lessons.length ? modStars(m) : 0;
           const planned = m.plan.filter((p) => !m.lessons.some((l) => l.id === p.id));
-          return `<details class="mod"${open ? ' open' : ''}><summary>${ringNode(m.lessons.length ? md / m.lessons.length : 0, m.n, m.lessons.length > 0 && md === m.lessons.length)}<span class="mt"><b>${esc(m.title)}</b><span>${esc(m.sub)}</span></span><span class="side">${starsHTML(st)}<span>${md}/${m.lessons.length}${planned.length ? ` · +${planned.length} скоро` : ''}</span></span></summary>
-            ${m.lessons.length?`<button type="button" class="btn sm listen-track" data-listen-id="${m.lessons.find(l=>!isDone(l.id))?.id||m.lessons[0].id}">${S.icon('volume')}Слушать с текущего урока</button>`:''}
-            ${m.lessons.map((l) => { const q = store.data.quiz[l.id]; const now = cont && cont.id === l.id; return `<a class="lrow" href="#lesson.${l.id}" data-go="lesson.${l.id}"><span class="dot ${isDone(l.id) ? 'done' : isKnown(l) ? 'known' : now ? 'now' : ''}">${isDone(l.id) ? S.icon('check') : ''}</span><span class="t"><b>${esc(l.title)}</b><span>${l.min} мин${q ? ` · тест ${q.s}/${q.t}` : ''}${isKnown(l) && !isDone(l.id) ? ' · ты это делал' : ''}${now ? ' · следующий' : ''}${S.reworked[l.id] ? ' · новая версия' : ''}</span></span>${xpBadge(isDone(l.id), 40)}</a>`; }).join('')}
-            ${planned.map((p) => `<div class="lrow" style="opacity:.55"><span class="dot"></span><span class="t"><b>${esc(p.title)}</b><span>скоро</span></span>${S.icon('lock')}</div>`).join('')}</details>`;
+          const play=(open&&resume)||m.lessons.find(l=>!isDone(l.id))||m.lessons[0];
+          return `<div class="learn-module"><details class="mod"${open ? ' open' : ''}><summary title="${esc(m.sub)}">${ringNode(m.lessons.length ? md / m.lessons.length : 0, m.n, m.lessons.length > 0 && md === m.lessons.length)}<span class="mt"><b>${esc(m.title)}</b></span><span class="side">${st ? starsHTML(st) : ''}<span>${md}/${m.lessons.length}${planned.length ? ` · +${planned.length} скоро` : ''}</span></span></summary>
+            ${m.lessons.map((l,i) => { const q = store.data.quiz[l.id]; const now = resume?.id === l.id; return `<a class="lrow${now?' learn-resume':''}" href="#lesson.${l.id}" data-go="lesson.${l.id}"><span class="learn-mark">${S.lessonArt(l.id,i)}<span class="dot ${isDone(l.id) ? 'done' : isKnown(l) ? 'known' : now ? 'now' : ''}">${isDone(l.id) ? S.icon('check') : ''}</span></span><span class="t"><b>${esc(l.title)}</b><span>${l.min} мин${q ? ` · тест ${q.s}/${q.t}` : ''}${isKnown(l) && !isDone(l.id) ? ' · ты это делал' : ''}</span></span>${now?`<span class="btn primary">${done||store.data.last==='lesson.'+l.id?'Дальше':'Начать'}</span>`:xpBadge(isDone(l.id),40)}</a>`; }).join('')}
+            ${planned.map((p) => `<div class="lrow" style="opacity:.55"><span class="dot"></span><span class="t"><b>${esc(p.title)}</b><span>скоро</span></span>${S.icon('lock')}</div>`).join('')}</details>${play?`<button type="button" class="btn listen-track" data-listen-id="${play.id}" aria-label="Слушать с урока «${esc(play.title)}»" title="Слушать с урока «${esc(play.title)}»">${S.icon('volume')}</button>`:''}</div>`;
         }).join('')}</div>
         </div></div>`;
     },
@@ -158,19 +158,21 @@
       const needs = plan ? plan.needs.map((nid) => S.lessonIndex[nid]).filter((x) => x && !isDone(x.id)) : [];
       const number=l.module.lessons.findIndex(x=>x.id===id)+1;
       return `<div class="wrap reader">
-        ${crumbs([['Курс',l.module.track==='shchit'?'course':'course.'+l.module.track],[modLabel(l.module),null]])}
         <h1 class="h1">${esc(l.title)}</h1>
-        <div class="st-head"><span class="muted">Урок ${number} из ${l.module.lessons.length} · ${l.min} мин</span><button class="btn" data-listen>${S.icon('volume')}Слушать урок</button></div>
         <div class="read-bar">
-          <div class="row"><div class="seg"><button data-read>Теория</button>${l.problems?.length?'<button data-read>Задачи</button>':''}${l.quiz?.length?'<button data-read>Тест</button>':''}</div><span class="small muted" data-pagecount></span></div>
-          <div class="jump"><select class="inp" id="jumpSection" aria-label="Содержание урока"></select><button class="btn" aria-label="Слушать эту часть" title="Слушать эту часть" data-hear-section>${S.icon('volume')}</button></div>
+          <div class="read-tools"><label class="read-index" title="Содержание урока">${S.icon('list')}<span data-pagecount></span>${S.icon('next')}<select id="jumpSection" aria-label="Содержание урока"></select></label>
+          <span class="muted">${l.min} мин</span>
+          <div class="read-sound" role="group" aria-label="Слушать"><button class="btn" type="button" data-listen aria-label="Слушать урок" title="Слушать весь урок">${S.icon('volume')}Урок</button><button type="button" class="btn" data-hear-section aria-label="Слушать текущую часть" title="Слушать текущую часть">Часть</button></div>
+          </div>
+          <div class="seg"><button data-read>Теория</button>${l.problems?.length?'<button data-read>Задачи</button>':''}${l.quiz?.length?'<button data-read>Тест</button>':''}</div>
           <div class="bar read-progress"><i></i></div>
         </div>
-        ${needs.length ? `<details class="acc prerequisites"><summary>Что пригодится для этого урока</summary><div class="in"> ${needs.map((x) => `<a href="#lesson.${x.id}" data-go="lesson.${x.id}">${esc(x.title)}</a>`).join(', ')}. </div></details>` : ''}
         <article class="prose">${l.html}</article>
-        ${l.problems && l.problems.length ? `<section class="stack" data-part="Задачи"><h2 class="h2">Задачи</h2><p class="small muted" style="margin-top:-8px">Сначала реши сам на бумаге, потом открой решение. ★ — разминка, ★★ — как на объекте, ★★★ — с подвохом.</p>${l.problems.map((p, i) => `<div class="card prob"><div class="row"><span class="badge warn">${'★'.repeat(p.lvl)}</span><b>Задача ${i + 1}</b></div><div class="pq">${p.q}</div><details><summary>Показать решение</summary><div class="sol">${p.sol}<p><b>Ответ:</b> ${p.a}</p></div></details></div>`).join('')}</section>` : ''}
-        ${l.quiz && l.quiz.length ? `<section class="stack" data-part="Тест"><div class="row"><h2 class="h2" style="flex:1">Проверь себя</h2>${q ? `<span class="badge ${q.s === q.t ? 'ok' : 'warn'}">лучший: ${q.s}/${q.t}</span>` : '<span class="badge xp">до +25 XP</span>'}</div><p class="small muted" style="margin-top:-8px">Зачёт — от половины верных ответов (урок засчитается сам). Все верные — бонус.</p>${S.quizHTML(l.quiz, l.id)}</section>` : ''}
+        ${needs.length ? `<details class="acc prerequisites"><summary>Что пригодится для этого урока</summary><div class="in"> ${needs.map((x) => `<a href="#lesson.${x.id}" data-go="lesson.${x.id}">${esc(x.title)}</a>`).join(', ')}. </div></details>` : ''}
+        ${l.problems && l.problems.length ? `<section class="stack" data-part="Задачи">${l.problems.map((p, i) => `<div class="card prob"><div class="row"><h3>Задача ${i + 1} из ${l.problems.length}</h3><span class="difficulty">${['','Разминка','Как на объекте','С подвохом'][p.lvl]||'★'.repeat(p.lvl)}</span></div><div class="pq">${p.q}</div><details><summary>Показать решение</summary><div class="sol">${p.sol}<p class="answer"><b>Ответ</b> ${p.a}</p></div></details></div>`).join('')}</section>` : ''}
+        ${l.quiz && l.quiz.length ? `<section class="stack" data-part="Тест"><div class="row"><b>Для зачёта — ${Math.ceil(l.quiz.length/2)} из ${l.quiz.length}</b>${q ? `<span class="badge ${q.s === q.t ? 'ok' : 'warn'}">Лучший результат ${q.s}/${q.t}</span>` : '<span class="badge xp" title="Бонус за все верные ответы">до +25 XP</span>'}</div>${S.quizHTML(l.quiz, l.id)}</section>` : ''}
         <div class="reader-steps"><button class="btn" data-prevpage title="Предыдущая часть">${S.icon('prev')}Назад</button><button class="btn primary" data-nextpage></button></div>
+        ${crumbs([['Курс','course.'+l.module.track],[modLabel(l.module),null],[`Урок ${number} из ${l.module.lessons.length}`,null]])}
         ${S.anki && S.anki.deckOf(l.id) ? S.anki.box(l.id) : ''}
         <div class="row" style="margin-top:20px"><button class="btn ${isDone(l.id) ? '' : 'game'}" type="button" data-done>${S.icon('check')}${isDone(l.id) ? 'Пройден' : 'Отметить пройденным'}</button><button class="btn" type="button" data-ask>${S.icon('chat')}Спросить Claude</button></div>
         <nav class="row lesson-nav" style="margin-top:18px" aria-label="Соседние уроки">${prev ? `<a class="btn wrap" href="#lesson.${prev.id}" data-go="lesson.${prev.id}">${S.icon('prev')}${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="btn wrap nx" href="#lesson.${next.id}" data-go="lesson.${next.id}">${esc(next.title)}${S.icon('next')}</a>` : ''}</nav>
@@ -200,7 +202,7 @@
     ['symbols', 'Обозначения', 'target', () => S.SYMS.length, 'УГО и буквенные коды на схемах'],
     ['glossary', 'Словарь', 'book', () => S.glossary.length, 'Все термины простыми словами']
   ];
-  const refNav = (cur) => `<nav class="tabs-in" aria-label="Разделы справочника" style="margin-bottom:18px"><a href="#ref" data-go="ref" aria-selected="${!cur}">${S.icon('ref')}Обзор</a>${REF.map(([id, t, ic, n]) => `<a href="#ref.${id}" data-go="ref.${id}" aria-selected="${cur === id}">${S.icon(ic)}${t} <span class="counter">${n()}</span></a>`).join('')}</nav>`;
+  const refNav = (cur) => `<nav class="section-switch" aria-label="Разделы справочника"><a href="#ref" data-go="ref">${S.icon('ref')}Справочник</a><select class="inp" aria-label="Перейти в раздел" data-ref-pick>${REF.map(([id,t])=>`<option value="${id}"${cur===id?' selected':''}>${t}</option>`).join('')}</select></nav>`;
   S.view('ref', {
     tab: 'ref', top: (arg) => !arg,
     render(arg) {
@@ -210,21 +212,29 @@
       if (arg === 'norms') return refNorms();
       if (arg === 'symbols') return refSymbols();
       if (arg === 'glossary') return refGlossary();
-      return `<div class="wrap">${head('', 'Справочник', 'Альманах щитовика: формулы с калькуляторами, аппараты, таблицы ПУЭ, нормы, обозначения и словарь.')}${refNav('')}
-        <a class="cta" href="#gear" data-go="gear" style="margin-bottom:14px">${S.icon('layers')}<span class="t"><b>Оборудование: всё по электрике</b><span>Кабели, рейки, клеммы, реле, приборы, инструмент; характеристики B/C/D, типы УЗО, IP, маркировка кабеля; мои паспорта</span></span>${S.icon('next')}</a>
-        <div class="grid">${REF.map(([id, t, ic, n, s]) => `<a class="card repo" href="#ref.${id}" data-go="ref.${id}" style="min-height:0"><span class="rt">${S.icon(ic)}${t}<span class="counter" style="margin-left:auto">${n()}</span></span><p>${s}</p></a>`).join('')}</div>
+      return `<div class="wrap">${head('', 'Справочник', '')}
+        <a href="#products" data-go="products" class="ref-showcase">${S.hero('products','Аппараты и щиты','Сравнить модели и открыть паспорт')}${S.icon('next')}</a>
+        <div class="guide-directory"><a href="#gear" data-go="gear">${S.art('gear')}<span><b>Оборудование</b><small>Провода, монтаж, приборы</small></span>${S.icon('next')}</a>
+        ${REF.map(([id,t,ic,n])=>`<a href="#ref.${id}" data-go="ref.${id}">${S.art(id)}<span><b>${t}</b><small>${({formulas:'Посчитать по формуле',devices:'Разобрать маркировку',tables:'Токи, сечения и размеры',norms:'Найти пункт или правило',symbols:'Прочитать схему',glossary:'Понять термин'})[id]}</small></span><em>${n()}</em></a>`).join('')}</div>
         <p class="muted" style="margin-top:18px">Для подбора защиты проверь условия прокладки, допустимый ток кабеля и параметры сети. В разделе «Нормы» есть поиск и памятка приёмки.</p>
       </div>`;
     },
     mount(root, arg) {
       if (arg === 'glossary') mountGlossary(root);
       if (arg === 'norms') { W.normSearch(root); root.querySelector('[data-accept]').onclick=W.acceptance; }
-      if (arg === 'tables') root.addEventListener('click', (e) => { const b = e.target.closest('[data-tt]'); if (b) { const t = root.querySelector('#t-' + b.dataset.tt); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+      const pages = root.querySelector('[data-ref-pick]');
+      if (pages) pages.onchange = () => S.go('ref.' + pages.value);
+      const tables = root.querySelector('[data-table-pick]');
+      if (tables) tables.onchange = () => {
+        const target = document.getElementById('t-' + tables.value);
+        if (!target) return;
+        root.querySelectorAll('[data-table-index]').forEach(x=>x.hidden=x!==target);
+      };
     },
     parent: (arg) => arg ? 'ref' : 'home'
   });
   function refFormulas() {
-    return `<div class="wrap">${head('', 'Формулы и калькуляторы', 'Каждую формулу можно сразу посчитать. Первый расчёт в каждом калькуляторе — +5 XP.')}${refNav('formulas')}
+    return `<div class="wrap">${head('', 'Формулы и калькуляторы', '')}${refNav('formulas')}
       <div class="stack-lg">${S.formulaCats.map((c) => { const fs = S.formulas.filter((f) => f.cat === c); return fs.length ? `<section class="stack-sm"><h2 class="h3">${c}</h2><div class="list">${fs.map((f) => `<a class="li" href="#formula.${f.id}" data-go="formula.${f.id}"><span class="t"><b>${esc(f.name)}</b><span class="mono">${S.strip(f.f)}</span></span>${store.data.xp['f:' + f.id] ? `<span class="badge ok">${S.icon('check')}считал</span>` : ''}${S.icon('next')}</a>`).join('')}</div></section>` : ''; }).join('')}</div></div>`;
   }
   S.view('formula', {
@@ -233,14 +243,14 @@
       const f = S.formulaById[id];
       if (!f) return '<div class="wrap"><div class="empty">Формула не найдена.</div></div>';
       return `<div class="wrap">${head(esc(f.cat), esc(f.name), '', crumbs([['Справочник', 'ref'], ['Формулы', 'ref.formulas']]))}${ttsRow()}
-        <div class="stack">${B.fx(f.f)}<dl class="kv">${f.vars.map((v) => `<dt>${v[0]}</dt><dd>${esc(v[1])}${v[2] ? `, <span class="mono">${v[2]}</span>` : ''}</dd>`).join('')}</dl>
-        <p class="prose">${f.about}</p>${B.ex(`<p>${f.ex}</p>`)}<div data-calc="${f.id}"></div>
+        <div class="stack">${S.formulaLab(f)}<details class="acc"><summary>Обозначения и единицы</summary><div class="in"><dl class="kv">${f.vars.map((v) => `<dt>${v[0]}</dt><dd>${esc(v[1])}${v[2] ? `, <span class="mono">${v[2]}</span>` : ''}</dd>`).join('')}</dl></div></details>
+        <div data-calc="${f.id}"></div><p class="prose">${f.about}</p>${B.ex(`<p>${f.ex}</p>`)}
         ${f.lesson ? `<p>${B.go('lesson.' + f.lesson, 'Подробнее в уроке')}</p>` : ''}</div></div>`;
     }
   });
   function refDevices() {
-    return `<div class="wrap">${head('', 'Аппараты', 'Что ставят в щит: назначение, маркировка, выбор и подключение.')}${refNav('devices')}
-      <div class="stack-lg">${S.deviceCats.map((c) => { const ds = S.devices.filter((d) => d.cat === c); return ds.length ? `<section class="stack-sm"><h2 class="h3">${c}</h2><div class="list">${ds.map((d) => `<a class="li" href="#device.${d.id}" data-go="device.${d.id}"><span class="badge">${esc(d.code)}</span><span class="t"><b>${esc(d.name)}</b><span>${esc(d.short)}</span></span>${S.icon('next')}</a>`).join('')}</div></section>` : ''; }).join('')}</div></div>`;
+    return `<div class="wrap">${head('', 'Аппараты', '')}${refNav('devices')}
+      <div class="stack-lg">${S.deviceCats.map((c) => { const ds = S.devices.filter((d) => d.cat === c); return ds.length ? `<section class="stack-sm"><h2 class="h3">${c}</h2><div class="list">${ds.map((d) => `<a class="li" href="#device.${d.id}" data-go="device.${d.id}"><span class="guide-face">${d.face?S.devCard(d.face):S.art(d.id==='box'?'board':'symbols')}<small>${esc(d.code)}</small></span><span class="t"><b>${esc(d.name)}</b><span>${esc(d.short)}</span></span>${S.icon('next')}</a>`).join('')}</div></section>` : ''; }).join('')}</div></div>`;
   }
   const symFor = (name) => {
     const f = { mcb: (x) => V.sym.mcb(x, 8, 64), rcd: (x) => V.sym.rcd(x, 8, 64), rcbo: (x) => V.sym.rcbo(x, 8, 64), sw: (x) => V.sym.sw(x, 8, 64), spd: (x) => V.sym.spd(x, 4, 72), rn: (x) => V.sym.rn(x, 8, 64), meter: (x) => V.sym.meter(x, 8, 64), km: (x) => V.sym.contact(x, 8, 64, 'km'), fuse: (x) => V.sym.fuse(x, 8, 64), ct: (x) => V.ln(x, 8, x, 72) + V.sym.ct(x, 40) }[name];
@@ -253,7 +263,7 @@
       if (!d) return '<div class="wrap"><div class="empty">Аппарат не найден.</div></div>';
       const list = (arr) => arr && arr.length ? `<ul>${arr.map((x) => `<li>${x}</li>`).join('')}</ul>` : '';
       return `<div class="wrap">${head(`${esc(d.cat)} · код ${esc(d.code)}`, esc(d.name), esc(d.alt), crumbs([['Справочник', 'ref'], ['Аппараты', 'ref.devices']]))}${ttsRow()}
-        <div class="row" style="align-items:flex-end;gap:18px">${d.face ? `<figure class="ill" style="padding:6px">${S.devCard(d.face)}<figcaption>так выглядит</figcaption></figure>` : ''}${d.sym ? `<figure class="ill" style="padding:6px">${symFor(d.sym)}<figcaption>на схеме</figcaption></figure>` : ''}</div>
+        ${S.productLink?.(d.id)||''}<div class="row" style="align-items:flex-end;gap:18px">${d.face ? `<figure class="ill" style="padding:6px">${S.devCard(d.face)}<figcaption>так выглядит</figcaption></figure>` : ''}${d.sym ? `<figure class="ill" style="padding:6px">${symFor(d.sym)}<figcaption>на схеме</figcaption></figure>` : ''}</div>
         <div class="prose" style="margin-top:16px"><p>${d.what}</p>${S.devExtra && S.devExtra[d.id] ? `</div>${S.devExtra[d.id]()}<div class="prose" style="margin-top:16px">` : ""}
         ${d.marks && d.marks.length ? `<h2>Что написано на корпусе</h2>${B.tbl(['Надпись', 'Значит'], d.marks.map((m) => [`<span class="mono">${esc(m[0])}</span>`, esc(m[1])]))}` : ''}
         <h2>Как подключить</h2>${list(d.connect)}
@@ -264,12 +274,12 @@
     mount(root, id) { if (S.devMount && S.devMount[id]) S.devMount[id](root); }
   });
   function refTables() {
-    return `<div class="wrap">${head('', 'Таблицы', 'Нажми на название, чтобы перейти к таблице.')}${refNav('tables')}${ttsRow('Слушать таблицы')}
-      <div class="chips" style="margin-bottom:16px">${S.tables.map((t) => `<button type="button" class="chip" data-tt="${t.id}">${esc(t.title.split(' — ')[0].split(' (')[0])}</button>`).join('')}</div>
-      <div class="stack-lg">${S.tables.map((t) => `<section class="stack-sm" id="t-${t.id}" style="scroll-margin-top:76px"><h2 class="h3">${esc(t.title)}</h2>${t.about ? `<p class="small muted">${esc(t.about)}</p>` : ''}${B.tbl(t.head, t.rows, t.cap)}</section>`).join('')}</div></div>`;
+    return `<div class="wrap"><div class="guide-head"><h1 class="h1">Таблицы</h1>${S.tts.btn('Слушать')}</div>${refNav('tables')}
+      <label class="table-pick"><select class="inp" aria-label="Выбери таблицу" data-table-pick>${S.tables.map((t,i) => `<option value="${t.id}">${i+1}. ${esc(t.title)}</option>`).join('')}</select></label>
+      <div class="stack-lg">${S.tables.map((t,i) => `<section class="stack-sm" id="t-${t.id}" data-table-index="${i}" ${i?'hidden':''}><div class="table-illustration">${S.art(/кабел|мед|сечен|провод/i.test(t.title)?'tables':/автомат|узо/i.test(t.title)?'board':'formulas')}<h2 class="h3">${esc(t.title)}</h2></div>${t.about ? `<p class="small muted">${esc(t.about)}</p>` : ''}${B.tbl(t.head, t.rows, t.cap)}</section>`).join('')}</div></div>`;
   }
   function refNorms() {
-    return `<div class="wrap">${head('', 'Нормы и правила', 'Документы, на которые опирается электрик, и короткий список главных правил с номерами пунктов.')}${refNav('norms')}<div class="row" style="margin-bottom:16px"><input type="search" class="inp" id="normFilter" style="flex:1 1 270px" placeholder="Например, 7.1.83 или ток утечки" aria-label="Поиск по нормам, таблицам и формулам"><button class="btn" data-accept>${S.icon('check')}Приёмка</button>${S.tts.btn('Слушать')}</div><div id="normMatches" class="stack"></div>
+    return `<div class="wrap">${head('', 'Нормы и правила', '')}${refNav('norms')}<div class="row" style="margin-bottom:16px"><input type="search" class="inp" id="normFilter" style="flex:1 1 270px" placeholder="Например, 7.1.83 или ток утечки" aria-label="Поиск по нормам, таблицам и формулам"><button class="btn" data-accept>${S.icon('check')}Приёмка</button>${S.tts.btn('Слушать')}</div><div id="normMatches" class="stack"></div>
       <section class="stack-sm"><h2 class="h3">Главные правила щитовика</h2><div class="list">${S.rules.map((r, i) => `<div class="li" style="cursor:default"><span class="mono small" style="color:var(--fg-muted);width:22px">${i + 1}</span><span class="t"><b style="font-weight:500">${esc(r[0])}</b><span class="mono">${esc(r[1])}</span></span></div>`).join('')}</div></section>
       <section class="stack-sm" style="margin-top:26px"><h2 class="h3">Документы</h2><div class="list">${S.norms.map((n) => `<a class="li" href="#norm.${n.id}" data-go="norm.${n.id}"><span class="badge">${esc(n.kind)}</span><span class="t"><b>${esc(n.code)}</b><span>${esc(n.title)}</span></span>${S.icon('next')}</a>`).join('')}</div></section></div>`;
   }
@@ -290,13 +300,16 @@
   }
   function refGlossary() {
     const seen = Object.keys(store.data.xp).filter((k) => k.startsWith('t:')).length;
-    return `<div class="wrap">${head('', 'Словарь', `Все непонятные слова простыми словами. Термины в уроках подчёркнуты пунктиром — нажми, чтобы открыть. Изучено: ${seen} из ${S.glossary.length}.`)}${refNav('glossary')}${ttsRow('Слушать словарь')}
-      <input class="inp" id="gq" type="search" placeholder="Найти термин: PEN, УЗО, ПуГВ…" autocomplete="off" style="margin-bottom:14px">
-      <div class="list" id="glist">${S.glossary.map((g) => `<details class="acc" style="border:0;border-radius:0;border-top:1px solid var(--border-muted)" data-s="${esc((g.term + ' ' + (g.alt || '') + ' ' + S.strip(g.def)).toLowerCase())}" data-gid="${esc(g.id)}"><summary>${esc(g.term)}${g.alt ? `<span class="small muted" style="font-weight:400">${esc(g.alt)}</span>` : ''}</summary><div class="in"><p>${g.def}</p>${g.go ? `<p style="margin-top:8px">${B.go(g.go, 'Подробнее')}</p>` : ''}</div></details>`).join('')}</div></div>`;
+    return `<div class="wrap">${head('', 'Словарь', `Изучено ${seen} из ${S.glossary.length}.`)}${refNav('glossary')}${ttsRow('Слушать словарь')}
+      <input class="inp" id="gq" aria-label="Поиск по словарю" type="search" placeholder="Найти термин: PEN, УЗО, ПуГВ…" autocomplete="off" style="margin-bottom:14px">
+      <div class="list" id="glist">${S.glossary.map((g) => `<details class="acc" style="border:0;border-radius:0;border-top:1px solid var(--border-muted)" data-s="${esc((g.term + ' ' + (g.alt || '') + ' ' + S.strip(g.def)).toLowerCase())}" data-gid="${esc(g.id)}"><summary><span>${esc(g.term)}${g.alt ? `<span class="small muted" style="font-weight:400">${esc(g.alt)}</span>` : ''}</span></summary><div class="in"><p>${g.def}</p>${g.go ? `<p style="margin-top:8px">${B.go(g.go, 'Подробнее')}</p>` : ''}</div></details>`).join('')}</div></div>`;
   }
   function mountGlossary(root) {
     const q = root.querySelector('#gq');
-    q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); S.$$('#glist > details', root).forEach((d) => { d.hidden = v.length > 1 && !d.dataset.s.includes(v); }); });
+    const empty = document.createElement('p');
+    empty.className = 'empty'; empty.hidden = true; empty.textContent = 'Такого термина нет. Попробуй другое слово.';
+    root.querySelector('#glist').after(empty);
+    q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); S.$$('#glist > details', root).forEach((d) => { d.hidden = !d.dataset.s.includes(v); }); empty.hidden = !!root.querySelector('#glist > details:not([hidden])'); });
     S.$$('#glist > details', root).forEach((d) => d.addEventListener('toggle', () => { if (d.open) S.bus.emit('term', d.dataset.gid); }));
   }
 
@@ -304,17 +317,21 @@
   const GAMEC = { wire: ['#1f6feb', '#54aeff'], errors: ['#cf222e', '#ff8182'], trip: ['#bf8700', '#f2cc60'], pick: ['#1a7f37', '#4ac26b'], phases: ['#8250df', '#c297ff'], order: ['#bc4c00', '#fb8f44'], symbols: ['#0550ae', '#218bff'], colors: ['#bf3989', '#ff80c8'], calc: ['#116329', '#2da44e'], control: ['#6639ba', '#a475f9'], exam: ['#24292f', '#cf222e'] };
   const medal = (p) => p >= 100 ? '<span class="medal-s b3" title="Золото: 100 %">★</span>' : p >= 80 ? '<span class="medal-s b2" title="Серебро: от 80 %">★</span>' : p >= 50 ? '<span class="medal-s b1" title="Бронза: от 50 %">★</span>' : '';
   S.view('practice', {
-    tab: 'practice', top: true, live: true,
-    render() {
+    tab: 'practice', top: (arg) => !arg, parent: 'practice', live: true,
+    render(arg) {
       const projs = S.projects.filter((p) => !p.photos).sort((a, b) => a.level - b.level);
       const g = S.games;
       const pdone = projs.filter((p) => store.data.xp['ps:' + p.id] || store.data.xp['ctl:' + p.control]).length;
-      return `<div class="wrap wide">${head('', 'Практика', 'Реальные щиты от гаража до кафе, схемы управления и мини-игры. За сборку проекта до последнего шага — +40 XP, за медали в играх — до +80 XP.')}
-        <a class="card" href="#photos" data-go="photos" style="border-color:color-mix(in srgb,var(--attention-em) 55%,var(--border));background:linear-gradient(135deg,var(--attention-subtle),var(--bg) 70%)"><div class="row" style="flex-wrap:nowrap">${S.icon('photo')}<b style="flex:1">Твой объект: щиты с фото</b><span class="badge warn">босс-уровень</span>${S.icon('next')}</div><p class="small muted" style="margin-top:6px">ЩУ со счётчиком СКАТ 315, ЩР-1, ЩР-2 и ЩО — что за аппараты и как подключить каждый провод.</p></a>
-        ${S.exams ? `<a class="card" href="#exam" data-go="exam" style="margin-top:12px"><div class="row" style="flex-wrap:nowrap">${S.icon('exam')}<b style="flex:1">Экзамены</b><span class="badge">${S.exams.length} экзаменов</span>${S.icon('next')}</div><p class="small muted" style="margin-top:6px">Группы II–IV до 1000 В, электромонтажник 3-го и 4-го уровня, МЭК 60364 и BS 7671, поиск неисправностей. Таймер, без подсказок, разбор в конце.</p></a>` : ''}
-        <section style="margin-top:24px"><div class="sec-title">${S.icon('home')}Проекты <span class="counter">${projs.length}</span><span class="small muted" style="font-weight:400;margin-left:auto">пройдено ${pdone}</span></div>
-          <div class="grid">${projs.map((p) => { const ok = p.control ? store.data.xp['ctl:' + p.control] : store.data.xp['ps:' + p.id]; return `<a class="card repo" href="#project.${p.id}" data-go="project.${p.id}"><span class="rt">${S.icon(p.icon)}${esc(p.title)}</span><p>${esc(p.sub)}</p><span class="rf"><span class="lang"><i style="background:${LVLC[p.level]}"></i>${p.control ? 'Автоматика' : 'Щит'}</span><span title="Сложность ${p.level} из 5">${'●'.repeat(p.level)}${'○'.repeat(5 - p.level)}</span><span style="margin-left:auto">${ok ? `<span class="badge ok">${S.icon('check')}пройден</span>` : `<span class="badge xp">+${p.control ? 25 : 40} XP</span>`}</span></span></a>`; }).join('')}</div></section>
-        <section style="margin-top:28px"><div class="sec-title">${S.icon('game')}Мини-игры <span class="counter">${S.gameOrder.length}</span></div>
+      return `<div class="wrap wide">${head('', 'Практика', '')}
+        <nav class="practice-links" aria-label="Виды практики">
+          <a href="#practice" data-go="practice" aria-current="${arg !== 'games'?'page':'false'}">${S.icon('home')}Проекты</a>
+          <a href="#practice.games" data-go="practice.games" aria-current="${arg==='games'?'page':'false'}">${S.icon('game')}Мини-игры</a>
+          <a href="#photos" data-go="photos">${S.icon('photo')}Щиты с фото</a>
+          ${S.exams ? `<a href="#exam" data-go="exam">${S.icon('exam')}Экзамены</a>` : ''}
+        </nav>
+        ${arg==='games'?S.labEntry():''}<section ${arg==='games'?'hidden':''} class="mission-list"><div class="guide-head"><h2 class="h3">Выбери объект</h2><span>${pdone} из ${projs.length}</span></div>
+          <div class="missions">${projs.map((p,i) => { const ok = p.control ? store.data.xp['ctl:' + p.control] : store.data.xp['ps:' + p.id]; return `<a href="#project.${p.id}" data-go="project.${p.id}"><div class="mission-img">${S.siteArt(p.id)}</div><div><small>${ok?'✓ Пройдено':`Уровень ${p.level} · +${p.control?25:40} XP`}</small><b>${esc(p.title)}</b><span>${esc(p.sub)}</span></div>${S.icon('next')}</a>`; }).join('')}</div></section>
+        <section ${arg==='games'?'':'hidden'} style="margin-top:24px"><div class="sec-title">${S.icon('game')}Мини-игры <span class="counter">${S.gameOrder.length}</span></div>
           <div class="grid games">${S.gameOrder.map((id) => { const c = GAMEC[id] || ['#1f6feb', '#54aeff']; const best = store.data.games[id] || 0; return `<a class="arcade" href="#game.${id}" data-go="game.${id}">${id === 'exam' ? '<span class="boss">БОСС</span>' : ''}<span class="art" style="--g1:${c[0]};--g2:${c[1]}">${S.icon(g[id].icon)}${best ? `<span class="lvlb">${best}%</span>` : ''}</span><span class="bd"><b>${esc(g[id].title)}</b><p>${esc(g[id].sub)}</p><span class="ft">${best ? `${medal(best)}<span>${best}%</span>` : '<span class="badge info">новая</span>'}<span class="play">ИГРАТЬ ▶</span></span></span></a>`; }).join('')}</div></section>
       </div>`;
     }
@@ -423,7 +440,7 @@
       if (!p) return '<div class="wrap"><div class="empty">Проект не найден.</div></div>';
       if (p.photos) { setTimeout(() => S.go('photos', { replace: true }), 0); return '<div class="wrap"></div>'; }
       return `<div class="wrap wide">${crumbs([['Практика', 'practice'], [p.title, null]])}<div class="page-head" style="margin-top:8px"><div class="row"><span class="badge"><span class="lang"><i style="background:${LVLC[p.level]}"></i></span>${p.control ? 'Автоматика' : 'Щит'}</span>${levelDots(p.level)}</div><h1 class="h1" style="margin-top:6px">${esc(p.title)}</h1><p class="muted">${esc(p.sub)}</p><div class="row" style="margin-top:8px">${S.tts.btn('Слушать проект')}</div></div>
-        <div class="prose" style="margin-bottom:16px">${p.intro}</div>
+        <div class="project-intro">${S.siteArt(p.id)}<div class="prose">${p.intro}</div></div>
         ${p.cfg ? `<div class="row" style="margin-bottom:12px"><button class="btn primary" type="button" data-open>${S.icon('panel')}Открыть в конструкторе</button><span class="small muted">там можно менять потребителей и аппараты</span></div><div id="projRes"></div>` : ''}
         ${p.control ? `<div id="ctlBox"></div>` : ''}
         ${p.tips ? `<div class="box tip" style="margin-top:16px"><div class="lbl">${S.icon('check')}Советы</div><ul>${p.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}</div>`;
@@ -526,8 +543,16 @@
     const r = R1 && R1.lines.find((x) => x.id === l.id);
     const k = E.KINDS[l.kind];
     const parts = [`${S.fmt(l.p, 2)} кВт`, l.len ? `${l.len} м` : '', l.room && l.room !== 'dry' ? E.ROOMS[l.room] : ''].filter(Boolean);
-    const prot = r ? (r.how === 'rcbo' ? `АВДТ ${r.curve}${r.In} ${r.ma}мА` : `${r.dev?.poles>1 ? r.dev.poles+'P ' : ''}${r.curve}${r.In}${r.how === 'grp' || r.how === 'grp4' ? ' +УЗО' : ''}`) + ` · ${r.cores}×${String(r.s).replace('.', ',')}` + (r.phase && R1.three ? ` · ${r.phase === 'L123' ? 'L1-3' : r.phase}` : '') : '';
-    return `<div class="line-item" data-line="${l.id}"><span class="lic">${S.icon(k.icon)}</span><span class="t"><b>${esc(l.name)}</b><span>${esc(parts.join(' · '))}</span>${prot ? `<span class="mono" style="display:block;color:var(--fg-muted)">${esc(prot)}</span>` : ''}</span><span class="row" style="gap:2px;flex-wrap:nowrap"><button class="icon-btn" type="button" data-edit="${l.id}" aria-label="Изменить">${S.icon('edit')}</button><button class="icon-btn" type="button" data-dup="${l.id}" aria-label="Копировать">${S.icon('copy')}</button><button class="icon-btn" type="button" data-del="${l.id}" aria-label="Удалить">${S.icon('trash')}</button></span></div>`;
+    const prot = r ? (r.how === 'rcbo' ? `АВДТ ${r.curve}${r.In} ${r.ma} мА` : `${r.dev?.poles>1 ? r.dev.poles+'P ' : ''}${r.curve}${r.In}${r.how === 'grp' || r.how === 'grp4' ? ' + УЗО' : ''}`) + ' · ' + (r.cableStatus || `${r.cores} × ${String(r.s).replace('.', ',')} мм²`) + (r.phase && R1.three ? ` · ${r.phase === 'L123' ? 'L1-3' : r.phase}` : '') : '';
+    return `<div class="line-item" data-line="${esc(l.id)}">
+      <button class="line-open" type="button" data-edit="${esc(l.id)}" aria-label="Изменить линию ${esc(l.name)}">
+        <span class="lic">${S.icon(k.icon)}</span>
+        <span class="line-about"><b>${esc(l.name || 'Линия без названия')}</b><span>${esc(parts.join(' · '))}</span></span>
+        <span class="line-spec">${esc(prot)}</span>${S.icon('edit')}
+      </button>
+      <button class="icon-btn" type="button" data-dup="${esc(l.id)}" title="Копировать" aria-label="Копировать ${esc(l.name)}">${S.icon('copy')}</button>
+      <button class="icon-btn" type="button" data-del="${esc(l.id)}" title="Удалить" aria-label="Удалить ${esc(l.name)}">${S.icon('trash')}</button>
+    </div>`;
   };
   S.view('builder', {
     tab: 'builder', top: true,
@@ -570,7 +595,7 @@
       const status = () => {
         controls();
         const quick=pane.querySelector('[data-quick]');
-        if(quick && R1) quick.textContent=`${W.summary(R1)}. Ввод ${R1.totals.inRating} А. Оценка спроса ${S.fmt(R1.totals.Pcalc,1)} кВт. ${Object.entries(R1.phaseCurrent).slice(0,R1.three?3:1).map(([k,v])=>k+' ≈ '+S.fmt(v,1)+' А').join(' · ')}.`;
+        if (quick && R1) quick.innerHTML = W.quick(R1);
         const alerts=R1?.checks.filter(x=>x.level!=='ok')||[];
         root.querySelector('[data-alerts]').textContent=alerts.length || '';
         root.querySelector('[data-alerts]').classList.toggle('limit',!!R1?.blocked);
@@ -583,10 +608,15 @@
         const lc = root.querySelector('[data-lcount]'); if (lc) lc.textContent = c.lines.length;
         if (B_.pane === 'input') {
           pane.innerHTML = `<div class="stack">
+            <div class="st-head"><h2 class="h3">Питание</h2><button class="btn primary" type="button" data-goto="lines">К линиям ${S.icon('next')}</button></div>
             <div class="form-grid input-settings">
               <div class="field"><label for="bObj">Что подключаем</label>${sel('bObj', Object.entries(E.OBJECTS), c.object)}</div>
               <div class="field"><span class="lab">Ввод</span>${seg('phases', [[1, '1 фаза 230 В'], [3, '3 фазы 400 В']], c.phases)}</div>
               <div class="field"><label for="bKw">Выделенная мощность, кВт</label><input class="inp num" id="bKw" type="number" inputmode="decimal" min="1" step="0.5" value="${c.kw}"></div>
+            </div>
+            <div class="bench-summary" data-quick aria-live="polite"></div>
+            <h2 class="h3">Ввод и корпус</h2>
+            <div class="form-grid input-settings">
               <div class="field"><label for="bEarth">Заземление по проекту</label>${sel('bEarth', Object.entries(E.EARTH), c.earthing)}</div>
               <div class="field"><label for="bMeter">Счётчик в этом щите</label>${sel('bMeter', [['none', 'Нет (стоит в другом месте)'], ['din', 'Да, на DIN-рейку'], ['panel', 'Да, навесной (как СКАТ 315)']], c.meter)}</div>
               <div class="field"><label for="bInK">Вводной аппарат</label>${sel('bInK', [['auto', 'Автомат (авто)'], ['mcb', 'Автомат'], ['sw', 'Выключатель нагрузки']], c.input.kind)}</div>
@@ -594,25 +624,25 @@
               <div class="field"><label for="bWidth">Мест на DIN-рейке</label>${sel('bWidth',[['auto','Автоподбор'],[12,'12 · узкий щит'],[18,'18 · средний щит'],[24,'24 · широкий щит']],c.railWidth||'auto')}</div>
               <div class="field"><label for="bRes">Запас мест, %</label><input class="inp num" id="bRes" type="number" min="0" max="60" step="5" value="${c.reserve}"></div>
             </div>
-            <div class="flash" data-quick></div>
+            <hr class="bench-rule">
             <h2 class="h3">Дополнительная защита</h2>
             <label class="check"><input type="checkbox" id="bOver" ${c.overhead ? 'checked' : ''}><span>Питание по воздушной линии от опоры</span></label>
             <div class="form-grid protection">
               <div class="field"><span class="lab">Реле напряжения</span>${seg('rn', [['auto', 'Авто'], ['yes', 'Да'], ['no', 'Нет']], c.rn)}</div>
               <div class="field"><span class="lab">УЗИП</span>${seg('spd', [['auto', 'Авто'], ['yes', 'Да'], ['no', 'Нет']], c.spd)}</div>
-              <div class="field"><span class="lab">УЗО противопожарное</span>${seg('fire', [['auto', 'Авто'], ['yes', 'Да'], ['no', 'Нет']], c.fire)}</div>
+              <div class="field"><span class="lab">Противопожарное УЗО</span>${seg('fire', [['auto', 'Авто'], ['yes', 'Да'], ['no', 'Нет']], c.fire)}</div>
               <div class="field"><span class="lab">Защита от утечки</span>${seg('scheme', [['auto', 'Авто'], ['rcd', 'УЗО на группы'], ['rcbo', 'Дифавтомат на линию']], c.scheme)}</div>
             </div>
-            <p class="small muted">Реле следит за уровнем напряжения. УЗИП ограничивает короткие импульсы. Для дифференциальной защиты можно выделить по аппарату на линию или объединить несколько линий под одним УЗО. В режиме «Авто» проверь выбор на вкладке «Проверки».</p>
+            <p class="small muted">В режиме «Авто» проверь подбор на вкладке «Проверки». Реле следит за напряжением сети, УЗИП ограничивает короткие импульсы.</p>
             <details class="acc"><summary>Размер аппаратов и сопротивление сети</summary><div class="in stack">
             <div class="field"><label for="bZ">Внешняя петля, Ом · значение по замеру или расчёту</label><input id="bZ" type="number" class="inp" min="0.001" step="0.001" value="${esc(c.zext||'')}" placeholder="Оценка для учебного примера"></div>
             <label class="check"><input type="checkbox" id="bCompact" ${c.compact ? 'checked' : ''}><span>Компактные дифавтоматы 1 модуль (как АВДТ-63М)</span></label>
             <label class="check"><input type="checkbox" id="bWide" ${c.wide ? 'checked' : ''}><span>Трёхполюсные автоматы с широким полюсом (как ВА 47-100)</span></label></div></details>
-            <div class="row"><button class="btn primary" type="button" data-goto="lines">К линиям ${S.icon('next')}</button></div></div>`;status();
+            </div>`;status();
         } else if (B_.pane === 'lines') {
-          pane.innerHTML = `<div class="stack"><div class="row"><button class="btn primary" type="button" data-add>${S.icon('plus')}Добавить линию</button><button class="btn" data-import>Из таблицы</button><span class="small muted">${c.lines.length} ${S.plural(c.lines.length, 'линия', 'линии', 'линий')}</span></div>
-            <div class="stack-sm">${c.lines.map((l) => lineSummary(l, R1)).join('') || `<div class="empty">${S.icon('plus')}Добавь первую линию: свет, розетки, плиту…</div>`}</div>
-            <div class="row"><button class="btn primary" type="button" data-goto="panel">Показать щит ${S.icon('next')}</button></div></div>`;
+          pane.innerHTML = `<div class="stack"><div class="row line-tools"><button class="btn primary" type="button" data-add>${S.icon('plus')}Добавить линию</button><button class="btn" data-import>Из таблицы</button></div>
+            <div class="line-list">${c.lines.map((l) => lineSummary(l, R1)).join('') || `<div class="empty">${S.icon('plus')}Начни с освещения, розеток или плиты.</div>`}</div>
+            <div class="row" ${c.lines.length?"":"hidden"}><button class="btn primary" type="button" data-goto="panel">Показать щит ${S.icon('next')}</button></div></div>`;
         } else {
           if (!R1) { pane.innerHTML = '<div class="empty">Не получилось посчитать щит. Проверь линии.</div>'; return; }
           if (!c.lines.length) { pane.innerHTML = '<div class="empty">Добавь потребителей, чтобы увидеть щит.<br><button class="btn primary" data-add>Добавить линию</button></div>'; return; }
@@ -620,6 +650,7 @@
           S.resultsUI(pane.querySelector('#bRes'), R1, {
             tab:B_.pane,edit:true,enabled,view,move:(plan,camera)=>{ c.railPlan=plan;changed();drawPane(camera); },prices:c.prices||{},keep:prices=>{ c.prices=prices;changed('prices'); }
           });
+          W.present(pane,R1,B_.pane);
         }
       };
       const changed = key => {
@@ -710,7 +741,7 @@
             <div class="field"><label for="lKind">Тип потребителя</label>${sel('lKind', Object.keys(E.KINDS).map((k) => [k, E.KINDS[k].name]), l.kind)}</div>
             <div class="field"><label for="lP">Мощность, кВт</label><input class="inp num" id="lP" type="number" inputmode="decimal" min="0" step="0.1" value="${l.p}"></div>
             <div class="field"><label for="lLen">Длина кабеля, м</label><input class="inp num" id="lLen" type="number" inputmode="decimal" min="0" step="1" value="${l.len}"></div>
-            <div class="field"><label for="lRoom">Где</label>${sel('lRoom', Object.entries(E.ROOMS), l.room)}</div>
+            <div class="field"><label for="lRoom">Помещение</label>${sel('lRoom', Object.entries(E.ROOMS), l.room)}</div>
             ${three ? `<div class="field"><label for="lPh">Фазность</label>${sel('lPh', [[1, '1 фаза'], [3, '3 фазы']], l.ph)}</div><div class="field"><label for="lPhase">Фаза</label>${sel('lPhase', [['auto', 'Авто'], ['L1', 'L1'], ['L2', 'L2'], ['L3', 'L3']], l.phase)}</div>` : ''}
           </div>
           <div class="form-grid">
@@ -734,6 +765,11 @@
           const issues=R1?.checks.filter(c=>c.level!=='ok' && c.text.includes('«'+l.name+'»'))||[];
           body.querySelector('[data-line-info]').innerHTML=(r?W.details(r):'Проверь данные')+issues.map(c=>`<p class="small limit">${esc(c.text)}</p>`).join('');
           const phase=body.querySelector('#lPhase');if(phase) phase.disabled=l.ph===3;
+          body.querySelector('#lMethod').closest('.form-grid').hidden=!!r?.cableStatus;
+          if (l.kind==='spare') {
+            body.querySelector('#lP').readOnly=!l.p;
+            body.querySelector('#lLen').readOnly=!l.len;
+          }
         };
         lineInfo();
         body.addEventListener('change', (e) => {
@@ -746,7 +782,15 @@
           else if (t.id === 'lP') l.p = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0);
           else if (t.id === 'lLen') l.len = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0);
           else if (t.id === 'lRoom') l.room = t.value;
-          else if (t.id === 'lPh') l.ph = Number(t.value);
+          else if (t.id === 'lPh') {
+            l.ph = Number(t.value);
+            if (l.kind === 'stove1' || l.kind === 'stove3') {
+              const previous = E.KINDS[l.kind].name;
+              l.kind = l.ph === 1 ? 'stove1' : 'stove3';
+              body.querySelector('#lKind').value = l.kind;
+              if (!l.name || l.name === previous) body.querySelector('#lName').value = l.name = E.KINDS[l.kind].name;
+            }
+          }
           else if (t.id === 'lPhase') l.phase = t.value;
           else if (t.id === 'lRcd') l.rcd = t.value;
           else if (t.id === 'lType') d.type = t.value;
@@ -793,15 +837,15 @@
   });
 
   /* ================= ПРОФИЛЬ ================= */
-  const profNav = (cur) => `<nav class="tabs-in" aria-label="Профиль" style="margin-bottom:18px">${[['', 'Обзор', 'user'], ['ach', 'Достижения', 'trophy'], ['data', 'Прогресс и копия', 'shield'], ['set', 'Настройки', 'gear']].map(([k, t, ic]) => `<a href="#profile${k ? '.' + k : ''}" data-go="profile${k ? '.' + k : ''}" aria-selected="${cur === k}">${S.icon(ic)}${t}${k === 'ach' ? ` <span class="counter">${R.achList().filter((a) => a.got).length}/${R.ACH.length}</span>` : ''}</a>`).join('')}</nav>`;
+  const profNav = (cur) => `<nav class="tabs-in" aria-label="Профиль" style="margin-bottom:18px">${[['', 'Обзор', 'user'], ['ach', 'Достижения', 'trophy'], ['data', 'Копии', 'shield'], ['set', 'Настройки', 'gear']].map(([k, t, ic]) => `<a href="#profile${k ? '.' + k : ''}" data-go="profile${k ? '.' + k : ''}" aria-selected="${cur === k}">${S.icon(ic)}${t}</a>`).join('')}</nav>`;
   S.view('profile', {
     tab: 'profile', top: (arg) => !arg, live: true, parent: 'profile',
     render(arg) {
       const info = R.info();
       const top = `<div class="lobby" style="margin-bottom:18px">${R.avatarRing(96)}<div style="min-width:0"><div class="nm">${esc(R.nick())}</div><div class="rk"><span class="rank">${S.icon('trophy')}${esc(info.rank)}</span><span class="badge xp">LVL ${info.L}</span></div><div class="small muted" style="margin-top:6px">${info.xp} XP · с нами с ${new Date(store.data.profile.since).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</div></div></div>`;
-      if (arg === 'ach') return `<div class="wrap">${top}${profNav('ach')}${achHTML()}</div>`;
-      if (arg === 'data') return `<div class="wrap">${top}${profNav('data')}${dataHTML()}</div>`;
-      if (arg === 'set') return `<div class="wrap">${top}${profNav('set')}${setHTML()}</div>`;
+      if (arg === 'ach') return `<div class="wrap"><h1 class="h1">Достижения</h1>${profNav('ach')}${achHTML()}</div>`;
+      if (arg === 'data') return `<div class="wrap"><h1 class="h1">Прогресс и копии</h1>${profNav('data')}${dataHTML()}</div>`;
+      if (arg === 'set') return `<div class="wrap"><h1 class="h1">Настройки</h1>${profNav('set')}${setHTML()}</div>`;
       const heat = R.heat(53);
       const L = allLessons(), done = L.filter((l) => isDone(l.id)).length;
       const games = Object.keys(store.data.games).length;
@@ -827,12 +871,12 @@
     const d = store.data;
     const where = S.env === 'artifact'
       ? 'Прогресс хранится в твоём аккаунте Claude и в этом браузере. Другие люди его не видят и изменить не могут.'
-      : 'Прогресс хранится только в этом браузере на этом устройстве. У сайта нет сервера и аккаунтов, поэтому никто — ни другие посетители, ни сам сайт — не может увидеть или изменить твой прогресс. Обновления сайта его не стирают.';
+      : 'Прогресс хранится в этом браузере. Перед очисткой данных или сменой устройства скачай копию.';
     const size = (() => { try { const kb = new Blob([JSON.stringify(d)]).size / 1024; return kb < 1 ? 'меньше 1 КБ' : Math.round(kb) + ' КБ'; } catch (e) { return '—'; } })();
     return `<div class="stack">
-      <div class="box tip"><div class="lbl">${S.icon('shield')}Твой прогресс защищён</div><p>${where}</p><p class="small">Хранилище: ${S.persist.granted ? '<b>закреплено</b> — браузер не очистит его сам' : S.persist.asked ? 'обычное — браузер может очистить его при нехватке места. Установи приложение на главный экран или регулярно сохраняй копию' : 'проверяю…'} · объём ${size}.</p></div>
+      <p>${where}</p>
       <section class="list"><div class="list-head">${S.icon('save')}<b>Резервная копия</b></div>
-        <div class="setting"><span class="t"><b>Скачать файл копии</b><span>Файл .json со всем прогрессом. Храни его в облаке или отправь себе.</span></span><button class="btn sm primary" type="button" data-exp>${S.icon('download')}Скачать</button></div>
+        <div class="setting"><span class="t"><b>Сохранить прогресс</b><span>Файл JSON · ${size}</span></span><button class="btn sm primary" type="button" data-exp>${S.icon('download')}Скачать</button></div>
         <div class="setting"><span class="t"><b>Код для переноса</b><span>Короткий текст: вставь его на другом телефоне или компьютере.</span></span><button class="btn sm" type="button" data-code>${S.icon('copy')}Показать код</button></div>
       </section>
       <section class="list"><div class="list-head">${S.icon('upload')}<b>Восстановить</b></div>
@@ -917,12 +961,12 @@
     const t = S.themeMode();
     const inst = S.isStandalone() ? '<span class="badge ok">установлено</span>' : `<button class="btn sm primary" type="button" data-install>${S.icon('install')}Установить</button>`;
     return `<div class="stack">
-      <section class="list"><div class="list-head">${S.icon('user')}<b>Персонаж</b></div>
-        <div class="setting"><span class="t"><b>Имя</b><span>Как к тебе обращаться в приложении</span></span><input class="inp" id="nick" maxlength="24" value="${esc(store.data.profile.nick)}" placeholder="Щитовик" style="max-width:180px"></div>
-        <div class="setting">${R.avatar(40)}<span class="t"><b>Аватар</b><span>Узор рисуется из случайного кода, как на GitHub</span></span><button class="btn sm" type="button" data-ava>${S.icon('refresh')}Другой</button></div>
+      <section class="list"><div class="list-head">${S.icon('user')}<b>Твой персонаж</b></div>
+        <div class="setting"><span class="t"><b>Имя</b></span><input class="inp" id="nick" aria-label="Имя" maxlength="24" value="${esc(store.data.profile.nick)}" placeholder="Щитовик" style="max-width:180px"></div>
+        <div class="setting change-look">${R.avatar(64)}<span class="t"><b>Аватар</b></span><button class="btn sm" type="button" data-ava>${S.icon('refresh')}Другой</button></div>
       </section>
       <section class="list"><div class="list-head">${S.icon('theme')}<b>Вид и звук</b></div>
-        <div class="setting"><span class="t"><b>Тема</b><span>Светлая, тёмная или как в системе</span></span><div class="seg" role="group" data-theme-seg>${[['auto', 'Авто'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, n]) => `<button type="button" data-v="${k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div></div>
+        <div class="setting"><span class="t"><b>Тема</b></span><div class="seg" role="group" data-theme-seg>${[['auto', 'Авто'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, n]) => `<button type="button" data-v="${k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div></div>
         ${sw('sound', S.settings.sound, 'Звуки', 'Сигналы за ответы, опыт и новые уровни')}
         ${sw('vibro', S.settings.vibro, 'Вибрация', 'Короткий отклик на телефоне')}
         ${sw('splash', S.settings.splash, 'Заставка при запуске', 'Экран загрузки как в игре')}
