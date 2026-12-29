@@ -666,6 +666,10 @@
   S.render = (forced) => {
     const r = S.parse(forced != null ? '#' + forced : location.hash);
     if (S.aliases && S.aliases[r.name]) { const a = S.aliases[r.name](r.arg); r.name = a.name; r.arg = a.arg; }
+    if(r.name==='lesson'){
+      const task=/^([a-z0-9-]+)\.task([1-9]\d{0,2})$/.exec(r.arg);
+      if(task){r.arg=task[1];r.task=Number(task[2])-1;}
+    }
     let v = S.views[r.name];
     if (!v) { r.name = 'home'; r.arg = ''; v = S.views.home; }
     S.cleanup.forEach((f) => { try { f(); } catch (e) { /* ignore */ } });

@@ -88,7 +88,7 @@
     load();
     E.hist.push(JSON.stringify(E.P));
     if (E.hist.length > 50) E.hist.shift();
-    E.P = norm(P); E.sel = null; E.fut = []; E.tab = 'panel'; E.zoom = 0; E.wireStart = null;
+    E.P = norm(P); E.sel = null; E.fut = []; E.tab = 'panel'; E.fit='all'; E.zoom = -1; E.wireStart = null;
     save();
     S.go('editor');
     S.toast && S.toast('Щит открыт. Предыдущий можно вернуть отменой');
@@ -1187,6 +1187,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
     render() {
       load(); css();
       return `<div class="wrap ed-wrap">
+<div class="gs-ed-help"><button type="button" class="btn" data-go="builder">${S.icon('back')}Конструктор</button><strong>Ручная сборка</strong><span>Здесь своя копия щита. Изменения не переносятся в конструктор.</span><button type="button" class="btn" data-ed-guide>${S.icon('info')}Как управлять</button></div>
 <div class="ed-rib">
 <div class="ed-rib-tabs"><input class="inp" data-name value="${esc(E.P.name)}" aria-label="Название щита">${RTABS.map(([k, l]) => `<button type="button" data-rtab="${k}" aria-selected="${(E.rtab || 'home') === k}">${l}</button>`).join('')}<span class="sp"></span><button type="button" class="ed-rb sm" data-act="full" aria-pressed="false" aria-label="Весь экран" title="Весь экран · Esc для выхода">⛶<span>Весь экран</span></button></div>
 <div class="ed-rib-body" data-ribbon>${ribbonHTML()}</div>
@@ -1202,6 +1203,8 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
     mount(root) {
       E.cancelGesture?.();
       E.root = root;
+      root.querySelector('[data-ed-guide]').onclick=()=>S.studio.tour(true);
+      S.cleanup.push(()=>document.body.classList.remove('ed-full'));
       root.addEventListener('keydown',e=>{
         if(e.target.matches('.ed-card[data-sid]')&&['Enter',' '].includes(e.key)) {
           e.preventDefault();e.stopPropagation(); addDevice(e.target.dataset.sid);
@@ -1209,7 +1212,7 @@ ${C.styleOf(P, w) === 'duct' ? `<label>Боковой канал</label><select 
       });
       E.drag = null; E.view = null; E.ghost = null; E.busGhost = null;
       let full = false;
-      try { full = localStorage.getItem('shk:ed:full') === '1'; } catch (er) { full = false; }
+      try { full = localStorage.getItem('shk:ed:full') !== ''; } catch (er) { full = true; }
       setFull(full);
       // В режиме подгонки ширина холста меняется вместе с окном.
       // Ручное приближение и текущий жест сохраняют выбранный масштаб.

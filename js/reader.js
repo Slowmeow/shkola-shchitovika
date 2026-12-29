@@ -382,6 +382,7 @@
     const tabs=[...controls.querySelectorAll('[data-read]')];
     const gameTab=controls.querySelector('[data-play-tab]');
     if(S.requestMission===l.id){pos=0;S.requestMission=null;}
+    if(Number.isInteger(S.current.task)&&l.problems?.[S.current.task]&&steps.includes('Задачи'))pos=steps.indexOf('Задачи');
     gameTab.onclick=()=>{pos=0;refresh(true);};
     const count=root.querySelector('[data-pagecount]');
     count.setAttribute('aria-live','polite');
@@ -389,6 +390,19 @@
     next.setAttribute('aria-keyshortcuts','ArrowRight');
     next.title='Следующая часть (→)';
     previous.title='Предыдущая часть (←)';
+    const isTasks=()=>steps[pos]==='Задачи';
+    const study=S.studyVisuals(root,l,headings,nodes,{
+      get,save,gallery:galleries[l.id]?.split(' '),captions,keyPoint:keyPoint[l.id],pair:concepts[l.id],
+      drawPath:pathDemo,drawCircuit:circuitDemo,
+      jump:n=>{pos=n;refresh(true);},
+      updateSteps:i=>{
+        const another=i+1<l.problems.length;
+        next.innerHTML=esc(another?'Следующая задача':steps[pos+1]||'')+S.icon('next');
+        next.hidden=!another&&pos===steps.length-1;
+        next.title=another?'Следующая задача (→)':'Следующая часть (→)';
+        previous.title=i?'Предыдущая задача (←)':'Предыдущая часть (←)';
+      }
+    });
     const refresh=scroll=>{
       const part=pos<headings.length+1?0:pos-headings.length;
       gameTab.setAttribute('aria-pressed',String(pos===0));
@@ -401,6 +415,11 @@
       next.innerHTML=(pos===0?'Углубиться':esc(steps[pos+1]||''))+S.icon('next');
       previous.hidden=pos===0;
       if(needs)needs.hidden=pos!==0;
+      if(!isTasks()){
+        next.title='Следующая часть (→)';
+        previous.title='Предыдущая часть (←)';
+      }
+      study.show(pos,isTasks());
       progress.style.width=(pos+1)/steps.length*100+'%';
       count.textContent=`${pos+1} / ${steps.length}`;
       if(!part&&pos)theory=pos;
@@ -408,14 +427,20 @@
       if(scroll) controls.scrollIntoView({block:'start'});
     };
     tabs.forEach((b,i)=>b.onclick=()=>{pos=i?indexes[i]:Math.max(1,theory);refresh(true);});
-    previous.onclick=()=>{if(pos>0){pos--;refresh(true);}};
-    next.onclick=()=>{if(pos<steps.length-1){pos++;refresh(true);}};
+    previous.onclick=()=>{if(isTasks()&&study.nudge(-1))return;if(pos>0){pos--;refresh(true);}};
+    next.onclick=()=>{if(isTasks()&&study.nudge(1))return;if(pos<steps.length-1){pos++;refresh(true);}};
     options.onchange=()=>{pos=Number(options.value);refresh(true);};
     root.querySelector('[data-listen]').onclick=()=>listen(l.id);
     root.querySelector('[data-hear-section]').onclick=()=>{
-      const section=pos<=headings.length?nodes.filter(n=>!n.hidden&&!n.matches('.learn-visual')):[parts[pos-headings.length]];
+      const section=pos<=headings.length?nodes.filter(n=>!n.hidden&&!n.matches('.learn-visual,.lv-visual')):[parts[pos-headings.length]];
       const paras=pos===0?S.missionSpeech(l.id,article):section.flatMap(n=>S.tts.fromHTML(n.outerHTML));
-      if(options.selectedOptions[0].textContent.endsWith('. Задачи') && l.problems?.length)paras.splice(0,paras.length,...S.tts.problemsText(l.problems));
+      if(isTasks()&&l.problems?.length){
+        const i=study.index();
+        const p=l.problems[i];
+        const answer=root.querySelector('.prob:not([hidden]) details')?.open;
+        paras.splice(0,paras.length,'Задача '+(i+1)+'.',...S.tts.fromHTML(p.q));
+        if(answer)paras.push('Решение.',...S.tts.fromHTML(p.sol),'Ответ. '+S.tts.fromHTML(p.a).join(' '));
+      }
       if(pos===steps.length-1 && l.quiz?.length)paras.splice(0,paras.length,...S.tts.quizText(l.quiz));
       S.tts.open(steps[pos],paras,'part:'+l.id+':'+pos,true);
     };
@@ -426,11 +451,7 @@
     };
     document.addEventListener('keydown',handler);S.cleanup.push(()=>document.removeEventListener('keydown',handler));
     refresh(false);
-    root.querySelectorAll('.prob details').forEach(solution=>{
-      solution.addEventListener('toggle',()=>{
-        solution.querySelector('summary').textContent=solution.open?'Скрыть решение':'Показать решение';
-      });
-    });
+    // Состоянием разбора и черновика распоряжается текущая задача.
     // Восстанавливаем незавершённый тест. Завершение никогда не начисляем повторно.
     const quiz=root.querySelector('[data-quiz]');
     if(!quiz)return;

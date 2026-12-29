@@ -1,0 +1,186 @@
+/* Крупные поля задач. Цветом отмечаем величины, выбранный режим и результат. */
+.reader .lv-index,.reader .lv-actions,.reader .lv-field,.reader .lv-range,.reader .lv-zoom {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.reader :is(.lv-actions,.lv-index,.lv-entry,.prob,.lv-theory,.lv-range) {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.reader :is(.lv-actions,.lv-index) button,.reader .lv-theory-link {
+  min-height:44px;min-width:44px;cursor:pointer;padding:9px 13px;border:1px solid var(--border);
+  background:var(--bg);color:var(--fg);font:600 16px/1.26 var(--font-body);border-radius:8px;
+}
+.reader :is(.lv-actions,.lv-index) button[aria-pressed=true] {
+  border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);
+  color:var(--accent);background:var(--accent-subtle);
+}
+.reader :is(.prob,.lv-visual,.lv-index,.lv-history,.lv-comparison,.lv-zoom) :focus-visible,
+.reader :is(.lv-comparison,.lv-zoom):focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+.reader [data-part="Задачи"]{gap:16px}
+.reader .lv-index {scroll-margin-top:82px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.reader .lv-task-name {flex:1;font-size:clamp(20px,3cqi,23px);line-height:1.28;margin-right:6px}
+.reader .lv-index button {font-variant-numeric:tabular-nums;padding-inline:0;position:relative}
+.reader .lv-index [data-mark=done]::before,.reader .lv-index [data-mark=again]::before {
+  position:absolute;bottom:-3px;right:-3px;color:white;border:2px solid var(--bg);
+  display:grid;place-items:center;width:18px;height:18px;background:var(--success-em);
+  border-radius:50%;font-size:12px;line-height:14px;content:"✓"
+}
+.reader .lv-index [data-mark=again]::before {content:"↻";background:var(--signal);color:var(--signal-ink)}
+.reader [data-part="Задачи"] .prob.card {border:0;gap:18px;padding:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.reader .prob .pq p {font:600 clamp(20px,3cqi,24px)/1.44 var(--font-body);text-wrap:pretty;margin:0}
+.reader .lv-quantity{font-weight:730;color:var(--accent);font-variant-numeric:tabular-nums}
+.reader .lv-display {margin:0;min-width:0;color:var(--fg);font:400 17px/1.5 var(--font-body)}
+.reader .lv-visual {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.reader .lv-display .lv-caption {margin:10px 0 0;font-size:17px;line-height:1.46;color:var(--fg-muted)}
+.reader .lv-plate,.reader .lv-photo{
+  display:block;position:relative;width:100%;cursor:zoom-in;border:none;background:none;
+  color:var(--fg);font:inherit;min-width:0;padding:0;overflow:hidden;
+}
+.reader .lv-plate {padding:8px 0;background-color:var(--bg-subtle);border-radius:12px}
+.reader .lv-plate>svg,.reader .lv-path>svg {margin:auto;display:block;width:100%;height:auto;max-height:276px;max-width:535px}
+.reader .lv-plate>span,.reader .lv-photo>span {
+  display:flex;gap:6px;align-items:center;position:absolute;bottom:8px;right:8px;
+  padding:7px 10px;border-radius:20px;background:#102338eb;color:#fff;font-size:15px;line-height:1.25;font-weight:600;
+}
+.reader .lv-plate>span{padding:7px}
+.reader .lv-photo-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:stretch;background:#102338;border-radius:13px;overflow:hidden}
+.reader .lv-photo {min-height:188px}
+.reader .lv-photo img {display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reader .lv-photo-label{padding:20px 24px;display:grid;align-content:center;gap:10px;overflow-wrap:anywhere;color:white;font-size:17px;line-height:1.4}
+.reader .lv-photo-label strong {font-weight:650;font-size:clamp(19px,2.7cqi,22px);text-wrap:pretty}
+.reader .lv-photo-label small{font-size:16px;color:#c1d9ed}
+.reader .lv-photo-row .lv-photo:focus-visible{outline-offset:-4px;outline-color:var(--signal)}
+.reader .lv-path .learn-caution {margin:8px 0 12px}
+.reader .lv-visual>.lv-actions{gap:7px}
+.reader .lv-visual>.lv-actions button {background:none;border-color:transparent;padding-inline:12px;border-radius:20px;color:var(--fg-muted)}
+.reader .lv-visual>.lv-actions [aria-pressed=true]{color:var(--accent);background:var(--accent-subtle);box-shadow:none}
+.reader .lv-visual>.lv-actions button:not([aria-pressed]){color:var(--accent)}
+.reader .lv-visual>.lv-actions button:not([aria-pressed])::before{content:'▶ ';font-size:.8em}
+.reader .lv-board {
+  background:#102338;color:#d4e4f2;display:grid;align-items:center;gap:20px;
+  grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+  border-radius:13px;padding:18px 22px;
+}
+.reader .lv-board .lv-reading{display:grid;gap:6px;overflow-wrap:anywhere;font-size:17px;font-weight:500;line-height:1.32}
+.reader .lv-board strong {color:#ffd05c;font-weight:740;font-size:clamp(28px,4cqi,33px);font-variant-numeric:tabular-nums}
+.reader .lv-curve{width:100%;height:auto;touch-action:pan-y;cursor:ew-resize;user-select:none}
+.reader .lv-curve text{font-family:var(--font-body);font-weight:550}
+.reader .lv-range {margin-top:14px;gap:12px 20px}
+.reader .lv-range label {display:grid;flex:1 1 270px;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px;align-items:center;margin:0;font:600 17px/1.4 var(--font-body);color:var(--fg)}
+.reader .lv-range label b {color:var(--accent);font-size:19px;font-weight:680;white-space:nowrap;font-variant-numeric:tabular-nums}
+.reader .lv-range input {grid-column:1/-1;min-width:0;display:block;width:100%;margin:0;padding:0;height:44px;accent-color:var(--accent);cursor:pointer;touch-action:pan-y}
+.reader .lv-range .btn {margin-left:auto}
+.reader .lv-entry :is(input,textarea){min-height:48px;display:block;padding:11px 15px;font:400 18px/1.5 var(--font-body);min-width:0;width:100%;color:var(--fg);background:var(--bg);border:1px solid var(--border-strong,var(--border));border-radius:8px}
+.reader .lv-entry textarea{resize:vertical;min-height:76px}
+.reader .lv-entry :is(input,textarea)::placeholder{opacity:1;color:var(--fg-muted)}
+.reader .lv-field label{position:relative;display:flex;align-items:center;align-self:stretch;min-width:0;flex:1 1 190px;font:600 18px/1.4 var(--font-body);color:var(--fg);margin:0}
+.reader .lv-field label input {padding-right:86px}
+.reader .lv-field label span {position:absolute;right:14px;font-weight:650}
+.reader .lv-field .btn {min-height:50px;justify-content:center;flex:1 0 130px;font-size:17px}
+.reader .lv-verdict:not(:empty){font-size:18px;line-height:1.45;font-weight:550;padding:12px 16px;margin-top:12px;border-left:4px solid var(--signal);background:var(--bg-subtle)}
+.reader .lv-verdict[data-ok=true] {border-left-color:var(--success-em);background:var(--success-subtle)}
+.reader .prob details{padding:0;border-top:0;scroll-margin-top:80px}
+.reader .prob details>summary {display:flex;align-items:center;justify-content:center;gap:12px;font-size:18px;line-height:1.4;padding:12px 18px;min-height:50px;border-radius:8px;background:var(--accent-subtle);list-style:none}
+.reader .prob details>summary::-webkit-details-marker {display:none}
+.reader .prob details>summary::after {width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;content:"";transform:rotate(45deg);margin:0 2px 4px 0}
+.reader .prob details[open]>summary::after {transform:rotate(225deg);margin:4px 2px 0 0}
+.reader .prob .sol{margin-top:18px;font-size:clamp(18px,2.55cqi,20px);gap:18px;line-height:1.55}
+.reader .prob .sol>p{margin:0}
+.reader .prob .sol .answer {border:0;border-radius:12px;background:#102338;color:white;padding:18px 22px;font-size:clamp(20px,3.2cqi,25px);font-weight:620;line-height:1.42;text-wrap:pretty}
+.reader .prob .answer b:first-child{color:#ffcf59;font-size:16px;font-weight:580}
+.reader .prob .sol>ol,.reader .prose :is(ol,ul).lv-list {padding:0;margin:0;list-style-type:none;counter-reset:readingStep;position:relative}
+.reader .prob .sol>ol>li,.reader .prose :is(ol,ul).lv-list>li {
+  position:relative;padding-left:52px;padding-bottom:22px;counter-increment:readingStep;min-height:34px;
+  margin:0;font-size:clamp(18px,2.55cqi,20px);line-height:1.56;
+}
+.reader .prob .sol>ol>li:last-child,.reader .prose :is(ol,ul).lv-list>li:last-child {padding-bottom:0}
+.reader .prob .sol>ol>li:not(:last-child)::after,.reader .prose :is(ol,ul).lv-list>li:not(:last-child)::after {
+  content:"";position:absolute;top:17px;bottom:-18px;left:16px;width:2px;background:var(--border)
+}
+.reader .prob .sol>ol>li::before,.reader .prose :is(ol,ul).lv-list>li::before {
+  content:counter(readingStep);display:grid;place-items:center;position:absolute;top:0;left:0;z-index:1;
+  width:34px;height:34px;border-radius:50%;background:var(--accent-subtle);color:var(--accent);font-size:17px;font-weight:650;
+}
+.reader .prose ul.lv-list>li::before {content:"";width:12px;height:12px;top:10px;left:11px;outline:6px solid var(--bg);background:var(--accent)}
+.reader .prose ul.lv-list>li{padding-left:40px}
+.reader .lv-note {display:grid;gap:14px}
+.reader .lv-note .lv-actions button {flex:1 1 144px;min-width:0}
+.reader .lv-theory-link {color:var(--accent);line-height:1.35;font-size:17px;text-align:left;width:100%;display:flex;align-items:center;gap:12px;border:0;border-radius:0;border-top:1px solid var(--border);padding:12px 0 0}
+.reader .lv-theory-link .ic{flex:none}
+.reader .lv-theory-link .ic:last-child{margin-left:auto}
+.reader .prose .lv-chapter{font-size:clamp(24px,3.6cqi,30px);margin:22px 0 0;padding:0;line-height:1.22;text-wrap:pretty;font-weight:670}
+.reader .prose .lv-lead{font-size:clamp(19px,2.8cqi,22px);line-height:1.52;color:var(--fg);font-weight:490;margin-top:12px}
+.reader .prose .lv-theory{margin:20px 0 26px}
+.reader .prose .lv-block{padding:20px 22px;line-height:1.6;border-radius:10px;font-size:clamp(17px,2.4cqi,19px)}
+.reader .prose .lv-block>.lbl{font-size:21px;font-weight:650}
+.reader .prose .lv-history summary{font-weight:620;font-size:18px;cursor:pointer;color:var(--accent);min-height:44px;padding-block:8px}
+.reader .prose .lv-block:has(.lv-history) {background:none;border-width:1px 0;padding:5px 0;border-radius:0}
+.reader .prose .lv-history[open] {padding-bottom:10px}
+.reader .prose .lv-block li> b:first-child,.reader .prose .lv-list li>b:first-child{font-weight:675}
+.reader .prose figure.ill {margin:20px 0}
+.reader .prose .lv-zoom {margin:12px auto 0}
+.reader .prose .lv-comparison {margin:24px 0;overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+.reader .prose .lv-compare {position:sticky;left:8px;margin:8px 10px;color:var(--accent)}
+.reader .prose .lv-comparison :is(td,th){font-size:17px;line-height:1.5;padding:12px 16px}
+.lv-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.lv-pair select.inp {font-size:17px;min-width:0;width:100%;text-overflow:ellipsis}
+.lv-pairs{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;font:400 18px/1.5 var(--font-body);overflow-wrap:anywhere;margin:0;padding:0}
+.lv-pairs :is(dt,dd){margin:0}
+.lv-pairs dd{padding-bottom:12px}
+.lv-pairs dd + dd{padding-left:12px;border-left:2px solid var(--accent)}
+.lv-pairs dt{grid-column:1/-1;color:var(--fg-muted);font-weight:600;padding-top:12px;border-top:1px solid var(--border);margin-top:4px}
+@media (hover:hover) {
+  .reader :is(.lv-index,.lv-actions) button:hover,.reader .lv-theory-link:hover{border-color:var(--accent);color:var(--accent)}
+  .reader .lv-photo:hover span,.reader .lv-plate:hover span{background:#005fb9}
+}
+@container(max-width:550px){
+  .reader .lv-task-name {flex-basis:100%}
+  .reader .lv-index {padding-bottom:10px;gap:clamp(4px,1.5cqi,8px)}
+  .reader .lv-index button {flex:1 1 0;min-width:0;max-width:62px}
+  .reader .lv-board,.reader .lv-photo-row {grid-template-columns:minmax(0,1fr);gap:0}
+  .reader .lv-board {padding:16px 14px;gap:8px}
+  .reader .lv-photo {min-height:148px}
+  .reader .lv-photo-label {padding:14px 16px}
+  .reader .lv-photo-label strong {font-size:18px}
+  .reader .lv-board .lv-reading {font-size:16px}
+  .reader .lv-entry .lv-field .btn {flex:1 0 auto}
+  .reader .lv-field label {flex:1 1 164px}
+  .reader .lv-field label input {padding-right:65px;padding-left:10px;font-size:16px}
+  .reader .lv-field label span {right:10px;font-size:16px}
+  .reader .lv-display .lv-caption {font-size:16px}
+  .reader .lv-visual>.lv-actions {gap:4px}
+  .reader .lv-visual>.lv-actions button {padding-inline:10px;font-size:16px}
+  .reader .prose .lv-block {padding:14px 16px}
+  .reader .prose .lv-comparison :is(td,th) {font-size:16px;padding:10px}
+  .reader .prob .sol>ol>li,.reader .prose ol.lv-list>li {padding-left:42px}
+  .reader .prob .sol .answer {padding:16px}
+  .reader .lv-range .btn {margin-top:-8px}
+}
+.reader .lv-triangle{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:center;
+  border-radius:14px;background:#102338;color:#d9e7f4;padding:18px 22px;
+}
+.reader .lv-triangle-shape{position:relative;width:min(100%,285px);margin:auto}
+.reader .lv-triangle-shape svg {display:block;width:100%;height:auto}
+.reader .lv-triangle button{
+  position:absolute;transform:translate(-50%,-50%);border:1px solid #6d8bac;background:#244666;
+  color:#fff;border-radius:50%;font:700 23px/1 var(--font-body);cursor:pointer;min-height:44px;
+  min-width:44px;width:19%;aspect-ratio:1;display:grid;place-items:center;
+}
+.reader .lv-triangle button[data-letter="0"]{left:50%;top:33%}
+.reader .lv-triangle button[data-letter="1"]{left:32%;top:74%}
+.reader .lv-triangle button[data-letter="2"]{left:68%;top:74%}
+.reader .lv-triangle button[aria-pressed=true]{color:#102338;background:#ffcf59;border-color:#ffcf59}
+.reader .lv-triangle button:hover,.reader .lv-triangle button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.reader .lv-result{display:grid;gap:6px;color:#d9e7f4;font-size:18px}
+.reader .lv-result strong{color:#ffcf59;font-size:clamp(26px,4cqi,34px);line-height:1.28}
+.reader .lv-result small{font-size:16px;line-height:1.35}
+@container(max-width:540px){
+  .reader .lv-triangle {grid-template-columns:minmax(0,1fr);gap:10px;padding:8px 14px 14px}
+  .reader .lv-triangle-shape {max-width:205px}
+  .reader .lv-result {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px;font-size:16px}
+  .reader .lv-result strong {font-size:23px}
+  .reader .lv-result small {flex-basis:100%;text-align:center}
+}
+@media(max-width:390px){
+  .lv-pairs {font-size:17px}
+  .lv-pairs {grid-template-columns:minmax(0,1fr)}
+  .lv-pairs dd,.lv-pairs dd + dd{padding-left:12px;border-left:3px solid var(--accent)}
+  .lv-pairs dd + dd{border-color:var(--border-strong,var(--border))}
+  .lv-pairs dd:last-child{padding-bottom:0}
+}

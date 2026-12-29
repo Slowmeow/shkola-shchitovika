@@ -4,6 +4,7 @@
 __pycache__/
 _artifact-test.html
 anki/cards.json
+anki/visual/
 node_modules/
 norms/index.json
 norms/report.md

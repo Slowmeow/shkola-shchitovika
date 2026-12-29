@@ -188,12 +188,15 @@ for (let i = 0; i < cmp.length; i++) {
     const x = cmp[i], y = cmp[j];
     if (x.r === y.r || drop.has(x.n) || drop.has(y.n) || !close(x.s, y.s)) continue;
     const lo = x.r < y.r ? x : y, hi = lo === x ? y : x;
+    if(lo.k==='задача')hi.n.sharedProblem=lo.n.guidKey;
     drop.set(lo.n, `${lo.deck.split('::').slice(1).join(' → ')} [${lo.k}]: ${text(lo.n.fields.q).slice(0, 90)}\n    оставлено: ${hi.deck.split('::').slice(1).join(' → ')} [${hi.k}]`);
   }
 }
 decks.forEach((d) => { d.notes = d.notes.filter((n) => !drop.has(n)); });
 for (let i = decks.length - 1; i >= 0; i--) if (!decks[i].notes.length) decks.splice(i, 1);
 if (process.argv.includes('--dups')) console.log([...drop.values()].map((s) => '— ' + s).join('\n'));
+
+require('./anki-visuals.cjs')(S,decks,SITE,ROOT_DECK,media);
 
 // проверка: уникальность ключей, пустые поля
 const keys = new Set();

@@ -61,3 +61,32 @@
   .prod-grid{gap:8px}
   .paired .prod-front{padding:9px}
 }
+/* Библиотека серий */
+.library-switch{display:flex;align-items:center;gap:4px;padding-block:4px 14px;flex-wrap:wrap}
+.library-switch a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;font-weight:600;font-size:16px;border-radius:9px;color:var(--fg-muted)}
+.library-switch a[aria-current]{background:var(--accent-subtle);color:var(--accent)}
+.paper-note{color:var(--fg-muted);font-size:16px;margin:12px 0 20px}
+.paper-entry{display:flex;align-items:center;gap:14px;justify-content:space-between;border-top:1px solid var(--border-muted);padding:14px 0}
+.paper-entry>a:first-child{display:grid;align-content:center;min-width:0;gap:4px;flex:1;align-self:stretch}
+.paper-entry>a:first-child small{font-size:15px;color:var(--fg-muted)}
+.paper-entry b{font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+.paper-entry .btn{flex:none}
+.paper-filters input{flex:2 1 270px}
+.device-guide :is(.prod-column,.prod-title,.prod-doc){min-width:0;overflow-wrap:anywhere}
+.device-guide :is(.prod-column,.spec-row,.document-links a){overflow-wrap:anywhere}
+.device-guide .prod-column .btn{white-space:normal;min-width:0;padding:10px}
+.device-guide .catalog-tools .btn:where([aria-pressed=true]){background:var(--accent-subtle)}
+.catalog-tools [data-clear]{margin-left:auto}
+.wire-readout{display:flex;gap:12px;margin:18px 0 12px}
+.wire-readout>div{flex:1;display:grid;align-content:start;min-width:0}
+.wire-readout b{font-size:clamp(19px,2.4vw,27px);color:var(--accent);line-height:1.25}
+.wire-readout span{font-size:15px;color:var(--fg-muted)}
+@media(max-width:600px){
+ .library-switch{gap:2px;flex-wrap:nowrap}
+ .library-switch a{flex:auto;font-size:15px;padding-inline:5px}
+ .paper-entry{display:grid;gap:10px}
+ .paper-entry .btn{justify-self:start}
+ .paper-filters select{flex:1 1 42%;width:42%}
+ .device-guide .paper-entry b{font-size:17px}
+ .device-guide .catalog-tools .btn{min-height:44px}
+}

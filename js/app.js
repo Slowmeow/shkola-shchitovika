@@ -123,6 +123,7 @@
       const tl = mods.reduce((a, m) => a.concat(m.lessons), []);
       const resume = tl.find(l=>l.id===cont?.id) || tl.find(l=>!isDone(l.id));
       return `<div class="wrap school-track">
+        ${S.courseTabs(false)}
         <div class="bench-title"><h1 class="h1">Курс <span class="learn-total" aria-label="Пройдено ${done} из ${L.length} уроков">${done}/${L.length}</span></h1><div class="row"><a class="btn" href="#program" data-go="program">Программа</a><a class="btn" href="${S.anki.url}" download target="_blank" rel="noopener" aria-label="Скачать Anki">${S.icon('download')}<span>Anki</span></a></div></div>
         <div class="bar" role="progressbar" aria-label="Пройдено уроков" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${L.length}"><i style="width:${pct}%"></i></div>
         <div class="learn-filters"><input type="search" class="inp" id="lessonFilter" placeholder="Найти урок" aria-label="Поиск по всем урокам"></div>
@@ -173,6 +174,7 @@
         ${l.quiz && l.quiz.length ? `<section class="stack" data-part="Тест"><div class="row"><b>Для зачёта — ${Math.ceil(l.quiz.length/2)} из ${l.quiz.length}</b>${q ? `<span class="badge ${q.s === q.t ? 'ok' : 'warn'}">Лучший результат ${q.s}/${q.t}</span>` : '<span class="badge xp" title="Бонус за все верные ответы">до +25 XP</span>'}</div>${S.quizHTML(l.quiz, l.id)}</section>` : ''}
         <div class="reader-steps"><button class="btn" data-prevpage title="Предыдущая часть">${S.icon('prev')}Назад</button><button class="btn primary" data-nextpage></button></div>
         ${crumbs([['Курс','course.'+l.module.track],[modLabel(l.module),null],[`Урок ${number} из ${l.module.lessons.length}`,null]])}
+        ${S.fieldLink(l.id)}
         ${S.anki && S.anki.deckOf(l.id) ? S.anki.box(l.id) : ''}
         <div class="row" style="margin-top:20px"><button class="btn ${isDone(l.id) ? '' : 'game'}" type="button" data-done>${S.icon('check')}${isDone(l.id) ? 'Пройден' : 'Отметить пройденным'}</button><button class="btn" type="button" data-ask>${S.icon('chat')}Спросить Claude</button></div>
         <nav class="row lesson-nav" style="margin-top:18px" aria-label="Соседние уроки">${prev ? `<a class="btn wrap" href="#lesson.${prev.id}" data-go="lesson.${prev.id}">${S.icon('prev')}${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="btn wrap nx" href="#lesson.${next.id}" data-go="lesson.${next.id}">${esc(next.title)}${S.icon('next')}</a>` : ''}</nav>
@@ -603,6 +605,7 @@
       };
       const drawPane = (view) => {
         rebuild();status();
+        if (guide?.draw(view)) return;
         const c = B_.cfg;
         S.$$('[data-pane]', root).forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pane === B_.pane)));
         const lc = root.querySelector('[data-lcount]'); if (lc) lc.textContent = c.lines.length;
@@ -825,6 +828,7 @@
         });
       };
       root.addEventListener('change', () => { if (B_.pane === 'lines') drawPane(); });
+      const guide = W.guide?.(root,{state:B_, changed, drawPane, output:()=>R1, openLine, openMine, openTemplates, enabled});
       const volumeLink=S.current.arg==='3d';
       if(volumeLink)B_.pane='panel';
       drawPane();

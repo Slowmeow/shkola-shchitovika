@@ -4,6 +4,7 @@
   const S=window.SHK, esc=x=>S.esc(String(x??'')), all=S.products;
   const category={
     mcb:['Автоматы','mcb','Выбирай исполнение по току, числу полюсов, характеристике и отключающей способности. Проверь условия защиты линии.'],
+    cable:['Кабели',null,'Сверь полную марку, число и сечение жил, напряжение и назначение. Руководство на серию не подтверждает качество конкретной партии.'],
     box:['Щиты и боксы','box','Число модулей определяет вместимость. Проверь ещё глубину, способ монтажа, место под шины и прокладку проводов.'],
     rcd:['УЗО','rcd','Различай рабочий ток в амперах и дифференциальный ток в миллиамперах. Нужна отдельная защита от сверхтока.'],
     rcbo:['Дифавтоматы','rcbo','Проверь и защиту от сверхтока, и параметры дифференциальной защиты. У похожих корпусов характеристики могут различаться.'],
@@ -18,14 +19,49 @@
     cross:['Кросс-модули','cross','Сопоставь сечения входов и выходов и число полюсов.'],
     meter:['Счётчики','meter1','Способ включения и число фаз указаны в документации.'],
     bell:['Звонки','ind','Проверь напряжение питания и допустимую длительность включения.'],
+    terminal:['Наконечники и зажимы',null,'Сверь материал жилы, диапазон сечений и технологию соединения по документу изделия.'],
+    tools:['Инструмент',null,'Проверь вид наконечника, профиль матрицы и диапазон сечений.'],
+    control:['Реле управления',null,'Найди на схеме выводы питания, входы управления и группу переключающих контактов. Для другой модификации назначение выводов может отличаться.'],
+    sensor:['Свет и датчики',null,'Сверь питание, тип датчика и параметры нагрузки. Проверь, входит ли датчик в комплект.'],
+    motor:['Силовая защита',null,'Сопоставь тип расцепителя и диапазоны регулировки с данными защищаемого оборудования.'],
     other:['Дополнения','mcb','Совместимость с основным устройством определяется документацией серии.']
   };
   const id=d=>d.brand+' · '+d.art;
-  const folded=s=>String(s).toLowerCase().replace(/ё/g,'е').replace(/[\s._–—-]+/g,'');
+  const folded=s=>String(s).toLowerCase().replace(/ё/g,'е').replace(/[х×]/g,'x').replace(/[,]/g,'.').replace(/[с]/g,'c').replace(/[а]/g,'a').replace(/[\s._()–—-]+/g,'');
+  const search=(s,q)=>String(q).trim().split(/\s+/).every(t=>s.includes(folded(t)));
+  const lesson={mcb:'mcb',box:'din',rcbo:'rcbo',rcd:'rcd',spd:'spd',rn:'rn',km:'contactor',timer:'light-control',nbus:'busbars',cross:'busbars',cable:'cables',terminal:'crimp',tools:'crimp',control:'contactor',sensor:'light-control',sw:'input',meter:'meter',motor:'choose'};
+  const papers=S.seriesPapers||[];
+  const byURL=new Map(papers.map(d=>[d.url,d]));
+  const jump=(route,label,active)=>`<a href="#${route}" data-go="${route}" ${active?'aria-current="page"':''}>${label}</a>`;
+  const tabs=where=>`<nav class="library-switch" aria-label="Раздел справочника">${jump('products','Изделия',where==='items')}${jump('products.cable','Кабели',where==='cable')}${jump('products.papers','PDF · '+papers.length,where==='papers')}</nav>`;
+  const paperState={q:'',brand:'',family:'',pass:false};
+  const subgroup=(label,items,key)=>`<select class="inp" aria-label="${label}" data-lib="${key}"><option value="">${label}</option>${Array.from(new Set(items)).map(v=>`<option>${esc(v)}</option>`).join('')}</select>`;
+  function showLibrary(root){
+    root.innerHTML=`<div class="wrap device-guide"><div class="guide-head"><h1 class="h1">Документы серий</h1></div>${tabs('papers')}
+      <div class="catalog-filter paper-filters"><input class="inp" type="search" data-lib="q" aria-label="Поиск по серии или артикулу" placeholder="Например, ВА47 или ВВГ">
+      ${subgroup('Все группы',papers.map(d=>d.kind),'family')}${subgroup('Все марки',papers.map(d=>d.brand),'brand')}</div>
+      <div class="catalog-tools"><button type="button" class="btn" data-pass>Только паспорта</button><span data-hits role="status"></span><button type="button" class="btn" data-clear>Сбросить</button></div>
+      <p class="paper-note">Нажми на название, чтобы открыть PDF. Проверь серию и исполнение по маркировке.</p>
+      <div data-papers></div></div>`;
+    const find=x=>root.querySelector(x),s=paperState,linked=new Map();
+    all.forEach(d=>d.docs.forEach(([,url])=>{if(!linked.has(url))linked.set(url,[]);linked.get(url).push(d);}));
+    const rows=papers.map(p=>{const parts=linked.get(p.url)||[];return {p,parts,key:folded([p.name,p.brand,p.type,p.kind,...parts.map(d=>d.art+' '+d.name)].join(' '))};});
+    const paint=()=>{
+      const matches=rows.filter(({p,key})=>(!s.pass||/паспорт/i.test(p.type))&&(!s.brand||s.brand===p.brand)&&(!s.family||s.family===p.kind)&&search(key,s.q));
+      find('[data-hits]').textContent=matches.length+' из '+papers.length;
+      find('[data-pass]').setAttribute('aria-pressed',String(s.pass));
+      find('[data-clear]').hidden=!(s.pass||s.q||s.brand||s.family);
+      find('[data-papers]').innerHTML=matches.map(({p,parts})=>`<article class="paper-entry"><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><small>${esc(p.brand)} · ${esc(p.type)} · ${p.pages} стр.</small><b>${esc(p.name)} ↗</b></a>${parts.length?`<a class="btn" href="#products.paper-${papers.indexOf(p)}" data-go="products.paper-${papers.indexOf(p)}">Изделия · ${parts.length}</a>`:''}</article>`).join('')||'<p class="empty">Сократи запрос или сбрось фильтры.</p>';
+    };
+    root.querySelectorAll('[data-lib]').forEach(x=>{x.value=s[x.dataset.lib];x.oninput=()=>{s[x.dataset.lib]=x.value;paint();};});
+    find('[data-pass]').onclick=()=>{s.pass=!s.pass;paint();};
+    find('[data-clear]').onclick=()=>{root.querySelectorAll('[data-lib]').forEach(x=>{s[x.dataset.lib]=x.value='';});s.pass=false;paint();find('input').focus();};
+    paint();
+  }
   const spec=d=>Object.fromEntries(d.spec);
   const title=d=>d.name.replace(/Автоматический выключатель дифференциального тока/ig,'Дифавтомат').replace(/Автоматический выключатель/ig,'Автомат');
   const entries=all.map(d=>({d,key:folded([d.art,d.brand,d.name,category[d.kind][0],...d.spec.map(x=>x[1])].join(' '))}));
-  const order=['MVA20-1-016-C','mcb6-1-16C-av','MVA20-1-010-C','MVA20-1-025-C','MKM14-N-24-31-Z','KR5-KP12-N-24-41'];
+  const order=['MVA20-1-016-C','mcb6-1-16C-av','MVA20-1-010-C','MVA20-1-025-C','MKM14-N-24-31-Z','KR5-KP12-N-24-41','00-00018928'];
   const rank=d=>{const i=order.indexOf(d.art);return i<0?order.length:i;};
   entries.sort((a,b)=>rank(a.d)-rank(b.d)||a.d.name.localeCompare(b.d.name,'ru',{numeric:true}));
   const pick=key=>all.find(x=>x.art===key);
@@ -33,12 +69,20 @@
   const byKind=(kind)=>all.filter(x=>x.kind===kind);
   const words=d=>{const f=spec(d);return vals.filter(k=>f[k]).map(k=>[k,f[k]]);};
   function thumb(d){
+    if(d.kind==='cable'){
+      const f=spec(d),pairs=Number(f['Пар'])||0,n=pairs*2||Number(f['Жил'])||1;
+      const r=n===1?26:n===2?18:n<5?14:n<7?11:n<10?9:n<14?7:Math.min(5.7,99/n);
+      const shape=i=>{const a=i*2*Math.PI/n-Math.PI/2,ring=n>1?39-r:0;
+        return `<g transform="translate(${58+ring*Math.cos(a)},${58+ring*Math.sin(a)})"><circle r="${r}" fill="${pairs&&i%2?'#9aacb9':'#e5e8e9'}"/><circle r="${r*.57}" fill="#b86434" stroke="#79401d"/><circle cx="${-r*.13}" cy="${-r*.14}" r="${r*.33}" fill="#f3b782"/></g>`;};
+      return `<svg role="img" aria-label="Условное сечение. Жил ${n}" viewBox="0 0 116 116"><circle cx="58" cy="58" r="52" fill="#192633"/><circle cx="58" cy="58" r="44" fill="#596b76" stroke="#8999a3" stroke-width="2"/>${Array.from({length:n},(_,i)=>shape(i)).join('')}</svg>`;
+    }
     if(d.kind==='box'){
       const rows=Math.min(8,Number(spec(d)['Рядов'])||1);
       const n=Math.max(2,Math.min(16,Math.round((Number(spec(d)['Модулей'])||12)/rows)));
       const w=n*7+18,h=rows*24+16;
       return `<svg aria-label="Схематичный вид компоновки" viewBox="0 0 ${w+13} ${h+12}"><path fill="#8da4bc" d="M3 9l8-6h${w}v${h}l-8 6z"/><rect x="3" y="9" width="${w}" height="${h}" rx="4" fill="#e2e8eb" stroke="#8594a4"/>${Array.from({length:rows},(_,i)=>`<g transform="translate(12 ${20+i*24})"><rect width="${n*7}" height="17" rx="1" fill="#3c5269"/><rect y="6" width="${n*7}" height="5" fill="#9fb4c5"/>${Array.from({length:n},(_,j)=>`<path stroke="#33465c" d="M${j*7} 5v7"/>`).join('')}</g>`).join('')}</svg>`;
     }
+    if(!category[d.kind][1])return S.art('gear');
     const f=S.devices.find(x=>x.id===category[d.kind][1])?.face;
     if(!f||['other','bell','nbus','cross'].includes(d.kind))return S.art('gear');
     const data={...f,rating:'',sub:'',label:'',In:'',ma:''};
@@ -64,18 +108,25 @@
     return `<div class="specs${b?' paired':''}">${rows.slice(0,show).join('')}${rows.length>show?`<details><summary>Все характеристики · ${rows.length}</summary>${rows.slice(show).join('')}</details>`:''}</div>`;
   }
   const doc=d=>`<div class="document-links">${d.docs.map(([name,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${S.icon('doc')}${esc(name)} ↗</a>`).join('')}<a target="_blank" rel="noopener noreferrer" href="${esc(d.link)}">Карточка · ${esc(d.brand)} ↗</a></div>`;
+  function primaryDoc(d){
+    const [label,url]=d.docs.find(x=>byURL.has(x[1]))||d.docs[0],pdf=byURL.get(url);
+    const text=label.startsWith('Паспорт серии')?'Паспорт серии':pdf?.type==='Краткое руководство'?'Руководство':pdf?.type||(/паспорт/i.test(label)?'Паспорт':/каталог/i.test(label)?'Каталог':'Документ');
+    return `<a href="${esc(url)}" class="btn" target="_blank" rel="noopener noreferrer">${S.icon('doc')}${esc(text)} ↗</a>`;
+  }
   const remember={};
   S.view('products',{
     tab:'ref',parent:'ref',
     render(){return `<div class="wrap device-guide">
-      <div class="guide-head"><h1 class="h1">Аппараты и щиты</h1><span>${all.length}</span></div>
+      <div class="guide-head"><h1 class="h1">Оборудование</h1><span>${all.length}</span></div><div data-switch></div>
       <div class="catalog-filter"><select class="inp" data-family aria-label="Вид оборудования"><option value="">Все виды</option>${Object.entries(category).map(([k,t])=>`<option value="${k}">${t[0]} · ${byKind(k).length}</option>`).join('')}</select>
       <input type="search" class="inp" aria-label="Найти по названию или артикулу" data-model-search placeholder="Название или артикул"></div>
       <div data-catalog></div></div>`;},
     mount(root,arg){
+      if(arg==='papers'){showLibrary(root);return;}
+      const paper=/^paper-\d+$/.test(arg)?papers[Number(arg.slice(6))]:null;
       const el=root.querySelector('[data-catalog]'),input=root.querySelector('[data-model-search]'),select=root.querySelector('[data-family]');
       const series=all.find(x=>x.sid&&x.sid===arg);
-      const state=remember[arg]||(remember[arg]={kind:series?.kind||(Object.hasOwn(category,arg)?arg:''),series:series?.sid,q:'',one:pick(arg)?.art,two:''});
+      const state=remember[arg]||(remember[arg]={kind:series?.kind||(Object.hasOwn(category,arg)?arg:''),series:series?.sid,q:'',one:pick(arg)?.art,two:'',paper:paper?.url});
       select.value=state.kind;input.value=state.q;
       let cancel=()=>{},matches=[],a,b;
       S.cleanup.push(()=>cancel());
@@ -85,13 +136,14 @@
         return `<section class="prod-column"><select class="inp" aria-label="${other?'Второе изделие':'Основное изделие'}" data-item="${other?'two':'one'}">${options(choices,d)}</select>
           <div class="prod-front"><div class="prod-img">${thumb(d)}</div><div class="prod-title"><span>${esc(id(d))}</span><b>${esc(title(d))}</b>${d.archived?'<span>Архивная модель</span>':''}</div></div>
           ${d.cad?`<button class="btn" data-inspect="${esc(d.art)}">${S.cubeIcon}В 3D</button>`:''}
-          ${d.docs.length?`<a href="${esc(d.docs[0][1])}" class="btn" target="_blank" rel="noopener noreferrer">${S.icon('doc')}${/паспорт/i.test(d.docs[0][0])?'Паспорт':/каталог/i.test(d.docs[0][0])?'Каталог':'Документ'}</a>`:''}
+          ${d.docs.length?primaryDoc(d):''}
         </section>`;
       }
       function paint(){
         cancel();
-        const q=folded(state.q);
-        matches=entries.filter(x=>(!state.kind||x.d.kind===state.kind)&&(!state.series||x.d.sid===state.series)&&x.key.includes(q)).map(x=>x.d);
+        const q=state.q;
+        root.querySelector('[data-switch]').innerHTML=tabs(arg==='cable'?'cable':'items');
+        matches=entries.filter(x=>(!state.kind||x.d.kind===state.kind)&&(!state.series||x.d.sid===state.series)&&(!state.paper||x.d.docs.some(doc=>doc[1]===state.paper))&&search(x.key,q)).map(x=>x.d);
         if(!matches.length){el.innerHTML='<div class="empty">Ничего не найдено.<br><button class="btn" data-reset>Сбросить фильтры</button></div>';return;}
         a=matches.find(x=>x.art===state.one)||matches[0];state.one=a.art;
         b=state.two?pick(state.two):null;
@@ -99,15 +151,16 @@
         state.two=b?.art||'';
         const group=category[a.kind];
         el.innerHTML=`<div class="catalog-tools"><span aria-live="polite">${matches.indexOf(a)+1} / ${matches.length}</span>${matches.length>1?`<button class="btn" aria-label="Предыдущая модель" data-step="-1">${S.icon('back')}</button><button class="btn" aria-label="Следующая модель" data-step="1">${S.icon('next')}</button>`:''}
-        ${state.series?'<button class="btn" data-reset>Все серии</button>':''}${byKind(a.kind).length>1?`<button class="btn" data-compare aria-pressed="${!!b}">${b?'К модели':'Сравнить'}</button>`:''}</div>
+        ${state.series||state.paper?'<button class="btn" data-reset>Все серии</button>':''}${byKind(a.kind).length>1?`<button class="btn" data-compare aria-pressed="${!!b}">${b?'К модели':'Сравнить'}</button>`:''}</div>
         <div class="prod-grid${b?' paired':''}">${col(a,false)}${b?col(b,true):''}</div><div data-spin></div>
-        <small class="preview-note">На рисунке показан тип устройства. Сверяй исполнение по артикулу.</small>
+        <small class="preview-note">${a.kind==='cable'?'Рисунок показывает число жил. Цвета, слои и расположение условны.':'Рисунок условный. Сверяй исполнение по артикулу.'}</small>
+        ${a.kind==='cable'?`<div class="wire-readout">${[a,b].filter(Boolean).map(d=>{const f=spec(d);return `<div><b>${esc(f['Пар']?f['Пар']+' × 2':f['Жил'])} × ${esc(f['Сечение жилы'])}</b><span>${f['Пар']?'пар × жил в паре × сечение':'число жил × сечение одной'}</span></div>`;}).join('')}</div>`:''}
         ${details(a,b)}
-        <div class="why-choice"><b>На что смотреть</b><p>${group[2]}</p><a href="#device.${group[1]}" data-go="device.${group[1]}">Как устроено · ${group[0]} →</a></div>
+        <div class="why-choice"><b>На что смотреть</b><p>${group[2]}</p>${lesson[a.kind]?jump('lesson.'+lesson[a.kind],'Урок · '+group[0]+' →'):group[1]?jump('device.'+group[1],'Как устроено →'):''}</div>
         <h2 class="h3">Документы</h2>${[a,b].filter(Boolean).map(d=>`<section class="prod-doc"><b>${esc(id(d))}</b>${doc(d)}</section>`).join('')}`;
       }
       input.oninput=()=>{state.q=input.value;state.one=state.two='';paint();};
-      select.onchange=()=>{state.kind=select.value;state.one=state.two=state.series=state.q=input.value='';paint();};
+      select.onchange=()=>{state.kind=select.value;state.one=state.two=state.series=state.paper=state.q=input.value='';paint();};
       el.addEventListener('change',e=>{if(e.target.dataset.item){state[e.target.dataset.item]=e.target.value;paint();}});
       el.addEventListener('click',e=>{
         const t=e.target.closest('button');if(!t)return;
