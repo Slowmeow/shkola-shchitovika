@@ -11,11 +11,18 @@
       yard:{eye:[5.31,1.6,3.54],target:[4.1,1.42,.32]}
     };
     const fixtures=[],routes=[],textures=[],materials=[];
+    const obstacles=[];
+    let bench=null;
+    function move(state){
+      if(state&&!bench)bench=window.SHK.simAppliances?.(T,root,views,points,obstacles);
+      bench?.update(state);
+    }
     const occluders=[],ray=new T.Ray(),hitPoint=new V();
     function block(x,y,z,w,h,d){
       occluders.push(new T.Box3().setFromCenterAndSize(new V(x,y,z),new V(w,h,d)));
     }
     function visible(id,camera){
+      if(bench?.owns(id)&&!bench.root.visible)return false;
       const target=points[id];if(!target)return true;
       camera.getWorldPosition(ray.origin);
       ray.direction.set(...target).sub(ray.origin);
@@ -652,7 +659,8 @@
     path([[-.48,2.404,.023],[1.229,2.404,.023]],'J2');
     path([[-.48,2.351,.023],[2.879,2.351,.023]],'J3');
     flush();
-    function update({lamps=[],switches=[],highlight=[],energy='normal',lines=[],feedAt={}}={}){
+    function update({lamps=[],switches=[],highlight=[],energy='normal',lines=[],feedAt={},appliances=null}={}){
+      move(appliances);
       const ids=new Set(highlight),tones={};
       const mode=energy==='danger'||energy==='flow';
       for(let i=0;i<fixtures.length;i++){
@@ -687,6 +695,7 @@
       }
     }
     function dispose(){
+      bench?.dispose();bench=null;
       const shapes=new Set();
       root.traverse(m=>{if(m.isMesh)shapes.add(m.geometry);});
       for(const geo of shapes)geo.dispose();
@@ -694,6 +703,6 @@
       for(const t of textures){t.dispose();t.image.width=t.image.height=1;}
       root.removeFromParent();
     }
-    update();return {root,points,views,update,dispose,visible};
+    update();return {root,points,views,update,dispose,visible,obstacles,move,step:time=>bench?.step(time)??false};
   };
 })();

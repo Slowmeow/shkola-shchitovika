@@ -861,5 +861,5 @@
     return R;
   }
 
-  S.engine = { KINDS, KIND_GROUPS, ROOMS, OBJECTS, EARTH, TERMS, build, normalize, defaultCfg, newLine: L, uid };
+  S.engine = { curOf, KINDS, KIND_GROUPS, ROOMS, OBJECTS, EARTH, TERMS, build, normalize, defaultCfg, newLine: L, uid };
 })();

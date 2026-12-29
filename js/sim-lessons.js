@@ -187,7 +187,7 @@
   }
   const mark=n=>n===4?' ✓':n?' · '+n+'/4':'';
   function entry(id){
-    const d=get(id);if(!d)return '';
+    const d=get(id);if(!d)return S.simJobUI?.entry(id)||'';
     const n=stepOf(S.simulation?.lessonProgress?.(),id);
     return `<a class="btn sim-entry" style="grid-column:1/-1;justify-self:start;white-space:normal;text-align:left" href="#sim.${id}" data-go="sim.${id}">${S.cubeIcon||''}3D · ${esc(d.name)}${mark(n)}</a>`;
   }

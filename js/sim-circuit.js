@@ -297,6 +297,25 @@
       on[a] = !on[a];
       return '';
     }
+    if (op === 'rating') {
+      const d = device(P, a);
+      if (!d || !P.devs.slice(0, rooms.length + 1).includes(d) || !S.simPower?.ratings.includes(b) ||
+        !product({ ...d, In: b })) return 'Выбери доступный номинал автомата из каталога.';
+      // Тот же аппарат на рейке. Артикул, надпись и смету edCore выводит из In.
+      d.In = b;
+      return '';
+    }
+    if (op === 'section') {
+      const l = P.lines.find(v => v.switchId === a);
+      if (!l || !S.simPower?.sections.includes(b)) return 'Выбери линию и доступное сечение.';
+      l.mm2 = b;
+      l.cable = l.cable.replace(/×[\d,]+$/, '×' + String(b).replace('.', ','));
+      // Даже временно снятая с шины жила принадлежит тому же кабелю.
+      for (const w of [...P.wires, ...P.buses.flatMap(bus => bus.pending || [])]) {
+        if (w.a.line === l.id || w.b.line === l.id) w.mm2 = b;
+      }
+      return '';
+    }
     if (op === 'label' && device(P, a)) {
       if (typeof b !== 'string' || b.length > 64 || /[<>\x00-\x1f]/.test(b)) return 'Проверь подпись. До 64 символов в одну строку.';
       device(P, a).label = b.trim();
@@ -367,6 +386,7 @@
       }
       for (const [i, d] of P.devs.entries()) {
         const original = src.devs[i];
+        if (original.In !== d.In && act(s, 'rating', d.id, original.In)) return null;
         if (!match(original, d, ['id', 'type', 'brand', 'sid', 'poles', 'curve', 'In', 'w', 'x', 'row']) ||
           act(s, 'label', d.id, original.label)) return null;
       }
@@ -374,6 +394,7 @@
       if (!match(c, savedComb, ['id', 'kind']) || !equalList(savedComb.devs, c.devs) || !equalList(savedComb.conds, c.conds)) return null;
       for (const [i, l] of P.lines.entries()) {
         const old = src.lines[i];
+        if (old.mm2 !== l.mm2 && act(s, 'section', l.switchId, old.mm2)) return null;
         if (!match(l, old, ['id', 'num', 'switchId', 'lamp', 'mm2']) || !equalList(old.cores, l.cores) ||
           !Number.isFinite(old.len) || old.len < 0 || old.len > 1e5) return null;
         l.len = old.len;
