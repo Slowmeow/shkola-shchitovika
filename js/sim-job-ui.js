@@ -81,6 +81,8 @@
       <label class="sj-input">Медь, мм²<select class="inp" data-sj="section">${options(W.sections,s.mm2)}</select></label>
       ${!blind?`<label class="sj-input">Ввод, А<select class="inp" data-sj="main">${options(W.ratings,r.breakers[0].rating)}</select></label>`:''}
       ${b&&!blind&&b.rating>s.iz?'<div class="sim-note">Номинал '+b.rating+' А выше длительного тока линии '+fmt(s.iz)+' А по B2. Кабель может перегреться до отключения.</div>':''}
+      ${s.mm2<2.5?'<div class="sim-note">Для опыта доступно 1,5 мм². На новой розеточной группе по СП 256 минимум 2,5 мм² меди.</div>':''}
+      ${b&&!blind&&b.rating>16&&b.rating<=s.iz?'<div class="sim-note">В этих заданиях розетки на 16 А. Более мощный автомат может не защитить розетку.</div>':''}
       ${r.sockets.filter((x,i,a)=>x.breaker&&a.some(y=>y.line!==x.line&&y.breaker===x.breaker)).length?'<div class="sim-note">Две линии на одном выходе. Совместимость жил в зажиме не подтверждена.</div>':''}
       <small>Чтобы соединить прямо в 3D, при выключенной подаче модели выбери инструмент, нажми на гнездо и на автомат. Гнездо получает питание от своей линии до настенной клавиши. В этом опыте лампы на стенах служат индикаторами. Их мощность не задана.</small>`;
   }

@@ -69,7 +69,7 @@
         </div>
         <details class="rep-help"><summary>Как открыть колоды и сохранить прогресс</summary><p>Открой скачанный файл в Anki, AnkiDroid или AnkiMobile. Обе колоды ставятся отдельно. Для чтения пояснений нужен русский голос на устройстве. Включи звук в Anki.</p>
          <p>Если ты уже учил старую колоду, она останется отдельно со своей историей. Её можно приостановить в Anki.</p>
-         <a href="${esc(S.anki.url)}" download="shkola-shchitovika.apkg">Прежняя колода · 2 144 карточки</a></details>`;
+         <a href="${esc(S.anki.url)}" download="shkola-shchitovika.apkg">Скачать архивную колоду</a></details>`;
       };
       function move(n){state[ix]=(state[ix]+n+S.shortDecks[ix].cards.length)%S.shortDecks[ix].cards.length;back=false;paint();}
       function focus(){const el=host.querySelector('[data-flip]');el.focus({preventScroll:true});const face=host.querySelector('.rep-face');if(face.getBoundingClientRect().top<56)face.scrollIntoView({block:'start'});}

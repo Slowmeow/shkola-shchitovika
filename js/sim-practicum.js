@@ -109,11 +109,44 @@
   function prepare(w,id){
     const def=tasks[id],f=ensure(w);
     f.room=def.room;f.selected=def.selected||'kettle';f.tab=def.tab||'plug';
+    for(const line of ['S1','S2','S3']) {
+      if(id==='heat'&&line==='S1')continue;
+      C.act(w.c,'section',line,2.5);
+    }
+    if(id==='sum')C.act(w.c,'rating','QF2',16);
     def.setup?.(w);
   }
   function goals(w,id){
     const r=W.read(w);
-    return tasks[id].goals.map(([name,fn])=>({name,ok:!!fn(w,r)}));
+    const results=tasks[id].goals.map(([name,fn])=>({name,ok:!!fn(w,r)}));
+    const primaryOK=results.every(g=>g.ok);
+    // При общем питании розеток две линии светильников остаются отдельными.
+    const live=r.cables.filter(c=>c.phase);
+    const active=r.sockets.filter(s=>s.phase);
+    // После изменения связей светильник может питаться от другой клавиши.
+    const lamps=C.read(w.c).lights.filter(h=>h.phase).map(h=>({...h,line:h.id}));
+    const fault=live.find(c=>!c.pe)||lamps.find(h=>!h.pe);
+    const openN=live.find(c=>!c.neutral)||lamps.find(h=>!h.neutral);
+    const overload=r.breakers.find(b=>b.amps>b.rating);
+    const thin=active.find(s=>s.mm2<2.5);
+    const high=live.find(s=>{
+      const limit=active.some(x=>x.line===s.line)?Math.min(s.iz,16):s.iz;
+      return r.breakers.find(b=>b.id===s.breaker)?.rating>limit;
+    });
+    if(fault)results.push({name:fault.line+' · обрыв PE. Прибор может работать и без защитной связи.',ok:false});
+    if(openN&&!(id==='open'&&openN.line==='S3'))results.push({name:openN.line+' · обрыв N. К точке подходит фаза, хотя прибор не работает.',ok:false});
+    if(!primaryOK)return results;
+    if(overload)results.push({name:overload.id+' · ток '+S.fmt(overload.amps,2)+' А выше номинала '+overload.rating+' А. Проверь распределение нагрузки.',ok:false});
+    if(thin)results.push({name:thin.line+' · для розеточной группы нужна медь не меньше 2,5 мм².',ok:false});
+    if(high)results.push({name:high.breaker+' · номинал выше допустимого тока линии или номинала розетки 16 А в этом задании.',ok:false});
+    return results;
+  }
+  // Сохранённая отметка относится только к решению, которое всё ещё проходит проверку.
+  function recheck(w,id){
+    if(!w?.field?.done||!tasks[id]||goals(w,id).every(g=>g.ok))return false;
+    w.field.done=false;
+    if(id==='project'&&w.field.round)w.field.round.passed=w.field.round.index;
+    return true;
   }
   const lastLoad=new WeakMap();
   function observe(w,r){
@@ -174,7 +207,7 @@
     if(!x)return 'Выбери розетку.';
     const b=r.breakers.find(d=>d.id===x.breaker),val=n=>S.fmt(n,1);
     if(['ind2','tester','meter','mft'].includes(f.tool)){
-      f.memo=id+' · '+(!x.neutral?'разрыв N':!x.pe?'разрыв PE':x.powered?'в модели 230 В':'в модели нет питания')+(x.phase&&!x.neutral?' · фаза присутствует':'');
+      f.memo=id+' · По схеме модели '+(!x.neutral?'разрыв N':!x.pe?'разрыв PE':x.powered?'между L и N 230 В':'цепь питания разомкнута')+(x.phase&&!x.neutral?' · фаза присутствует':'')+(!x.neutral||!x.pe?' · Одно показание прибора не доказывает причину.':'');
       if(!x.neutral&&x.phase)log(w,'defect.'+id);
     }else if(f.tool==='clamps'&&b){
       const watts=r.sockets.filter(s=>s.breaker===x.breaker).reduce((n,s)=>n+s.watts,0);
@@ -189,5 +222,5 @@
     else return 'Так проверить точку не удалось. Выбери другой инструмент.';
     return '';
   }
-  S.simField={rooms,sockets,groups,item,fitting,search,tool,tools,ensure,restore,tasks,prepare,goals,observe,scene,plug,sample,measure,log};
+  S.simField={rooms,sockets,groups,item,fitting,search,tool,tools,ensure,restore,tasks,prepare,goals,recheck,observe,scene,plug,sample,measure,log};
 })();

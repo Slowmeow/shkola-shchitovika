@@ -52,7 +52,24 @@ assert.throws(()=>read(state),/учебную копию/);
 assert.equal(Y.next(w),false);
 for(let i=0;i<3;i++){
   f.done=true;f.round.passed=i+1;
+  // Одной отметки недостаточно. Переносится только действительно решённый этап.
+  const unearned=read(state);
+  assert.equal(unearned.jobs.project.field.done,false);
+  assert.equal(unearned.jobs.project.field.round.passed,i);
+  assert.equal(read(unearned).jobs.project.field.round.index,i);
+  const question=Y.round(f);
+  for(const socket of J.sockets){
+    const was=w.power.plugs[socket];
+    if(was)assert.equal(J.plug(w,socket,was),'');
+  }
+  for(const [index,item] of question.pair.entries()){
+    assert.equal(J.plug(w,J.sockets[index],item.id),'');
+    w.power.on[item.id]=true;
+  }
+  f.answer=question.answer.toFixed(2);
+  assert(J.goals(w,'project').every(g=>g.ok));
   const restored=read(state);
+  assert.equal(restored.jobs.project.field.done,true);
   assert.equal(V.menu(restored).includes('Проект кухни ✓'),i===2);
   assert.equal(V.taskBadge(w,'project').includes('Готово ✓'),i===2);
   assert.equal(Y.next(w),i<2);

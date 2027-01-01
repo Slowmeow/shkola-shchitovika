@@ -468,17 +468,17 @@
       const pinSeen = (ph, i) => !!store.data.xp['pn:' + ph + ':' + i];
       return `<div class="wrap wide">${crumbs([['Практика', 'practice'], ['Твои щиты', null]])}<div class="page-head" style="margin-top:8px"><h1 class="h1">Твои щиты: офис</h1><p class="muted">Разбор фото, которые ты прислал. Нажимай на жёлтые метки — появится объяснение. Изучи все метки фото — +15 XP.</p><div class="row" style="margin-top:8px">${S.tts.btn('Слушать разбор фото')}</div></div>
         <section class="stack"><h2 class="h2">Как связаны щиты</h2><div class="row" style="align-items:flex-start;gap:18px"><figure class="ill" style="flex:1 1 320px;max-width:460px">${S.photoSystemSVG()}</figure><div class="prose" style="flex:1 1 300px">
-          <p>На стене четыре щита. Высокий справа — <b>ЩУ, щит учёта</b>: сюда приходит питание от ВРУ здания, оно проходит через вводной автомат, счётчик и раздаётся отходящими автоматами на остальные щиты.</p>
-          <p><b>ЩР-1</b> и <b>ЩР-2</b> — распределительные: розетки рабочих мест на дифавтоматах, немного освещения и линии без УЗО. <b>ЩО</b> — освещение: шесть групп C10.</p>
-          ${B.warn('<p>Связи между щитами на фото не видны — это наиболее вероятная схема. Проверь: на кабелях есть бирки, а сечение подскажет автомат (для C32 — 5×6 мм², для C25 — 5×4 мм²). Перед работой — отключение в ВРУ и проверка отсутствия напряжения.</p>')}
+          <p>На снимке четыре щита. В учебной схеме питание от здания проходит через <b>щит учёта (ЩУ)</b> к трём другим щитам.</p>
+          <p>В примере <b>ЩР-1</b> и <b>ЩР-2</b> питают рабочие места, <b>ЩО</b> — шесть групп освещения. На фото 2 видна маркировка автоматов, но подключённых проводов не видно.</p>
+          ${B.warn('<p><b>Связи на схеме условные.</b> Подтвердить по фото путь питания, защиту и сечение жил нельзя. Не открывай щиты и не выполняй переключения в здании. Проверку проводит уполномоченный персонал.</p>')}
           <p>Почти всё внутри — EKF: автоматы ВА 47-63 и ВА 47-100, дифавтоматы АВДТ-63М, счётчик СКАТ 315, автоматы AVERES (бренд EKF).</p></div></div></section>
         <div class="stack-lg" style="margin-top:28px">${S.photos.map((ph, pi) => { const all = ph.pins.every((_, i) => pinSeen(ph.id, i)); return `<section class="stack" aria-labelledby="ph-${ph.id}"><div class="row"><h2 class="h2" id="ph-${ph.id}" style="flex:1">Фото ${pi + 1}. ${esc(ph.title)}</h2>${all ? `<span class="badge ok">${S.icon('check')}изучено</span>` : `<span class="badge xp">+15 XP</span>`}</div>
           <div class="row" style="align-items:flex-start;gap:16px"><div class="photo-wrap" style="flex:1 1 300px;max-width:${ph.w > ph.h ? 760 : 480}px"><img src="${ph.src}" alt="${esc(ph.title)}" width="${ph.w}" height="${ph.h}" decoding="async"><svg viewBox="0 0 ${ph.w} ${ph.h}" aria-hidden="false">${ph.pins.map((p, i) => `<g class="pin${pinSeen(ph.id, i) ? ' seen' : ''}" data-ph="${ph.id}" data-pi="${i}" role="button" tabindex="0" aria-label="${esc(p.t)}"><circle cx="${p.x}" cy="${p.y}" r="${ph.w > 1000 ? 30 : 34}"/><text x="${p.x}" y="${p.y + 1}">${i + 1}</text></g>`).join('')}</svg></div>
           <div style="flex:1 1 280px;min-width:0" class="stack-sm"><div class="box ex" data-pinbox="${ph.id}"><div class="lbl">${S.icon('info')}Нажми на метку</div><p>На фото ${ph.pins.length} меток.</p></div>
           <ol class="small" style="padding-left:20px;margin:0">${ph.pins.map((p, i) => `<li><button type="button" class="lnk" data-ph="${ph.id}" data-pi="${i}">${esc(p.t)}</button></li>`).join('')}</ol>
-          ${(() => { const pp = S.photoPanels.find((x) => x.photo === ph.id); return pp ? `<div class="row"><button class="btn primary sm" type="button" data-wire="${pp.id}">${S.icon('cable')}Как подключить этот щит</button><button class="btn sm" type="button" data-openb="${pp.id}">${S.icon('panel')}В конструктор</button></div>` : ''; })()}</div></div>
+          ${(() => { const pp = S.photoPanels.find((x) => x.photo === ph.id); return pp ? `<div class="row"><button class="btn primary sm" type="button" data-wire="${pp.id}">${S.icon('cable')}Разобрать схему</button><button class="btn sm" type="button" data-openb="${pp.id}">${S.icon('panel')}В конструктор</button></div>` : ''; })()}</div></div>
           <div data-wirebox="${(S.photoPanels.find((x) => x.photo === ph.id) || {}).id || ''}"></div></section>`; }).join('')}</div>
-        <div class="box tip" style="margin-top:24px"><div class="lbl">${S.icon('camera')}Есть ещё фото?</div><p>Отправь их Claude на разбор — он разберёт любой щит так же, а разбор сохранится в разделе «Разборы».</p><p><button class="btn sm primary" type="button" data-sendphoto>${S.icon('camera')}Отправить фото щита</button></p></div>
+        <div class="box tip" style="margin-top:24px"><div class="lbl">${S.icon('camera')}Есть ещё фото?</div><p>Подготовь вопрос по снимку. До передачи скрой лица, адреса, номера и чужие данные. По одному фото нельзя подтвердить исправность щита.</p><p><button class="btn sm primary" type="button" data-sendphoto>${S.icon('camera')}Подготовить вопрос</button></p></div>
       </div>`;
     },
     mount(root) {
@@ -500,7 +500,7 @@
           const box = root.querySelector(`[data-wirebox="${pp.id}"]`);
           if (box.dataset.open) { box.innerHTML = ''; delete box.dataset.open; return; }
           box.dataset.open = '1';
-          box.innerHTML = `<div class="card"><div class="h3" style="margin-bottom:10px">${esc(pp.title)}: как подключить</div><div data-res></div></div>`;
+          box.innerHTML = `<div class="card"><div class="h3" style="margin-bottom:10px">${esc(pp.title)} · учебная схема</div><div data-res></div></div>`;
           S.resultsUI(box.querySelector('[data-res]'), E.build(pp.cfg), { pid: 'f-' + pp.id });
           box.scrollIntoView({ behavior: 'smooth', block: 'start' });
           return;
@@ -806,7 +806,7 @@
           if(t.id==='lName') return;
           else if(t.id==='lSec') l.sec=t.value==='auto'?'auto':Number(t.value);
           else if(t.id==='lMethod') l.method=t.value;
-          else if(t.id==='lFactor') {l.factor=S.clamp(Number(t.value)||1,0.01,1);t.value=l.factor;}
+          else if (t.id==='lFactor') l.factor=Number.isFinite(t.valueAsNumber)?t.valueAsNumber:0;
           else if (t.id === 'lKind') changeKind(t.value);
           else if (t.id === 'lP') l.p = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0);
           else if (t.id === 'lLen') l.len = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0);
@@ -1059,7 +1059,7 @@
   };
   S.tts.handlers.photos = () => {
     const first = S.$('#view section');
-    const paras = ['Твои щиты: офис.'].concat(first ? S.tts.fromElement(first) : []);
+    const paras = ['Офисные щиты. Разберём учебную версию схемы. Снимки не подтверждают фактические соединения или отсутствие напряжения.'].concat(first ? S.tts.fromElement(first) : []);
     S.photos.forEach((ph, i) => {
       paras.push(`Фото ${i + 1}: ${ph.title}.`);
       ph.pins.forEach((p, k) => paras.push(`Метка ${k + 1}: ${p.t}. ${p.d}`));

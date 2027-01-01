@@ -189,7 +189,7 @@
         <a class="btn" href="#repeat" data-go="repeat">Выбрать колоду</a>
         <details style="margin-top:12px"><summary>Карточки этого раздела в архиве</summary>
           <p>${esc(d.split('::').slice(1).join(' → ') || d)}${extra || ''}</p>
-          <a href="${S.anki.url}" download="shkola-shchitovika.apkg">Прежняя колода · 2 144 карточки</a></details></section>`;
+          <a href="${S.anki.url}" download="shkola-shchitovika.apkg">Скачать архивную колоду</a></details></section>`;
     }
   };
   S.programLessons = allProg;

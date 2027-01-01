@@ -41,7 +41,7 @@
         if(!W.restore(input.power))fail();
         J.restore(f,input);
         if(k==='project'&&(!f.field.round||typeof input.field.done!=='boolean'))fail();
-        if(jobs.includes(k))f.field.room=J.tasks[k].room;
+        if(jobs.includes(k)){f.field.room=J.tasks[k].room;J.recheck(f,k);}
         if(rooms.includes(k))f.field.room=k;
       }
       if(k==='free'&&input.tape)f.tape=M.restore(input.tape);
@@ -165,7 +165,16 @@
         if(!scene){if(!state.flat&&!failed)return;notify('Чертёж · переключиться на 3D можно в настройках.');return;}
         scene.focus(name);
       }
+      function checkMark(){
+        if(job()&&state.jobs[job()]===work&&J.recheck(work,job())){
+          feedback=true;
+          notify('Решение изменилось. Проверь текущий этап ещё раз.');
+          return true;
+        }
+        return false;
+      }
       function controls(){
+        checkMark();
         const t=state.task,masked=test()||blind();
         for(const [a,v] of Object.entries({lessons:state.learning||panel==='lessons',tasks:state.practice,hint:help(),marks:state.marks&&!masked,flow:!masked&&state.energy==='flow',danger:!masked&&state.energy==='danger'}))
           btn(a).setAttribute('aria-pressed',String(v));
@@ -291,6 +300,7 @@
       }
       function open(name,id='',repeat=false){
         if(!titles[name]||test()&&!['settings','circuit','lessons','bag'].includes(name))return;
+        checkMark();
         const oldScroll=repeat?body.scrollTop:0;
         stopSheet?.();stopSheet=null;panel=name;sheet.hidden=false;
         el.classList.add('has-sheet');sheet.dataset.panel=name;
@@ -581,6 +591,7 @@
           open('goal','',true);save();return true;
         }
         if(job()==='project'&&['more-stages','next-stage'].includes(a)){
+          if(checkMark()){open('goal','',true);save();return true;}
           remember();pause();
           if(a==='more-stages')f.round.length=Math.min(S.simJourney.total,f.round.length+3);
           else if(S.simJourney.next(work))feedback=false;
@@ -807,7 +818,16 @@
       root.addEventListener('input',e=>{
         const n=e.target;
         if(n.matches('[data-sj-search]')){kitQuery=n.value;body.querySelector('[data-sj-list]').innerHTML=V.list(work,kitQuery,kitCat);return;}
-        if(n.matches('[data-sj-answer]')){work.field.answer=n.value.slice(0,14);save();return;}
+        if(n.matches('[data-sj-answer]')){
+          work.field.answer=n.value.slice(0,14);
+          if(checkMark()){
+            const pos=n.selectionStart;
+            open('goal','',true);
+            const el=body.querySelector('[data-sj-answer]');
+            if(el){el.focus({preventScroll:true});el.setSelectionRange(pos,pos);}
+          }
+          save();return;
+        }
         if(n.matches('.sj-lessons-search')){
           const norm=x=>x.toLowerCase().replace(/ё/g,'е').trim();
           let count=0;
