@@ -367,6 +367,7 @@
     parts.slice(1).forEach(p=>steps.push(p.dataset.part));
     visual(article,l,n=>{pos=Math.min(n,headings.length);refresh(true);});
     const nodes=[...article.children];
+    const why=S.mountCause(l.id);
     const intro=article.querySelector('.learn-intro'), needs=root.querySelector('.prerequisites');
     const navigation=next.closest('.reader-steps');
     if(navigation&&intro){
@@ -420,6 +421,11 @@
         previous.title='Предыдущая часть (←)';
       }
       study.show(pos,isTasks());
+      // Один разбор перемещается вместе с читателем. Состояние схемы сохраняется.
+      const mission=pos===0&&article.querySelector('.mission');
+      if(mission)mission.after(why);
+      else if(!part)article.append(why);
+      else parts[part].append(why);
       progress.style.width=(pos+1)/steps.length*100+'%';
       count.textContent=`${pos+1} / ${steps.length}`;
       if(!part&&pos)theory=pos;
@@ -433,7 +439,11 @@
     root.querySelector('[data-listen]').onclick=()=>listen(l.id);
     root.querySelector('[data-hear-section]').onclick=()=>{
       const section=pos<=headings.length?nodes.filter(n=>!n.hidden&&!n.matches('.learn-visual,.lv-visual')):[parts[pos-headings.length]];
-      const paras=pos===0?S.missionSpeech(l.id,article):section.flatMap(n=>S.tts.fromHTML(n.outerHTML));
+      const paras=pos===0?S.missionSpeech(l.id,article):section.flatMap(n=>{
+        if(!n.contains(why))return S.tts.fromHTML(n.outerHTML);
+        const copy=n.cloneNode(true);copy.querySelector('.why-flow')?.remove();
+        return S.tts.fromHTML(copy.outerHTML);
+      });
       if(isTasks()&&l.problems?.length){
         const i=study.index();
         const p=l.problems[i];
@@ -442,6 +452,7 @@
         if(answer)paras.push('Решение.',...S.tts.fromHTML(p.sol),'Ответ. '+S.tts.fromHTML(p.a).join(' '));
       }
       if(pos===steps.length-1 && l.quiz?.length)paras.splice(0,paras.length,...S.tts.quizText(l.quiz));
+      paras.push(...S.causeSpeech(l.id,why));
       S.tts.open(steps[pos],paras,'part:'+l.id+':'+pos,true);
     };
     const handler=e=>{

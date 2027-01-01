@@ -327,3 +327,64 @@
 Для нескольких жил под зажимом нужны условия изготовителя конкретного изделия, например [UT 4](https://www.phoenixcontact.com/ru-pc/produkty/prohodnye-klemmy-ut-4-3044102), раздел данных о подключении. Параметры UT 4 на остальные изделия не переносятся. Распространение горения трубы и сценарное воздействие дыма рассматриваются отдельно. См. [ГОСТ Р МЭК 61386.1-2014](https://protect.gost.ru/gost/details/93d4b355-4e1e-4923-bc10-32b32b77ee17), раздел 13. Плохой контакт, отказ аппарата, дым и наличие пути эвакуации задаёт пользователь как условия опыта. Тяжесть последствий — качественная учебная оценка. Автоматического вывода о вероятности пожара по наличию гофры нет.
 
 Гнёзда и перемычки ручного стенда передают логический сигнал для запуска анимации макета. Номера гнёзд, цвета шнуров и выдержка учебного таймера условны. Шаблон не заменяет схему изделия и не предназначен для монтажа.
+
+## Задачи основного курса и разрезы
+
+Ссылки ниже относятся к 66 уточнённым вопросам. После имени урока дан номер вопроса в исходном порядке. В тесте варианты ответа могут перемешиваться. Учебные макеты показывают принцип действия. Параметры, порядок подключения и условия применения уточняют по документации конкретного исполнения.
+
+| Материал | Уроки и вопросы |
+| --- | --- |
+| [Шаговое напряжение и действия при обрыве провода](https://40.mchs.gov.ru/deyatelnost/press-centr/novosti/2498400) | `danger` 5 |
+| [Правила охраны труда при эксплуатации электроустановок](https://meganorm.ru/mega_doc/dop_norm_update_30092025/0/gost_r_72193-2025_natsionalnyy_standart_rossiyskoy/0/prikaz_mintruda_rossii_ot_15_12_2020_N_903n_red_ot_29_04.html) | `five-rules` 2, `tools-safety` 1, `tools-safety` 5, `testing` 1, `first-on` 2, `sym-rare` 2, `org-measures` 3, `groups` 1, `three` 4, `switches` 1 |
+| [Возможные пути обратного питания](https://www.se.com/in/en/faqs/FA387100/) | `five-rules` 2 |
+| [Измерительные категории и допустимые напряжения](https://media.fluke.com/284143f0-698f-4b4a-8e05-b10600677651_original%20file.pdf#page=2) | `tools-safety` 3 |
+| [Наведённое напряжение и входное сопротивление прибора](https://www.fluke.com/en-gb/learn/blog/digital-multimeters/dual-impedance-digital-multimeters) | `tools-safety` 5 |
+| [Аппараты для постоянного тока](https://download.se.com/files?p_Doc_Ref=DEBU024EN&p_File_name=Canalis+KTC+Catalogue_DEBU024EN_04+2026.pdf#page=171) | `ac` 5 |
+| [Указания изготовителя для аппаратуры управления](https://productinfo.se.com/tesysgigachinainstallationguide/tesys-giga-series-china-giga-contactors-and-giga-thermal-overload-relays-installation-guide/English/TeSys%E2%84%A2%20Giga%20Series%20Giga%20Contactors%20and%20Giga%20Thermal%20Overload%20Relays%20Installation%20Guide_China_0000772208.xml/%24/PanGu_2ContactorReverser_0000449440) | `three` 4 |
+| [Последовательная и параллельная цепь](https://openstax.org/books/college-physics/pages/21-section-summary) | `unbalance` 2, `pen` 1 |
+| [Мощность потерь в сопротивлении](https://openstax.org/books/university-physics-volume-2/pages/9-5-electrical-energy-and-power) | `cross` 3, `unbalance` 2 |
+| [Принцип работы дифференциальной защиты](https://www.electrical-installation.org/enwiki/Description_of_RCDs) | `rcbo` 2, `leak` 3, `wiring-rcd` 1, `wiring-rcd` 2, `three-panel` 1, `instruments` 1, `three-troubles` 2, `protect-classes` 4, `pen` 2 |
+| [Дополнительная защита и условия её применения](https://base.garant.ru/400111282/) | `rcd` 4, `leak` 3, `leak` 4, `wiring-rcd` 1, `three-troubles` 2 |
+| [Автоматическое отключение питания](https://base.garant.ru/405343303/) | `earth` 4, `protect-classes` 4, `g-50571` 1, `protect-classes` 2 |
+| [Заземление и защитные проводники](https://lepton.ru/GOST/Data1/7/7177/index.htm) | `earth` 3, `protect-classes` 2 |
+| [Особенности системы TT](https://www.electrical-installation.org/enwiki/Characteristics_of_TT%2C_TN_and_IT_systems) | `earth` 3 |
+| [Поведение сети IT при повреждении](https://www.electrical-installation.org/enwiki/IT_system_-_Principle) | `earth` 4 |
+| [Условия измерения заземления](https://www.megger.com/en-us/et-online/September-2017/Hazardous-materials-and-grounding) | `ground` 4 |
+| [Выбор проводников по нагреву](https://docs.cntd.ru/document/1200001616) | `cross` 2 |
+| [Согласование защиты от сверхтоков с проводником](https://meganorm.ru/Data2/1/4293777/4293777996.htm) | `cross` 4, `mcb-curves` 3, `choose` 2, `choose` 4, `loop` 3, `groups-plan` 3, `assembly` 1, `gd-workshop` 1, `busbars` 3 |
+| [Способы прокладки, проводники и соединения](https://terramaris.ru/gost/gost-r-50571-5-52-2011.html) | `crimp` 1, `crimp` 3, `connections` 2 |
+| [Наконечники для многопроволочных жил](https://www.phoenixcontact.com/en-gb/products/ferrules) | `crimp` 1, `crimp` 3 |
+| [Опрессовка и подготовка жил](https://assets.dam.weidmueller.com/assets/api/cbee9a99-b6a6-4e07-9d19-c82fddd36a3d/Original/2020-02-TI-ferrules-with-plastic-collar-DC.pdf#page=2) | `crimp` 2 |
+| [Соединение, ответвление и оконцевание жил](https://r-i.moscow/pue/pue-2-1.pdf#page=6) | `connections` 2 |
+| [Требования к бытовым автоматическим выключателям](https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/0/gost_IEC_60898-1-2020_mezhgosudarstvennyy_standart.html) | `mcb-curves` 3, `choose` 4, `loop` 2, `loop` 3, `gd-workshop` 1, `g-mcb` 2, `g-mcb` 3, `mcb` 1 |
+| [Форма дифференциального тока и тип УЗО](https://www.electrical-installation.org/enwiki/Types_of_RCDs) | `rcd` 3 |
+| [Автомат с дифференциальной защитой](https://ckm-content.se.com/ckmContent/sfc/servlet.shepherd/document/download/0698V00000Zcy6IQAR#page=1) | `rcbo` 2, `wiring-rcd` 2 |
+| [Электроустановки жилых и общественных зданий](https://meganorm.ru/mega_doc/norm_update_01032026/pravila/0/sp_256_1325800_2016_svod_pravil_elektroustanovki_zhilykh_i.html) | `spd` 2, `layout` 1 |
+| [Согласование устройств защиты от импульсных перенапряжений](https://www.electrical-installation.org/enwiki/Coordination_of_residual_current_protective_devices) | `spd` 2, `layout` 1, `selectivity` 2 |
+| [Электроустановки ванных и душевых](https://abespb.ru/for-clients/pue/pravila-ustroystva-elektroustanovok-pue-razdel-7-elektrooborudovanie-spetsialnykh-ustanovok/) | `ip` 3, `bathroom` 2 |
+| [Зоны и ограничения в помещениях с ванной или душем](https://meganorm.ru/mega_doc/norm/gost-r_gosudarstvennyj-standart/0/gost_r_50571_7_701-2024_mek_60364-7-701_2019_natsionalnyy.html) | `ip` 3, `bathroom` 1, `bathroom` 2, `equip` 2 |
+| [Координация автоматических выключателей](https://www.electrical-installation.org/enwiki/Coordination_between_circuit-breakers) | `selectivity` 1 |
+| [Проверка электроустановок](https://protect.gost.ru/gost/details/92a6e7ce-18d4-4a2c-9e69-fdf1a34dc98e) | `testing` 1, `first-on` 2 |
+| [Ток утечки и измерительные клещи](https://www.fluke.com/en-us/learn/blog/clamps/leakage-current-measurement-basics) | `instruments` 1 |
+| [Поиск причины отключения автомата](https://www.se.com/nz/en/faqs/FA232232/) | `faults` 1 |
+| [Вторичные цепи измерительных трансформаторов тока](https://www.se.com/us/en/faqs/FA125574/) | `sym-rare` 2 |
+| [Топология KNX TP](https://www.knx.org/news/new-knx-tp1-256-topology-more-devices-and-fewer-line-repeaters) | `soft-knx` 2 |
+| [Разъединение, переключение и управление](https://ot-media.ru/document/3922923) | `pen` 2, `din` 2, `selectivity` 2, `switches` 1, `rcd-select` 3 |
+| [Уравнивание потенциалов в здании](https://samelectrik.ru/wp-content/uploads/2019/03/pue-7-7-1.pdf#page=15) | `equip` 2 |
+| [Разделение PEN и защитные проводники](https://dipol.school/docs/pue/pue-glava-1-7.pdf#page=35) | `pen` 1, `pen` 2, `pen` 3 |
+| [Первая помощь и реанимация](https://mchs.gov.ru/deyatelnost/bezopasnost-grazhdan/reanimaciya-postradavshego_8) | `first-aid` 2, `first-aid` 4 |
+| [Базовая реанимация взрослых](https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines) | `first-aid` 2, `first-aid` 4 |
+
+### Опыты с аппаратами
+
+В каждом из 48 разборов на экране «Внутри щита» указаны исходный материал и границы модели. Движение контактов, порядок учебной разборки и шкала времени условны. Действия доступны на цифровом макете. Вскрывать реальный аппарат по этим моделям нельзя.
+
+- [Испытательные токи УЗО](https://www.se.com/ae/en/faqs/FA409306/) · `rcd`
+- [Предохранитель и цепь индикатора](https://www.se.com/ca/en/faqs/FA103850/) · `fuse`
+- [Защита двигателя и магнитный расцепитель](https://www.iek.ru/upload/iblock/b31/g43tn3nqdp5h4rrfck4tmpf549lv632i/Katalog-AZD-ARMAT_2026.pdf#page=6) · `motor`
+- [Отдельные зажимы N и PE в жилых щитках](https://www.elec.ru/files/2021/08/04/GOST-32395-2020.pdf#page=15) · `bus`
+- [Нагрев контактов](https://media.fluke.com/50db6e58-a5c8-425f-a79d-b1060066af12_original%20file.pdf#page=2) · `block`
+- [Степень защиты гребёнки и условия установки](https://cdn-01.iek.ru/media/original/9e317fd5d6c05de748bb7cd0e3aced97d47da43587a2b02808f013e237625866.pdf#page=1) · `comb`
+- [Номинальное сечение жилы](https://allgosts.ru/29/060/gost_22483-2021) · `cable`
+- [Стационарные светильники и токоведущая гильза патрона](https://www.elec.ru/library/direction/pue/glava-6-6.html) · `edison`
+- [Диммеры FI-D22 и FI-D23, виды ламп](https://cdn-01.iek.ru/media/original/15ae3597816d39cb1585e351933f4063e65352c87661145f79c515f1b55bf5d5.pdf#page=4) · `wallTriac`

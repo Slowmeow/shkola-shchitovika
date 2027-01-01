@@ -1,0 +1,57 @@
+/* Главный вопрос виден до раскрытия. Схема подстраивается под колонку чтения. */
+.reader .why-flow{
+  container-type:inline-size;display:block;margin:18px 0 16px;min-width:0;
+  color:var(--fg);background:var(--bg);border:1px solid var(--border);
+  border-radius:12px;scroll-margin-top:94px;line-height:1.45;overflow-wrap:anywhere;
+}
+.reader .why-flow[hidden],.reader .why-flow [hidden]{display:none}
+.reader .why-flow summary{display:flex;align-items:center;gap:14px;cursor:pointer;min-height:60px;padding:17px 19px;list-style:none;border-radius:12px;font-weight:600}
+.reader .why-flow summary::-webkit-details-marker{display:none}
+.reader .why-flow summary:hover{background:var(--bg-subtle)}
+.reader .why-flow summary::after{content:'';margin-left:auto;display:block;flex:0 0 auto;width:10px;height:10px;border:solid var(--fg-muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}
+.reader .why-flow[open] summary::after{transform:rotate(225deg)}
+.reader .why-flow summary strong{font-size:clamp(19px,3.8cqi,23px);line-height:1.25;color:var(--fg);display:block;text-wrap:pretty}
+.reader .why-flow summary small,.why-break>span{display:block;color:var(--fg-muted);font-size:14px;margin-bottom:4px;font-weight:600}
+.why-picto{flex:none;color:var(--accent);width:38px}
+.why-flow svg{display:block;max-width:100%;height:auto;width:100%}
+.why-flow .why-content{padding:0 20px 19px}
+.why-flow .why-track{
+  background-color:#202327;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);
+  background-size:21px 21px;color:#faf8f3;padding:16px 10px 12px;isolation:isolate;
+  border-radius:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative
+}
+.why-flow .why-track::before,.why-flow .why-track::after{
+  content:'';position:absolute;inset:auto 16.666%;top:calc(16px + clamp(27px,6.6cqi,39px));height:3px;
+  background:#72797b;z-index:-1;
+}
+.why-flow .why-track::after{background:repeating-linear-gradient(90deg,#ffbf40 0 9px,transparent 9px 16px);background-size:32px 3px;animation:why-travel 1.65s linear infinite}
+.why-flow .why-track.is-changed::after{background:repeating-linear-gradient(90deg,#fba978 0 4px,transparent 4px 12px);animation:none}
+@keyframes why-travel{to{background-position:32px 0}}
+.why-flow .why-track button{font:inherit;line-height:1.26;display:flex;gap:11px;flex-direction:column;align-items:center;justify-content:flex-start;background:none;border:0;border-radius:8px;cursor:pointer;color:inherit;padding:0 4px;min-width:0;position:relative}
+.why-flow .why-track b{font-size:clamp(15px,3.25cqi,18px);font-weight:600;line-height:1.22;letter-spacing:0;hyphens:auto;overflow-wrap:anywhere}
+.why-flow .why-cell{box-sizing:border-box;display:grid;place-items:center;flex:none;width:clamp(54px,13.2cqi,78px);height:clamp(54px,13.2cqi,78px);padding:10px;border:1px solid #939ca4;border-radius:16px;background:#33383e;color:#eef5f7;box-shadow:0 3px 4px #0006}
+.why-track button:hover .why-cell{border-color:#ffbf40}
+.why-track button[aria-pressed=true] .why-cell{color:#22272a;background:#ffbf40;border-color:#ffc956}
+.why-track button[aria-pressed=true] b{color:#ffcb5b}
+.reader .why-flow .why-answer{padding:18px 2px 16px;line-height:1.48}
+.reader .why-flow .why-answer strong{font-size:20px;line-height:1.28;color:var(--fg)}
+.reader .why-step{float:right;font-variant-numeric:tabular-nums;color:var(--fg-muted);font-size:16px;font-weight:600;padding:1px 5px}
+.reader .why-flow .why-answer p,.reader .why-flow .why-result{font-size:clamp(17px,3.1cqi,19px);margin:7px 0 0;color:var(--fg);line-height:1.51}
+.reader .why-flow .why-break{position:relative;display:block;width:100%;text-align:left;background:var(--bg-subtle);font:inherit;color:var(--fg);padding:12px 48px 12px 15px;border:1px solid var(--border);border-radius:8px;cursor:pointer}
+.reader .why-break b{font-size:18px;line-height:1.28;display:block;color:var(--fg)}
+.why-flow .why-break::after{content:'+';position:absolute;right:15px;top:50%;transform:translateY(-50%);color:var(--accent);font:600 24px/1 var(--font-body)}
+.why-flow .why-break[aria-expanded=true]::after{content:'−'}
+.reader .why-flow .why-break:hover{border-color:var(--accent)}
+.reader .why-flow .why-result{padding:0 3px 0 15px;margin-top:15px;border-left:3px solid var(--attention-em)}
+.why-flow .why-more:not(:empty){margin-top:17px}
+.why-flow .why-more .btn{min-height:44px;font-size:16px;max-width:100%;white-space:normal}
+.why-flow :is(button,summary):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.why-flow .why-track button:focus-visible{outline-color:#fff}
+@container(max-width:445px){
+ .reader .why-flow summary{padding:14px 12px;gap:10px}
+ .why-flow .why-picto{display:none}
+ .why-flow .why-content{padding:0 11px 14px}
+ .why-flow .why-track{padding-left:3px;padding-right:3px}
+ .why-flow .why-cell{padding:9px}
+}
+@media(prefers-reduced-motion:reduce){.why-flow .why-track::after{animation:none}}

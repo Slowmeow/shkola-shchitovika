@@ -90,6 +90,18 @@ html = f'''<!doctype html>
 
 sw = (ROOT / 'sw.js').read_text(encoding='utf-8')
 sw = re.sub(r"const VERSION = '[^']*';", f"const VERSION = '{version}';", sw)
+# Разрезы загружаются по мере открытия. Миниатюры доступны после первой установки сайта.
+manifest = (ROOT / 'js/atlas-data.js').read_text(encoding='utf-8')
+models = json.loads(manifest.split('window.SHK.atlasData = ', 1)[1].strip().rstrip(';'))
+study = []
+for model in models:
+    if not re.fullmatch(r'[-a-zA-Z0-9]+', model['id']):
+        raise SystemExit('Некорректное имя разреза')
+    item = 'atlas/' + model['id'] + '.bin'
+    if item in study or hashlib.sha256((ROOT / item).read_bytes()).hexdigest() != model['sha']:
+        raise SystemExit(f'Проверь геометрию разреза {item}')
+    study.append(item)
+sw = re.sub(r'const STUDY = \[[^\]]*\];', 'const STUDY = '+json.dumps(study)+';', sw, count=1)
 sw = re.sub(r'const ASSETS = \[[^\]]*\];', 'const ASSETS = ' + json.dumps(assets, ensure_ascii=False) + ';', sw, flags=re.S)
 (ROOT / 'sw.js').write_text(sw, encoding='utf-8', newline='\n')
 (ROOT / '.nojekyll').write_text('', encoding='utf-8', newline='\n')

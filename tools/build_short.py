@@ -1,5 +1,7 @@
 """Сборка двух независимых APKG. Перед сборкой иллюстраций: node tools/anki_art.cjs."""
 from pathlib import Path
+from io import BytesIO
+from deck_inside import CHECK, INSIDE, enrich
 import genanki,html,json,re
 from urllib.parse import urlparse
 root=Path(__file__).resolve().parents[1]
@@ -42,9 +44,18 @@ for ix,group in enumerate(data):
   values=[key,esc('topic'),esc('q'),figure('png'),esc('a'),figure('gif'),esc('why'),esc('tip'),esc('speak'),esc('prompt'),page,esc('source'),esc('label')]
   note=genanki.Note(model=model,fields=values,tags=['школа_щитовика',code,'ИИ' if 'prompt'in c else 'практика'],guid=genanki.guid_for('school-mini-v1',key),due=i)
   deck.add_note(note)
-  items.append({k:v for k,v in c.items() if k!='art'})
+  preview_card={k:v for k,v in c.items() if k!='art'}
+  if key in INSIDE:
+   target,ask,note,lesson=INSIDE[key]
+   preview_card['check']=dict(target=target,ask=ask,note=note,lesson=lesson)
+  else:
+   ask,answer=CHECK[key]
+   preview_card['check']=dict(ask=ask,answer=answer)
+  items.append(preview_card)
  dest=root/'anki'/(code+'.apkg')
- genanki.Package(deck,media_files=media).write_to_file(str(dest))
+ packet=BytesIO()
+ genanki.Package(deck,media_files=media).write_to_file(packet)
+ dest.write_bytes(enrich(packet.getvalue(),root,code))
  print(code,len(items),len(media),dest.stat().st_size)
  preview.append(dict(id=code,title=group['title'],cards=items))
 (root/'js/mini-data.js').write_text('/* Сборка tools/build_short.py */\nwindow.SHK.shortDecks='+json.dumps(preview,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')+';\n','utf8',newline='\n')

@@ -7,6 +7,39 @@
   const base=S.env==='artifact'?'https://slowmeow.github.io/shkola-shchitovika/':'';
   const url=code=>S.anki.packs?.[code]||base+'anki/'+code+'.apkg';
   const media=name=>S.anki.figures?.[name]||base+'anki/short/'+name;
+  function recall(c){
+    const t=c.check;
+    if(!t)return '';
+    const head='<section class="rep-recall"><header>Проверь себя</header><h3>'+esc(t.ask)+'</h3>';
+    if(!t.target)return head+'<details><summary>Показать ответ</summary><p>'+esc(t.answer)+'</p></details></section>';
+    return head+'<button class="btn" data-reveal>Увидеть в разрезе</button></section>';
+  }
+  function showPart(host,c){
+    const t=c.check,[id,key]=t.target.split('.');
+    const chapter=S.atlasData.find(x=>x.id===id), part=chapter.items.find(x=>x.key===key);
+    const area=host.querySelector('.rep-recall');
+    const why=S.causes[t.lesson];
+    area.querySelector('[data-reveal]').remove();
+    area.insertAdjacentHTML('beforeend',
+      '<p>'+esc(t.note)+'</p><div class="rep-cut"><img alt="" width="720" height="720"><span aria-hidden="true"></span></div>'+
+      '<div role="group" aria-label="Вид аппарата">'+['Снаружи','Разрез','Детали'].map((l,i)=>'<button data-angle="'+i+'">'+l+'</button>').join('')+'</div>'+
+      '<h4>'+esc(part.title)+'</h4><p>'+esc(part.why)+'</p>'+
+      '<button class="btn" data-open-part>Изучить в 3D</button>'+
+      (why?'<a href="#lesson.'+esc(t.lesson)+'" data-go="lesson.'+esc(t.lesson)+'">'+esc(why.question)+' →</a>':''));
+    function angle(n){
+      const photo=area.querySelector('img'),pin=area.querySelector('.rep-cut span');
+      const [x,y]=part.pin[n];
+      pin.hidden=n===0;
+      pin.style.left=x*100+'%';pin.style.top=y*100+'%';
+      photo.alt=chapter.title+' · '+(n===0?'закрытый корпус':part.title);
+      photo.src='img/section-'+id+'-'+n+'.webp';
+      for(const b of area.querySelectorAll('[data-angle]'))b.setAttribute('aria-pressed',String(+b.dataset.angle===n));
+    }
+    for(const b of area.querySelectorAll('[data-angle]'))b.onclick=()=>angle(+b.dataset.angle);
+    angle(1);
+    area.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    if(area.getBoundingClientRect().bottom>window.innerHeight)area.scrollIntoView({block:'start'});
+  }
   S.view('repeat',{
     tab:'course',parent:'course',
     render(){
@@ -31,6 +64,7 @@
           ${back?`<div class="row"><button class="btn" data-read-mini>${S.icon('volume')}Слушать</button>${motion?'<button class="btn" data-anim>Показать GIF</button>':''}</div>
             <div class="mini-why">${esc(c.why)}</div><div class="mini-tip">${esc(c.tip)}</div>
             ${c.prompt?`<details><summary>Запрос для нейросети</summary><p>${esc(c.prompt)}</p><button class="btn" data-copy-mini>Скопировать</button></details>`:''}
+            ${recall(c)}
             <footer><a href="#${esc(c.route)}" data-go="${esc(c.route)}">${c.route==='estimate'?'Разобрать смету':'Открыть в школе'} →</a>${c.route!=='estimate'?`<a href="${esc(c.source)}" rel="noopener noreferrer" target="_blank">${esc(c.label)} ↗</a>`:''}</footer>`:''}
         </div>
         <details class="rep-help"><summary>Как открыть колоды и сохранить прогресс</summary><p>Открой скачанный файл в Anki, AnkiDroid или AnkiMobile. Обе колоды ставятся отдельно. Для чтения пояснений нужен русский голос на устройстве. Включи звук в Anki.</p>
@@ -45,6 +79,9 @@
         if(!el)return;
         const t=el.dataset,c=S.shortDecks[ix].cards[state[ix]];
         if('deck' in t){ix=+t.deck;back=false;paint();host.querySelector('[aria-pressed=true]').focus({preventScroll:true});return;}
+        if('reveal' in t)return showPart(host,c);
+        if('angle' in t)return;
+        if('openPart' in t)return S.openCutaway(c.check.target);
         if('readMini' in t)return S.tts.open(c.topic,[c.speak],'repeat:'+c.id,true);
         if('copyMini' in t)return S.copy(c.prompt);
         if('anim' in t){host.querySelector('.mini-fig img').src=media('shk2-'+c.id+'.gif');el.remove();return;}

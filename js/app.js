@@ -124,7 +124,7 @@
       const resume = tl.find(l=>l.id===cont?.id) || tl.find(l=>!isDone(l.id));
       return `<div class="wrap school-track">
         ${S.courseTabs(false)}
-        <div class="bench-title"><h1 class="h1">Курс <span class="learn-total" aria-label="Пройдено ${done} из ${L.length} уроков">${done}/${L.length}</span></h1><div class="row"><a class="btn" href="#program" data-go="program">Программа</a><a class="btn" href="#repeat" data-go="repeat" aria-label="Выбрать колоду Anki">${S.icon('layers')}<span>Anki</span></a></div></div>
+        <div class="bench-title"><h1 class="h1">Курс <span class="learn-total" aria-label="Пройдено ${done} из ${L.length} уроков">${done}/${L.length}</span></h1><div class="row"><a class="btn" href="#inside" data-go="inside">Внутри щита</a><a class="btn" href="#program" data-go="program">Программа</a><a class="btn" href="#repeat" data-go="repeat" aria-label="Выбрать колоду Anki">${S.icon('layers')}<span>Anki</span></a></div></div>
         <div class="bar" role="progressbar" aria-label="Пройдено уроков" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${L.length}"><i style="width:${pct}%"></i></div>
         <div class="learn-filters"><input type="search" class="inp" id="lessonFilter" placeholder="Найти урок" aria-label="Поиск по всем урокам"></div>
         <div id="lessonFound"></div><div data-tracks>
@@ -218,6 +218,7 @@
       return `<div class="wrap">${head('', 'Справочник', '')}
         <a href="#products" data-go="products" class="ref-showcase">${S.hero('products','Аппараты и щиты','Сравнить модели и открыть паспорт')}${S.icon('next')}</a>
         <div class="guide-directory"><a href="#gear" data-go="gear">${S.art('gear')}<span><b>Оборудование</b><small>Провода, монтаж, приборы</small></span>${S.icon('next')}</a>
+        <a href="#inside" data-go="inside">${S.art('devices')}<span><b>Внутри щита</b><small>Как устроены аппараты</small></span><em>${S.atlasData.length}</em></a>
         ${REF.map(([id,t,ic,n])=>`<a href="#ref.${id}" data-go="ref.${id}">${S.art(id)}<span><b>${t}</b><small>${({formulas:'Посчитать по формуле',devices:'Разобрать маркировку',tables:'Токи, сечения и размеры',norms:'Найти пункт или правило',symbols:'Прочитать схему',glossary:'Понять термин'})[id]}</small></span><em>${n()}</em></a>`).join('')}</div>
         <p class="muted" style="margin-top:18px">Для подбора защиты проверь условия прокладки, допустимый ток кабеля и параметры сети. В разделе «Нормы» есть поиск и памятка приёмки.</p>
       </div>`;
