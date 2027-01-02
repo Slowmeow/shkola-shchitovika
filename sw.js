@@ -1,5 +1,5 @@
 /* Школа щитовика — офлайн-режим. VERSION и ASSETS обновляет tools/build.py */
-const VERSION = '70d241669e';
+const VERSION = '2a8d56c9bd';
 const CACHE = 'shk-' + VERSION;
 // Геометрия загружается и сохраняется только при первом открытии аппарата.
 const STUDY = ["atlas/breaker.bin", "atlas/rcd.bin", "atlas/rcbo.bin", "atlas/arc.bin", "atlas/surge.bin", "atlas/fuse.bin", "atlas/motor.bin", "atlas/airbreaker.bin", "atlas/knifefuse.bin", "atlas/isolator.bin", "atlas/transfer.bin", "atlas/voltage.bin", "atlas/coil.bin", "atlas/pulse.bin", "atlas/phase.bin", "atlas/timer.bin", "atlas/bell.bin", "atlas/shunt.bin", "atlas/contact.bin", "atlas/starter.bin", "atlas/pir.bin", "atlas/twilight.bin", "atlas/counter.bin", "atlas/indicator.bin", "atlas/supply.bin", "atlas/transformer.bin", "atlas/din.bin", "atlas/bus.bin", "atlas/block.bin", "atlas/lever.bin", "atlas/ferrule.bin", "atlas/gland.bin", "atlas/socket.bin", "atlas/cabinet.bin", "atlas/comb.bin", "atlas/dinTerminal.bin", "atlas/cable.bin", "atlas/conduit.bin", "atlas/edison.bin", "atlas/driver.bin", "atlas/twist.bin", "atlas/tube.bin", "atlas/pins.bin", "atlas/wallSingle.bin", "atlas/wallTwo.bin", "atlas/wallCross.bin", "atlas/wallPe.bin", "atlas/wallTriac.bin"];

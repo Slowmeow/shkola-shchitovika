@@ -7,8 +7,8 @@
   // Загружать крупные сетки только в тех уроках, где есть такие приборы.
   const loads=new Map();
   const packages={
-    cases:['housings','benchMoulds','7s63WlHF/c2r3//Cj5KW64Kc7Ooaqck16Tgd24tUKYWc4se1pNo6s7O6Ms2FxaPS'],
-    bench:['ohm-forms','benchForms','m+TFqD0V8vFm7Av5+44Bv93ZtTR1j0t5tBVTTgIHthQq0P/se+tbu8L9sTiUIjol']
+    cases:['housings','benchMoulds','VWMCgNVyrNyPgkKyUGkr171WmdMjzsPeWhUbN+vAm20asfxIHYn8A3BIli//n0/C'],
+    bench:['ohm-forms','benchForms','RVdkHyfwX1kEeyrK/BLWBQXJVdYD7P3VndENX1K+j2THh55NmuHM8qCdKdL1Z5d9']
   };
   function ready(id){
     const key=id==='ohm'?'bench':
