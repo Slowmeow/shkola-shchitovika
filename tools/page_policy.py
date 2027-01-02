@@ -1,6 +1,6 @@
 """Политика страницы и контрольные суммы всех исполняемых скриптов."""
 from base64 import b64encode
-from hashlib import sha256
+from hashlib import sha256, sha384
 from pathlib import Path
 import re
 
@@ -24,6 +24,13 @@ def protect(html, local=False):
     if not local:
         three = integrity((ROOT / 'vendor/three-r160.min.js').read_bytes())
         hashes.append(three)
+        loader = (ROOT / 'js/sim-ex-meter.js').read_text(encoding='utf-8')
+        for part in ('housings', 'ohm-forms'):
+            asset = (ROOT / 'js' / f'sim-ex-{part}.js').read_bytes()
+            digest = b64encode(sha384(asset).digest()).decode('ascii')
+            if f"'{digest}'" not in loader:
+                raise ValueError(f'Проверьте контрольную сумму модели {part}')
+            hashes.append('sha384-' + digest)
         meta=f'<meta name="shk-three" content="{three}">\n'
     rules = [
         "default-src 'none'", "base-uri 'none'", "object-src 'none'", "form-action 'none'",

@@ -16,14 +16,14 @@
     function part(name,info,move,x=0,y=0,z=0){
       return group(b.part(name,info,move),x,y,z);
     }
-    function screw(p,x,y,z,r=4){
+    function screw(p,x,y,z,r=4){ if(S.fastener)return S.fastener(b,p,x,y,z,r,'lab');
       b.cyl(p,x,y,z,r*1.28,1.5,rubber,'z');
       b.cyl(p,x,y,z+1,r,2,steel,'z');
       b.box(p,x,y,z+2,r*1.6,r*.34,.7,ink).rotation.z=.62;
     }
-    function bezel(p,x,y,z,w,h,d,r,c){
+    function bezel(p,x,y,z,w,h,d,r,c,open=false){
       for(const s of [-1,1]){
-        b.box(p,x,y+s*(h-r)/2,z,w,r,d,c,r*.3);
+        if(open)for(const edge of [-1,1])b.box(p,x+edge*w*.455,y+s*(h-r)/2,z,w*.09,r,d,c,r*.3);else b.box(p,x,y+s*(h-r)/2,z,w,r,d,c,r*.3);
         b.box(p,x+s*(w-r)/2,y,z,r,h-2*r,d,c,r*.3);
       }
     }
@@ -42,10 +42,10 @@
       for(let j=0;j<n;j++)b.ring(p,x,y+(j-(n-1)/2)*4,z,r,1.9,copper,'y');
     }
     function rail(p,x,y,z,w){
-      b.box(p,x,y,z,w,33,3,steel,1);
+      S.finishRail?.(b,p,'lab',x,y,z,w,id==='g-boards'?{rest:-11.5}:{uprights:id==='g-rcd'})||b.box(p,x,y,z,w,33,3,steel,1);
       for(const s of [-1,1]){
-        b.box(p,x,y+s*15,z+4,w,3,9,light);
-        b.box(p,x,y+s*18,z+8,w,6,2,steel);
+        if(!S.finishRail)b.box(p,x,y+s*15,z+4,w,3,9,light);
+        if(!S.finishRail)b.box(p,x,y+s*18,z+8,w,6,2,steel);
         screw(p,x+s*(w/2-9),y,z+2,3);
       }
     }
@@ -59,18 +59,18 @@
       b.box(f,0,99,1,w-9,192,6,light,2);
       b.box(f,-1,100,4,w-10,191,1,paper);
       b.box(f,0,99,5,w-12,190,1,paper);
-      b.box(f,0,193,7,52,10,5,steel,2);
+      if(S.paperFinish)S.paperFinish(b,f,'clip',{w,h:200,type:'folio'});else{ b.box(f,0,193,7,52,10,5,steel,2);
       b.cyl(f,0,198,9,3,46,slate,'x');
-      b.wire(f,[[-12,198,9],[-11,208,9],[0,211,9],[11,208,9],[12,198,9]],1.5,steel);
+      b.wire(f,[[-12,198,9],[-11,208,9],[0,211,9],[11,208,9],[12,198,9]],1.5,steel); }
       b.label(f,head,0,168,6,w-20,25,paper,accent);
       for(const y of [151,21])b.box(f,0,y,5.9,w-24,1,.6,steel);
-      for(let i=0;i<3;i++)b.box(f,10+i*7,13,5.9,4,4,.6,accent);
+      if(!S.paperFinish){ for(let i=0;i<3;i++)b.box(f,10+i*7,13,5.9,4,4,.6,accent); }
       return f;
     }
     function row(f,y,s,w,h=21,c=ink){b.label(f,s,0,y,6,w,h,c,paper);}
     function marker(f,y,delta,w,c=teal){
       const m=group(f,0,y,8);
-      bezel(m,0,0,0,w,30,1,1.9,c);
+      bezel(m,0,0,0,w,30,1,1.9,c,true);
       b.box(m,-w/2,0,1,6,14,3,c,1);
       slide(m,0,delta,0);
     }
@@ -100,8 +100,8 @@
       b.box(face,0,5,55,42,13,12,color,3);
       for(let i=0;i<3;i++)b.box(face,0,2+i*3,61,35,1,1,light);
       b.label(face,'I',0,16,42,14,10,paper,red);
-      b.box(face,0,-42,40,25,11,2,steel,1);
-      return face;
+      b.box(face,0,-42,40,25,11,2,steel,1); S.finishBreaker?.(b,back,face,'lab');
+      if(id==='g-mcb')for(const p of [back,core,face]){p.position.y=7;p.scale.setScalar(.85);} return face;
     }
     // Автомат в литом корпусе. Скоба рукоятки связана с тремя полюсами.
     function moulded(rating,detail,mark='IEC 60947-2'){
@@ -160,7 +160,7 @@
       change(f,'Сверка номинала','160 А > 125 А',0,48,6,163,25,slate,paper,red);
       marker(f,96,-48,171,red);
       const lens=group(lid,27,-7,47);
-      bezel(lens,0,0,0,70,26,2,2,amber);
+      bezel(lens,0,0,0,70,26,2,2,amber,true);
       slide(lens,0,29,0);
       b.action('Сверить номинал','Номинал 160 А выше предела 125 А. Таблицу этого стандарта к образцу применить нельзя.');
     }
@@ -190,13 +190,13 @@
       b.label(hob,'17 А',32,-73,3,58,25,paper,ink);
       miniature(-4,'20 А','Номинал аппарата 20 А в примере находится между током нагрузки и допустимым током кабеля.');
       const cable=part('Кабель','Для условий прокладки из проекта допустимый ток кабеля равен 23 А.',[37,19,-28],120,15,0);
-      for(let i=0;i<5;i++)b.ring(cable,0,0,-29+i*14,69,7,rubber);
+      if(!S.finishLead?.(b,cable,'project')){for(let i=0;i<5;i++)b.ring(cable,0,0,-29+i*14,69,7,rubber);
       for(const s of [-1,1])b.box(cable,s*69,0,0,17,21,75,steel,3);
       b.wire(cable,[[0,-69,27],[-44,-67,31],[-63,-46,35],[-55,-22,35],[-18,-9,35]],7,rubber);
       for(let i=0;i<3;i++){
         const y=5-i*14;
         b.wire(cable,[[-18,-9,35],[-1,y,35],[23,y,35]],3,[0x916345,blue,0x68a552][i]);
-        b.cyl(cable,31,y,35,1.8,16,copper,'x');
+        b.cyl(cable,31,y,35,1.8,16,copper,'x');}
       }
       const tag=part('Защита от перегрузки','В проекте аппарат с номиналом 20 А проверяют по току нагрузки и допустимому току кабеля.',[28,-12,32],120,-78,0);
       b.box(tag,0,0,0,173,56,95,ivory,5);
@@ -209,9 +209,9 @@
       const stand=part('Испытание автомата C16','Ток на стенде равен 1,13 × Iн для контрольной точки из таблицы 7.',[-20,-14,-32],-79,0,0);
       b.box(stand,0,0,-66,245,209,22,slate,7);
       rail(stand,-47,-3,-56,135);
-      b.box(stand,0,-99,-8,248,14,140,slate,4);
-      const face=miniature(-126,'C16','В начале наблюдения автомат находится в холодном состоянии.');
-      b.label(face,'I',0,-42,41.5,23,12,paper,red);
+      S.finishRail?.(b,stand,'plinth',0,-99,-8,248,{h:140,color:slate,depth:14})||b.box(stand,0,-99,-8,248,14,140,slate,4);
+      miniature(-126,'C16','В начале наблюдения автомат находится в холодном состоянии.');
+      // Метка I уже нанесена над рычагом в miniature().
       const clock=part('Таймер','При испытательном токе 1,13 · Iн для этого C16 наблюдение длится 60 минут.',[24,41,20],-13,28,-5);
       b.box(clock,0,0,-15,105,144,74,light,7);
       b.cyl(clock,0,17,24,46,9,rubber,'z');
@@ -225,11 +225,11 @@
       b.box(hand,0,12,0,3,36,2,red,1);
       b.cyl(clock,0,17,34,4,3,ink,'z');
       b.motion(t=>{hand.rotation.z=-2*pi*t;});
-      change(clock,'0 мин','60 мин',0,-46,23,88,26,mint,ink,mint,ink);
+      change(clock,'0 мин','60 мин',0,-46,23,88,26,mint,ink,mint,ink); S.finishPanel?.(b,'clock',{clock});
       b.label(stand,'1,13 × Iн',66,-67,-53,93,30,paper,slate);
       for(const s of [-1,1]){
         b.cyl(stand,-47+s*44,s*75,-48,9,16,ink,'z');
-        b.wire(stand,[[-47+s*44,s*75,-40],[-47+s*46,s*94,7],[-47+s*32,s*107,16],[-47,s*106,3],[-47,s*92,0]],4,s===1?red:ink);
+        const loop=s>0?105:-86; b.wire(stand,[[-47+s*44,s*75,-40],[-47+s*45,s>0?93:-82,-18],[-47+s*32,loop,-8],[-47+s*9,loop,-8],[-47,s>0?101:-84,-8],[-47,7+s*80,-8]],3.1,s===1?red:ink);
       }
       const f=folio('Протокол','Результат читают вместе с исходным состоянием, током и временем.',135,145,'Протокол',teal);
       row(f,130,'C16',75,25);row(f,89,'Холодный',119);
@@ -239,7 +239,7 @@
     if(id==='g-rcd'){
       const railPart=part('Стенд сравнения','У обоих образцов указаны 40 А и 30 мА, но набор защит различается.',[0,-17,-39]);
       rail(railPart,0,0,-60,373);
-      b.box(railPart,0,-91,-5,382,30,123,slate,4);
+      S.finishRail?.(b,railPart,'plinth',0,-91,-5,382,{h:123,color:slate,depth:30})||b.box(railPart,0,-91,-5,382,30,123,slate,4);
       for(const s of [-1,1]){
         const av=s===1, x=s*97, name=av?'АВДТ':'ВДТ', c=av?blue:teal;
         const shell=part(name,av?'АВДТ контролирует и утечку, и сверхток.':'Утечка создаёт разность токов, на которую реагирует ВДТ без встроенной защиты от сверхтока.',[s*10,8,-20],x,12,0);
@@ -269,7 +269,7 @@
         b.box(handle,0,0,25,42,2,1,light);
         handle.rotation.x=-.58;
         b.cyl(lid,38,-5,45,14,7,amber,'z');
-        b.label(lid,'T',38,-5,49,15,16,ink,amber);
+        b.label(lid,'T',38,-5,49,15,16,ink,amber); S.finishBreaker?.(b,shell,handle,'pair',{face:lid});
         if(av){
           b.motion(t=>{handle.rotation.x=-.58+1.16*t;});
           change(railPart,'И сверхток','Отключился',x,-91,57,151,23,paper,slate,paper,teal);
@@ -417,8 +417,8 @@
     }
     if(id==='g-boards'){
       const shell=part('Щит № 12','Номер на корпусе связывает собранный экземпляр с его приёмо-сдаточным протоколом.',[-34,0,-44],-87,0,0);
-      b.box(shell,0,0,-52,245,212,13,light,5);
-      bezel(shell,0,0,-9,245,212,79,8,ivory);
+      S.finishRail?.(b,shell,'case',0,0,0,245,{h:212,back:-58.5,seat:-45.5,front:30.5,lip:8,color:light,wall:ivory})||b.box(shell,0,0,-52,245,212,13,light,5);
+      if(!S.finishRail)bezel(shell,0,0,-9,245,212,79,8,ivory);
       rail(shell,0,6,-34,218);
       for(const s of [-1,1]){
         b.box(shell,0,s*80,-32,211,20,25,steel,3);
@@ -465,8 +465,8 @@
       b.cyl(frame,0,0,-47,104,10,0xb88b57,'z');
       b.cyl(frame,0,0,0,63,92,0x956335,'z');
       const winding=part('Одна жила · 50 м','В примере сопротивление медной жилы измерено при 20 °C.',[-5,32,4],-101,-2,-9);
-      for(let j=0;j<7;j++)b.ring(winding,0,0,-36+12*j,86,6,rubber);
-      for(const r of [69,79])b.ring(winding,0,0,36,r,5,ink);
+      if(!S.finishLead?.(b,winding,'reel')){for(let j=0;j<7;j++)b.ring(winding,0,0,-36+12*j,86,6,rubber);
+      for(const r of [69,79])b.ring(winding,0,0,36,r,5,ink);}
       const flange=part('Щека барабана','Метка длины позволяет привести результат измерения к одному километру.',[57,-21,87],-101,-2,40);
       b.cyl(flange,0,0,0,104,12,0xe2bc81,'z');
       b.ring(flange,0,0,6,99,2,0xb88b57);
@@ -474,26 +474,30 @@
       b.cyl(flange,0,0,10,15,2,ink,'z');
       for(let j=0;j<8;j++)screw(flange,75*Math.cos(j*pi/4),75*Math.sin(j*pi/4),7,4.5);
       b.label(flange,'50 м',0,47,7,76,27,ink,paper);
-      b.label(flange,'Cu  ·  2,5 мм²',0,-45,7,113,21,ink,paper);
-      b.wire(winding,[[81,32,28],[85,62,38],[105,76,60],[154,72,78]],6,rubber);
-      b.cyl(winding,161,72,78,4,16,blue,'x');
-      b.cyl(winding,183,72,78,2.4,29,copper,'x');
+      b.label(flange,'Cu  ·  2,5 мм²',0,-43,7,94,21,ink,paper);
+      if(!S.finishLead)b.wire(winding,[[81,32,28],[81,55,38],[87,68,60],[102,72,78]],6,rubber);
+      if(!S.finishLead)b.cyl(winding,109,72,78,4,16,blue,'x');
+      if(!S.finishLead)b.cyl(winding,131,72,78,2.4,29,copper,'x');
       const meter=part('Омметр','Протокол даёт 0,39 Ом при 20 °C, а для сравнения нужна величина в Ом/км.',[43,-5,2],110,-32,0);
       b.box(meter,0,0,0,172,148,105,slate,8);
       b.box(meter,0,0,52,161,137,9,light,5);
       b.box(meter,0,21,57,145,73,4,ink,4);
       b.label(meter,'0,39 Ом',0,32,60,130,35,mint,ink);
       b.label(meter,'20 °C',0,0,60,85,21,paper,ink);
+      b.label(meter,'HOLD',-46,0,60.1,32,12,0xe9bf78,ink);
+      b.label(meter,'Ω',47,0,60.1,20,14,paper,ink);
+      b.label(meter,'COM',-54,-64,57,29,10,ink,light);
+      b.label(meter,'Ω',-23,-64,57,17,10,ink,light);
       for(let i=0;i<2;i++){
         b.cyl(meter,-54+31*i,-42,60,12,8,i?red:ink,'z');
         b.cyl(meter,-54+31*i,-42,64,5,3,brass,'z');
       }
       const dial=group(meter,40,-41,63);
       b.cyl(dial,0,0,0,19,15,slate,'z');
-      b.box(dial,0,9,8,3,14,1,ivory);
-      b.motion(t=>{dial.rotation.z=-1.45*t;});
+      b.box(dial,0,9,8,3,14,1,ivory); S.finishPanel?.(b,'resistance',{meter,dial});
+      // При пересчёте на километр меняется протокол. Омметр остаётся в том же режиме.
       const ticket=part('Протокол','При той же температуре пересчёт даёт 0,39 · 1000 / 50 = 7,8 Ом/км.',[31,33,-7],134,76,-26);
-      b.box(ticket,0,0,0,133,77,3,paper,1);
+      b.box(ticket,0,0,0,133,77,3,paper,1); S.paperFinish?.(b,ticket,'ticket');
       b.cyl(meter,24,76,-26,5,142,ink,'x');
       b.cyl(meter,24,79,-22,3,136,steel,'x');
       b.label(ticket,'При 20 °C',0,20,3,121,20,ink,paper);
@@ -521,7 +525,7 @@
       b.box(screen,0,0,0,262,173,15,light,7);
       b.box(screen,-25,0,9,197,143,6,ink,5);
       b.label(screen,'Напряжение',-25,51,13,163,25,paper,ink);
-      for(let j=0;j<9;j++)b.box(screen,-109+j*21,2,13,1,71,.5,slate);
+      for(let j=0;j<=10;j++)b.box(screen,-109+j*16.8,2,13,1,71,.5,slate);
       for(let j=0;j<4;j++)b.box(screen,-25,32-j*21,13,169,1,.5,slate);
       const chart=[[-109,-18],[-88,0],[-59,-10],[-24,29],[-4,6],[22,11],[59,-12]];
       for(let i=1;i<chart.length;i++){
@@ -531,7 +535,7 @@
       const cursor=group(screen,-109,0,15);
       b.box(cursor,0,1,0,2,70,2,amber);
       b.box(cursor,0,-33,0,7,7,2,amber).rotation.z=pi/4;
-      slide(cursor,168,0,0);
+      slide(cursor,168,0,0); S.paperFinish?.(b,screen,'trace',{chart,cursor});
       b.label(screen,'10 минут',-25,-52,13,122,22,paper,ink);
       for(let j=0;j<3;j++)b.box(screen,97,51-j*22,10,26,13,8,j===0?teal:slate,3);
       b.cyl(screen,97,-40,14,22,17,slate,'z');
@@ -548,7 +552,7 @@
       b.label(slip,'Среднее',0,18,1.5,101,21,teal,paper);
       b.label(slip,'248 В',0,-14,1.5,104,30,ink,paper);
       b.box(slip,0,-39,1.5,86,1,1,steel);
-      slide(slip,0,92,0);
+      slide(slip,0,92,0); S.paperFinish?.(b,slip,'receipt',{printer});
       b.action('Записать интервал','В журнал попало среднее за 10 минут во вторник — 248 В. Для оценки за неделю нужны остальные интервалы.');
     }
     if(id==='g-safety'){

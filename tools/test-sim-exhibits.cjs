@@ -36,14 +36,15 @@ const list=process.env.EXHIBITS?.split(',')||['sym-control','sym-single','g-ip',
       const S=SHK,T=await S.loadThree(),all=Object.keys(S.lessonIndex),miss=[],data=[];
       for(const id of all){
         try{
+          await S.trainingTools.ready(id);
           const ex=S.simExhibit.build(T,id);
-          if(ex.parts.length<3||ex.parts.some(p=>!p.name||!p.note))miss.push([id,'части',ex.parts.length]);
+          if(!ex.desc.cue||ex.desc.cue.length>120||ex.parts.length<3||ex.parts.some(p=>!p.name||!p.note))miss.push([id,'части',ex.parts.length]);
           let meshes=0;
           ex.root.traverse(o=>{if(o.isMesh)meshes++;});
           for(const [a,b] of [[0,0],[1,0],[0,.5],[0,1],[0,0]]){
             ex.show(a,b);
             const size=new T.Box3().setFromObject(ex.root).getSize(new T.Vector3());
-            if(!size.toArray().every(n=>Number.isFinite(n)&&n>0))miss.push([id,'размер']);
+            if(!size.toArray().every(n=>Number.isFinite(n)&&n>0&&n<4000))miss.push([id,'размер']);
           }
           ex.select(0);ex.select(-1);ex.dispose();data.push([id,ex.parts.length,!!ex.desc.title,meshes]);
         }catch(e){miss.push([id,String(e)]);}
@@ -60,14 +61,32 @@ const list=process.env.EXHIBITS?.split(',')||['sym-control','sym-single','g-ip',
       await shot(id);
       const sizes=await page.evaluate(()=>[...document.querySelectorAll('.sx-window,.sx-bar,.sx-caption,.sim-sheet:not([hidden]),.sl-panel,.sj-figure')].filter(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+3).map(n=>n.className));
       assert.deepEqual(sizes,[],id+' переполнение '+sizes.join(', '));
-      await ex('split');await wait(230);await ex('next');await wait(120);
+      if(['danger','first-aid'].includes(id))assert(await $('[data-ex=split]').isHidden());
+      else{await ex('split');await wait(230);}
+      await ex('next');await wait(120);
       assert.match(await $('.sx-caption strong').innerText(),/1 \/ \d+/);
       await shot(id+'-split');await ex('full');await wait(240);
       assert(await $('.sx-scene.large').isVisible());
       const b=await $('.sx-window').boundingBox();
       await page.mouse.move(b.x+b.width*.5,b.y+b.height*.53);
       await page.mouse.down();await page.mouse.move(b.x+b.width*.61,b.y+b.height*.6,{steps:4});await page.mouse.up();
-      await ex('prev');await wait(190);await shot(id+'-large');await ex('full');
+      await ex('prev');await wait(190);await shot(id+'-large');
+      if(id==='ohm'){
+        await ex('reset');
+        for(let u=1;u<=4;u++){
+          await click('[data-u="'+u+'"]');
+          for(let r=1;r<=4;r++){
+            await click('[data-r="'+r+'"]');
+            const title=await $('.sx-caption strong').innerText();
+            assert.ok(title.includes((2*u/r).toFixed(2).replace('.',',')+' А'),title);
+            assert.ok(title.includes((6*u)+' В / '+(3*r)+' Ом'),title);
+            if(u===3&&r===3)await shot('ohm-18');
+            if(u===1&&r===3)await shot('ohm-rounded');
+          }
+        }
+        await ex('reset');
+      }
+      await ex('full');
       await ex('reset');
       if(await $('[data-ex=act]').isVisible()){
         await ex('act');await wait(250);await shot(id+'-act');

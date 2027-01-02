@@ -28,7 +28,7 @@
       p.add(o);o.scale.set(rx,ry,rz);o.position.set(x,y,z);
       return o;
     }
-    function bolt(p,x,y,z,r=3.3){
+    function bolt(p,x,y,z,r=3.3){ if(S.fastener)return S.fastener(b,p,x,y,z,r,'logic');
       disc(p,x,y,z,r+1.3,1.8,graphite);
       disc(p,x,y,z+1.1,r,2,silver);
       box(p,x,y,z+2.2,r*1.52,r*.37,.5,ink).rotation.z=.62;
@@ -47,10 +47,10 @@
       for(let i=0;i<n;i++)box(p,x+i*dx,y,z,2.4,8,2,c,.8);
     }
     function rail(p,x,y,z,w){
-      box(p,x,y,z,w,33,4,steel,1);
+      S.finishRail?.(b,p,'logic',x,y,z,w)||box(p,x,y,z,w,33,4,steel,1);
       for(const d of [-1,1]){
-        box(p,x,y+d*13,z+4,w,2,8,silver);
-        box(p,x,y+d*16,z+8,w,6,2,silver);
+        if(!S.finishRail)box(p,x,y+d*13,z+4,w,2,8,silver);
+        if(!S.finishRail)box(p,x,y+d*16,z+8,w,6,2,silver);
         bolt(p,x+d*(w/2-12),y,z+3);
       }
     }
@@ -61,8 +61,8 @@
       box(g,0,0,2,w-2,h-1,2,milk);
       box(g,0,h/2-14,3.3,w-12,21,1,c);
       tag(g,title,0,h/2-14,4,w-15,18,white,c);
-      box(g,0,h/2+1,4,w*.36,8,5,steel,1.5);
-      box(g,0,h/2+6,3,w*.19,5,4,graphite,1);
+      if(S.paperFinish)S.paperFinish(b,g,'clip',{w,h,type:'folder'});else{ box(g,0,h/2+1,4,w*.36,8,5,steel,1.5);
+      box(g,0,h/2+6,3,w*.19,5,4,graphite,1); }
       return g;
     }
     function floorPlan(p,x,y,z,w,h,c=graphite){
@@ -72,7 +72,7 @@
       box(p,x-w*.45,y-h/2,z,w*.1,3,2,c);
       box(p,x+.05*w,y+.24*h,z,3,h*.52,2,c);
       box(p,x+.27*w,y,z,w*.46,3,2,c);
-      box(p,x-w*.32,y-h*.39,z,w*.26,1.6,2,c).rotation.z=.61;
+      if(S.paperFinish)S.paperFinish(b,p,'door',{x,y,z,w,h,c});else box(p,x-w*.32,y-h*.39,z,w*.26,1.6,2,c).rotation.z=.61;
     }
     function lampMark(p,x,y,z,r,c){
       ring(p,x,y,z,r,1,c);
@@ -89,7 +89,7 @@
       disc(g,w/2-7,-h/2-3,6.6,1.4,1,mint);
       return g;
     }
-    function socket(p,x,y,z,r){
+    function socket(p,x,y,z,r){ if(S.lampFinish)return S.lampFinish(b,p,'outlet',{at:[x,y,z],k:r/37.6,type:'small'});
       box(p,x,y,z,2.5*r,2.5*r,.62*r,milk,r*.22);
       disc(p,x,y,z+r*.31,r,2,steel);
       disc(p,x,y,z+r*.32,r*.86,2.3,white);
@@ -105,7 +105,7 @@
       box(p,0,-h/2+8,-d/2+6,w,12,6,milk,1);
       box(p,-w/2,0,0,6,h,d,0xc0cfd2,2);
     }
-    function pendant(p,x,y,z,r){
+    function pendant(p,x,y,z,r){ if(S.lampFinish)return S.lampFinish(b,p,'pendant',{at:[x,y,z],r});
       tube(p,x,y+34,z,1.7,55,ink);
       tube(p,x,y+10,z,r*.42,16,brass);
       tube(p,x,y+4,z,r,12,teal);
@@ -169,7 +169,7 @@
       ring(plan,34,-41,7,8,2,teal);
       tag(plan,'ЩУ1',-16,33,8,32,14);
       tag(plan,'К7',-18,-26,9,33,19,blue);
-      const log=folder(part('Кабельный журнал','В строке К7 записаны оба конца кабеля и длина по плану.',[0,35,18]),8,12,-11,140,180,'Журнал',teal);
+      const log=folder(part('Кабельный журнал','В строке К7 записаны оба конца кабеля и длина по плану.',[0,35,18]),8,12,-11,140,180,'Журнал',teal); S.paperFinish?.(b,log,'log');
       ['Кабель','Откуда','Куда','Длина'].forEach((s,i)=>{
         const y=43-i*31;
         box(log,0,y-15,4,124,1,1,steel);
@@ -184,10 +184,10 @@
       ring(pump,133,-24,65,33,3,brass);
       disc(pump,133,-24,71,18,23,steel);disc(pump,133,-24,83,13,2,ink);
       tube(pump,161,20,36,13,51,teal);tube(pump,161,44,36,22,7,steel);
-      tube(pump,161,48,36,11,1,ink);
-      box(pump,125,24,3,44,23,39,graphite,4);
+      tube(pump,161,48,36,11,1,ink); S.finishMotor?.(b,'smallPump',{pump,drawing:true});
+      box(pump,125,24,3,44,23,39,graphite,4); S.finishLead?.(b,pump,'gland');
       const cable=part('Кабель К7','На макете ты видишь конец кабеля, а длина 18 м относится ко всей трассе.',[9,15,47]);
-      line(cable,[[82,-74,31],[90,-55,31],[94,12,29],[102,28,8],[119,25,6]],4.6,ink);
+      S.finishLead?.(b,cable,'pump')||line(cable,[[82,-74,31],[90,-55,31],[94,12,29],[102,28,8],[119,25,6]],4.6,ink);
       const tie=group(cable,98,16,24);
       line(tie,[[0,0,0],[5,6,20],[14,13,29]],1.8,ink);
       const flag=group(cable,121,31,54);
@@ -234,7 +234,7 @@
       const list=folder(part('Ведомость','Для каждого щита в модели появляется отдельная строка в ведомости.',[40,12,0]),132,4,-21,135,178,'Ведомость',teal);
       [1,2,3].forEach((n,i)=>{
         const p=part('Щит '+n,['Первый щит стоит в левой комнате.','Второй щит находится у дальней стены.','При добавлении третьего щита меняется и состав ведомости.'][i],[-16+i*19,28,36+i*11]);
-        const g=group(p,[-147,-20,-39][i],[11,50,-31][i],[-52,-52,10][i]);
+        const g=group(p,[-147,14,-39][i],[11,50,-31][i],[-52,-52,10][i]);
         box(g,0,0,0,49,60,22,graphite,3);
         box(g,0,0,12,46,57,6,white,2);
         box(g,0,8,16,37,17,3,ink);
@@ -273,7 +273,7 @@
         box(p,x,23,-4,56,60,5,graphite,2);
         const key=group(p,x,23,0);
         box(key,0,0,2,53,57,9,milk,3);
-        box(key,0,-18,7,18,3,2,teal,1);
+        box(key,0,-18,7,18,3,2,teal,1); S.lampFinish?.(b,p,'rocker',{at:[x,23,0],key,w:53,h:57,z:6.5});
         return key;
       });
       const relay=part('Канал света','Канал исполнительного модуля принимает команду группы 1/1/3.',[18,41,20]);
@@ -365,7 +365,7 @@
       const pir=part('Датчик движения','Второй сигнал датчика заново запускает отсчёт двух минут.',[-23,38,26]);
       box(pir,-49,68,-42,45,63,31,white,8);
       oval(pir,-49,63,-26,20,20,13,pale);
-      for(let j=-1;j<2;j++)ring(pir,-49,63+j*6,-26,Math.sqrt(19*19-j*j*36),.9,silver,'y');
+      if(!S.finishPanel)for(let j=-1;j<2;j++)ring(pir,-49,63+j*6,-26,Math.sqrt(19*19-j*j*36),.9,silver,'y');
       const signal=led(pir,-49,90,-26,3.5,red);
       const light=part('Светильник','Один непрерывный участок на нижней дорожке показывает, сколько горит свет.',[0,38,-8]);
       box(light,-91,111,-11,192,9,98,milk,2);
@@ -387,12 +387,12 @@
       tag(timer,'Таймер света',91,79,1,145,21,ink);
       box(timer,91,40,1,149,51,5,shadow,2);
       const first=tag(timer,'01:00',91,40,4,135,43,mint,shadow);
-      const next=tag(timer,'02:00',91,40,4.2,135,43,mint,shadow);
+      const next=tag(timer,'02:00',91,40,4.2,135,43,mint,shadow); S.finishPanel?.(b,'corridor',{pir,timer});
       // На верхней дорожке импульсы, на нижней — включённый свет.
       const trace=part('Запись сигналов','Два импульса сверху дают один длинный интервал света снизу.',[30,-37,37]);
       for(let j=0;j<2;j++)box(trace,91,0-j*30,2,144,1.3,1,steel);
       path(trace,[[20,0,4],[31,0,4],[31,11,4],[40,11,4],[40,0,4],[70,0,4]],1.6,blue);
-      const second=group(trace);
+      const second=group(trace); S.paperFinish?.(b,trace,'timing',{second});
       const flat=line(trace,[[70,0,4],[79,0,4]],1.6,blue);
       line(trace,[[79,0,4],[160,0,4]],1.6,blue);
       path(second,[[70,0,4],[70,11,4],[79,11,4],[79,0,4]],1.8,blue);
@@ -509,7 +509,7 @@
           }
         }else tag(page,'QF5',0,26,19,76,29,blue);
         box(p,0,-40,21,115,94,8,c,3);
-        box(p,-50,-40,25,5,88,2,brass);
+        box(p,-50,-40,25,5,88,2,brass); S.paperFinish?.(b,p,'archive',{page});
         tag(p,name,3,-18,26,92,24,white,c);
         tag(p,year,3,-55,26,87,27,ink,milk);
         b.motion(t=>{page.position.y=49*step(t,i*.22,i*.22+.56);});
@@ -518,7 +518,7 @@
     }
     function basics(){
       const bed=part('Основание','Оба механизма показаны в исходном положении до команды.',[0,-10,-35]);
-      box(bed,0,0,-31,375,213,18,graphite,6);
+      S.finishRail?.(b,bed,'panel',0,0,-31,375,{h:213,depth:18,color:graphite})||box(bed,0,0,-31,375,213,18,graphite,6);
       for(const s of [-1,1]){
         const x=s*92,no=s<0;
         const fixed=group(part(no?'Замыкающий':'Размыкающий',no?'Слева без команды воздух разделяет контактные площадки.':'Справа без команды контактные площадки соприкасаются.',[s*32,19,-8]),x,0,0);
@@ -555,7 +555,7 @@
       const toggle=group(g,0,17,50);
       box(toggle,0,1,0,w-16,13,16,blue,2);
       box(toggle,0,2,9,w-18,3,2,pale);
-      tag(g,name,0,-28,46,w-5,21,blue);
+      tag(g,name,0,-28,46,w-5,21,blue); S.finishBreaker?.(b,g,toggle,'symbols',{w,n});
       return g;
     }
     function letters(){
@@ -635,18 +635,18 @@
       }
       box(housing,0,50,1,61,31,58,teal,4);
       box(housing,0,67,0,67,7,61,graphite,2);
-      tag(housing,name,0,51,31,51,21,white,teal);
+      tag(housing,name,0,54,38,51,17,white,teal);
       disc(housing,0,-11,42,55,11,steel);
       ring(housing,0,-11,48,48,3,silver);
       for(const a of [-1,1])for(const d of [-1,1])bolt(housing,33*a,-11+33*d,49,4);
       const shaft=group(part('Вал','По жёлтой риске на муфте видно поворот вала двигателя.',[37,4,53]),x,-11,54);
       disc(shaft,0,0,0,28,15,graphite);disc(shaft,0,0,14,14,31,silver);
       box(shaft,0,19,9,7,17,4,gold,1);
-      box(shaft,0,7,30,6,12,2,ink);
+      box(shaft,0,7,30,6,12,2,ink); S.finishMotor?.(b,'faceMotor',{housing,shaft});
       const earth=part('Проводник PE','Зелёно-жёлтый проводник связан с корпусом двигателя и остаётся на месте при работе контактора.',[1,-34,35]);
       pe(earth,[[x-109,-91,1],[x-75,-90,26],[x-60,-72,45],[x-45,-48,48]]);
       ring(earth,x-44,-48,48,7,2.8,brass);bolt(earth,x-44,-48,49,5);
-      tag(earth,'PE',x-84,-87,38,36,17,ink,gold);
+      tag(earth,'PE',x-84,-87,52,36,17,ink,gold);
       b.motion(t=>{shaft.rotation.z=-pi*1.52*step(t,.58,1);});
     }
     function drive(control){
@@ -668,8 +668,8 @@
         tag(button,name,-154,28,26,56,26,blue);
         for(const y of [5,51])box(button,-154,y,24,2.4,16,2,blue);
         line(button,[[-112,-32,7],[-102,-38,15],[-82,-44,19]],2.6,blue);
-        tag(back,name,54,88,-58,54,21,blue,pale);
-        const symbol=contactMark(back,45,59,-56,1.32,blue);
+        tag(back,name,73,89,-58,50,20,blue,pale);
+        const symbol=contactMark(back,66,59,-56,1.2,blue);
         line(symbol,Array.from({length:11},(_,i)=>[-3.9*Math.sin(i*pi/10),9.5+3.9*Math.cos(i*pi/10),0]),.8,blue);
         b.motion(t=>{push.position.z=37-8*step(t,0,.18);});
       }else{
@@ -685,7 +685,7 @@
     }
     function junctions(){
       const board=part('Сравнение узлов','На левой схеме линии пересекаются без точки, на правой точка отмечает соединение.',[0,-23,-34]);
-      box(board,0,0,-36,397,219,14,graphite,3);
+      S.finishRail?.(b,board,'panel',0,0,-36,397,{h:219,depth:14,color:graphite})||box(board,0,0,-36,397,219,14,graphite,3);
       for(const s of [-1,1]){
         const x=98*s;
         box(board,x,0,-25,188,203,7,milk,2);
@@ -700,8 +700,8 @@
       pe(cross,[[-177,0,6],[-125,0,8],[-98,0,21],[-71,0,8],[-19,0,6]]);
       tag(cross,'PE',-153,0,16,35,17,ink,gold);
       const node=part('Общий узел PE','Справа четыре конца PE связаны одной проводящей пластиной.',[31,8,2]);
-      box(node,98,1,-9,93,91,19,teal,4);
-      box(node,98,1,4,73,71,9,brass,2);
+      S.finishBus?.(b,node,'four',98,1,0)||box(node,98,1,-9,93,91,19,teal,4);
+      if(!S.finishBus)box(node,98,1,4,73,71,9,brass,2);
       for(const [a,d] of [[1,0],[-1,0],[0,1],[0,-1]]){
         const x=98+a*25,y=1+d*25;
         pe(node,[[98+a*76,1+d*58,13],[x,y,13]]);
@@ -709,7 +709,7 @@
         bolt(node,x,y,15,5);
       }
       const cap=group(part('Крышка клеммы','Под крышкой видна общая металлическая деталь, которая на схеме обозначена точкой.',[45,21,46]),98,1,28);
-      box(cap,0,0,0,48,48,10,green,5);tag(cap,'PE',0,0,6,40,22,ink,gold);
+      S.finishBus?.(b,cap,'cap',0,0,0)||box(cap,0,0,0,48,48,10,green,5);tag(cap,'PE',0,0,6,40,22,ink,gold);
       b.motion(t=>{cross.position.z=37*t;cross.position.y=15*t;cap.position.x=98+59*t;cap.position.y=1+38*t;cap.position.z=28+13*t;});
       b.action('Открыть узел','Слева проводники разделены изоляцией. Справа под крышкой видна общая пластина PE.');
     }
@@ -730,8 +730,8 @@
         line(ct,[[x,-34,19],[x,-60,12],[-91,-64,-18],[-67,-41,-21],[-33,-41,-22]],2.5,x===-143?blue:ink);
       }
       const bus=part('Шина','Шина с измеряемым током проходит сквозь сердечник TA.',[-7,22,60]);
-      box(bus,-144,5,15,28,11,101,copper,2);
-      box(bus,-144,39,57,28,73,16,copper,2);bolt(bus,-144,61,66,6);
+      S.finishBus?.(b,bus,'elbow',-144,5,15,{w:28,h:11,d:101,t:16,reach:70.5,s:1,fix:56})||box(bus,-144,5,15,28,11,101,copper,2);
+      if(!S.finishBus)box(bus,-144,39,57,28,73,16,copper,2);bolt(bus,-144,61,66,6);
       const amp=part('PA · амперметр','Стрелка прибора с буквой A отклоняется при изменении тока.',[0,26,28]);
       box(amp,-7,4,-3,131,126,69,milk,6);
       disc(amp,-7,6,32,58,8,graphite);disc(amp,-7,6,37,52,4,white);
@@ -740,7 +740,7 @@
         const tick=group(dial);tick.rotation.z=(i-8)*.119;
         box(tick,0,62,0,i%4?1.5:3,i%4?6:11,2,i===16?red:ink);
       }
-      tag(amp,'A',-7,-31,40,24,20,ink,white);
+      tag(amp,'A',-7,-33,40,24,17,ink,white);
       const hand=group(dial);
       box(hand,0,29,3,3,59,2,red);disc(dial,0,0,5,6,4,ink);
       const meter=part('PI · счётчик','Показание в ватт-часах отражает накопленную энергию за время работы нагрузки.',[36,3,25]);
@@ -752,8 +752,8 @@
       tag(meter,'Wh',129,-4,28,49,22,ink,steel);
       const flash=led(meter,175,-4,29,5,red);
       box(meter,139,-46,24,110,31,9,graphite,2);
-      for(let i=0;i<4;i++)bolt(meter,101+i*25,-46,30,6);
-      for(const [x,s] of [[-144,'TA'],[-7,'PA'],[139,'PI']])tag(panel,s,x,-86,-41,62,24,white,graphite);
+      for(let i=0;i<4;i++)bolt(meter,101+i*25,-46,30,6); S.finishPanel?.(b,'trio',{meter,amp});
+      for(const [x,s] of [[-144,'TA'],[-7,'PA'],[139,'PI']])tag(panel,s,x,-89,-41,62,21,white,graphite);
       b.motion(t=>{hand.rotation.z=.85-1.42*step(t,0,.52);swap(low,high,step(t,.7,.95));flash.visible=t>.64;});
       b.action('Включить нагрузку','Сразу отклонилась стрелка амперметра. За показанный промежуток счётчик добавил один ватт-час.');
     }
@@ -769,13 +769,13 @@
       tag(board,'ЩК',-161,48,-18,38,19,blue);
       for(const d of [-1,1]){
         box(board,-161+d*11,16,-12,19,37,9,silver,1);
-        box(board,-161+d*11,19,-6,16,12,8,d<0?teal:blue,1);
+        box(board,-161+d*11,19,-6,16,12,8,d<0?teal:blue,1); S.finishBreaker?.(b,board,board,'mask',{w:19,at:[-161+d*11,19,-2]});
         tag(board,d<0?'1':'2',-161+d*11,-17,-17,18,19,ink);
       }
       const lamp=part('Группа 1 · свет','На плане от группы 1 идёт линия к светильнику и выключателю.',[0,30,27]);
       const glow=pendant(lamp,76,45,14,25);
       box(lamp,-29,0,-47,34,41,20,white,2);
-      const key=box(lamp,-29,0,-34,25,32,8,silver,2);
+      const key=box(lamp,-29,0,-34,25,32,8,silver,2); S.lampFinish?.(b,lamp,'rocker',{at:[-29,0,-34],key,w:25,h:32,z:4});
       tag(lamp,'гр. 1',-29,36,-47,56,20,white,teal);
       const sockets=part('Группа 2 · розетки','Номер 2 связывает все три розетки комнаты с другой ветвью щита.',[33,-6,34]);
       for(const x of [37,98,159])socket(sockets,x,-62,-46,15);

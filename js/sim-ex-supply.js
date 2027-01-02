@@ -26,7 +26,7 @@
       const a=screen(before);
       if(after) pair(a,screen(after),at);
     }
-    function screw(p,x,y,z,r=6){
+    function screw(p,x,y,z,r=6){ if(S.fastener)return S.fastener(b,p,x,y,z,r,'supply');
       disc(p,x,y,z,r*1.14,2,slate);
       disc(p,x,y,z+1.6,r,2.4,grey);
       box(p,x,y,z+2.9,r*1.65,r*.32,.5,slate).rotation.z=.64;
@@ -37,10 +37,10 @@
       pair(disc(p,x,y,z+2,r,3,off),disc(p,x,y,z+2,r,3,on),at);
     }
     function foot(p,x,y,z,w,d){
-      box(p,x,y,z,w,10,d,slate,3);
+      S.finishRail?.(b,p,'plinth',x,y,z,w,{h:d,color:slate})||box(p,x,y,z,w,10,d,slate,3);
       for(const side of [-1,1])box(p,x+side*(w/2-13),y-6,z,18,4,d-14,ink,2);
     }
-    function rail(p,x,y,w,z=-44){
+    function rail(p,x,y,w,z=-44){ if(S.finishRail)return S.finishRail(b,p,'supply',x,y,z,w);
       box(p,x,y,z,w,58,4,steel,1);
       for(const s of [-1,1]){
         box(p,x,y+s*28,z+5,w,4,11,grey,1);
@@ -85,7 +85,7 @@
         label(g,'T',23,-8,47.3,12,12,ink,gold);
       }
       box(g,0,-44,38,w-10,9,2,porcelain,1);
-      for(let i=0;i<3;i++)box(g,-w/2+11+i*5,-44,39.2,2,5,.6,steel);
+      for(let i=0;i<3;i++)box(g,-w/2+11+i*5,-44,39.2,2,5,.6,steel); if(name!=='QS') S.finishBreaker?.(b,g,pivot,'row',{n,w,rcd:test});
       return pivot;
     }
     const trip=(pivot,delay=0)=>moves.push(t=>{
@@ -103,7 +103,7 @@
       const cone=new b.T.Mesh(new b.T.ConeGeometry(13,25,24),new b.T.MeshStandardMaterial({color:c}));
       g.add(cone);return g;
     }
-    function outlet(p,x,y,z,k=1){
+    function outlet(p,x,y,z,k=1){ if(S.lampFinish)return S.lampFinish(b,p,'outlet',{at:[x,y,z],k,type:'frame'});
       const g=group(p,x,y,z,k);
       box(g,0,0,0,94,94,19,white,7);disc(g,0,0,10,37,5,grey);
       disc(g,0,0,13,34,4,porcelain);ring(g,0,0,16,35,3,white);
@@ -113,7 +113,7 @@
       }
       screw(g,0,0,15,3.8);
     }
-    function bulb(p,x,y,z,k=1,from=grey,to=light){
+    function bulb(p,x,y,z,k=1,from=grey,to=light){ if(S.lampFinish){const lit=S.lampFinish(b,p,'bulb',{at:[x,y,z],k});moves.push(t=>{lit.visible=(t<.5?from:to)===light;});return;}
       const g=group(p,x,y,z,k);
       box(g,0,19,-22,64,76,15,slate,5);cyl(g,0,41,0,19,23,porcelain);
       for(let i=0;i<4;i++)cyl(g,0,29+i*5,0,17,3,steel);
@@ -168,7 +168,7 @@
       const meter=part('Разность токов','При одинаковой форме токов разность в этом примере равна 5,00 − 4,98 = 0,02 А = 20 мА.',[53,-8,26]);
       wire(winding,[[18,74,-20],[62,84,-50],[99,50,-61],[121,-39,-53]],2.6,cu);
       wire(winding,[[-17,73,25],[28,92,6],[91,82,-49],[138,-39,-54]],2.6,cu);
-      box(meter,127,-64,-27,122,53,60,slate,6);display(meter,127,-64,4,100,29,'0 мА','20 мА');
+      box(meter,127,-64,-27,122,53,60,slate,6);display(meter,127,-64,4,100,29,'0 мА','20 мА'); S.finishPanel?.(b,'difference',{meter});
       b.action('Показать утечку','По нейтрали возвращается 4,98 А из 5,00 А. Разность составляет 20 мА.');
       break;
     }
@@ -229,7 +229,7 @@
       foot(osc,61,-99,-6,229,75);box(osc,61,1,36,229,122,6,steel,3);
       box(osc,61,1,40,221,114,4,ink,2);
       for(let i=0;i<9;i++)box(osc,-39+25*i,1,42.5,.7,101,1,slate);
-      for(let i=0;i<5;i++)box(osc,61,-45+23*i,42.5,204,.7,1,slate);
+      for(let i=0;i<5;i++)box(osc,61,-45+23*i,42.5,204,.7,1,slate); S.paperFinish?.(b,osc,'osc');
       for(let j=0;j<2;j++){
         const trace=group(osc);
         const pts=[[-40,-41],[0,-41],[9,-40],[17,j?1:45],[25,j?1:19],[38,j?0:1],[60,-23],[100,-37],[160,-41]];
@@ -264,7 +264,7 @@
         box(g,-48,y,55,7,height*.57,10,steel,3);
       }
       display(g,6,64,52,84,21,'Питание','Выкл.',.8);
-      for(let i=0;i<6;i++)box(g,0,-81+3*i,51,53,1,1,steel);
+      for(let i=0;i<6;i++)box(g,0,-81+3*i,51,53,1,1,steel); S.finishPanel?.(b,'relay',{screen,g});
       wire(base,[[-83,-94,-6],[-75,-111,-6],[6,-103,-14],[38,-85,-27]],4,slate);
       b.action('Поднять до 255 В','Когда напряжение держится выше 250 В дольше выдержки, холодильник отключается.');
       break;
@@ -295,7 +295,7 @@
       const cover=part('Дисплей энергии','Число на дисплее показывает накопленную энергию в киловатт-часах.',[-84,23,45]);
       const plate=part('Маркировка тока','Запись 5(60) А указывает базовый и максимальный ток этого счётчика.',[98,-8,49]);
       const terminal=part('Клеммная крышка','Отдельная крышка закрывает зажимы в нижней части счётчика.',[8,-46,43]);
-      box(body,0,0,-14,212,223,56,porcelain,11);
+      if(!S.finishPanel)box(body,0,0,-14,212,223,56,porcelain,11);
       box(body,0,29,16,185,142,8,0x387765,3);
       for(let i=-1;i<=1;i++){
         box(body,54*i,49,22,36,35,7,ink,2);
@@ -314,7 +314,7 @@
       led(plate,-64,-20,45,8,red,0x641d17,.35);
       box(terminal,0,-79,45,205,64,17,grey,6);
       for(const x of [-84,84])screw(terminal,x,-77,54,6);
-      for(let i=-4;i<=4;i++)box(terminal,13*i,-79,54,6,24,2,steel,1);
+      for(let i=-4;i<=4;i++)box(terminal,13*i,-79,54,6,24,2,steel,1); S.finishPanel?.(b,'energy',{body,cover,plate,terminal});
       b.action('Добавить 0,1 кВт·ч','Показание выросло на одно деление. Маркировка тока 5(60) А осталась прежней.');
       break;
     }
@@ -354,9 +354,9 @@
       const wheel=group(g,0,0,40);
       for(let i=0;i<6;i++){
         const blade=group(wheel);blade.rotation.z=i*pi/3;
-        box(blade,17,0,0,33,8,7,grey,2).rotation.z=.34;
+        if(!S.finishMotor){box(blade,17,0,0,33,8,7,grey,2).rotation.z=.34;}
       }
-      disc(g,0,0,44,9,7,brass);led(g,0,-56,35,4,mint,slate,.75);
+      if(S.finishMotor)S.finishMotor(b,'impeller',{housing:g,rotor:wheel});else disc(g,0,0,44,9,7,brass);led(g,0,-56,35,4,mint,slate,.75);
       moves.push(t=>wheel.rotation.z=-9*Math.max(0,(t-.75)*4));
       b.action('Включить катушку','Якорь опускает мостик. Силовые контакты замыкаются и подают питание насосу.');
       break;
@@ -374,7 +374,7 @@
       for(const [p,x] of [[left,-117],[right,117]]){
         box(p,x,-18,-22,82,89,29,white,6);box(p,x,-18,-6,66,72,8,steel,4);
         const rocker=group(p,x,-18,0);box(rocker,0,0,2,62,69,11,porcelain,4);
-        box(rocker,0,-19,8,23,4,1,teal);
+        box(rocker,0,-19,8,23,4,1,teal); S.lampFinish?.(b,p,'rocker',{at:[x,-18,0],key:rocker,w:62,h:69,z:7.5});
         if(p===right)moves.push(t=>rocker.rotation.x=.22*Math.sin(pi*t));
         wire(relay,[[x,-61,-28],[x,-85,-27],[x*.69,-96,-27],[0,-96,-26]],3,slate);
       }
@@ -390,12 +390,12 @@
         const x=(i-2.5)*46;
         const row=part('Автомат QF'+(i+1),'Сверху в зажим этого автомата входит зуб № '+(i+1)+' общей гребёнки.',[(i-2.5)*12,-22,27]);
         breaker(row,x,-24,1,'QF'+(i+1),1,blue);
-        box(strip,x,87,-10,11,51,6,cu,1);
+        if(!S.finishBus)box(strip,x,87,-10,11,51,6,cu,1);
       }
-      box(strip,0,113,-10,268,22,6,cu,2);
-      box(cap,0,113,-5,276,26,4,porcelain,1);
-      box(cap,0,126,-10,277,5,16,white,2);
-      for(const s of [-1,1])box(cap,s*137,113,-10,7,30,18,slate,2);
+      S.finishBus?.(b,strip,'pin',0,0,0)||box(strip,0,113,-10,268,22,6,cu,2);
+      S.finishBus?.(b,cap,'cover',0,0,0)||box(cap,0,113,-5,276,26,4,porcelain,1);
+      if(!S.finishBus)box(cap,0,126,-10,277,5,16,white,2);
+      if(!S.finishBus)for(const s of [-1,1])box(cap,s*137,113,-10,7,30,18,slate,2);
       moves.push(t=>{strip.position.y=cap.position.y=51*t;});
       b.action('Поднять гребёнку','Видны шесть зубьев одной шины. Совпадения шага недостаточно для проверки совместимости.');
       break;
@@ -412,7 +412,7 @@
       moves.push(t=>highlight.visible=t>.12);
       for(const [i,p,x,y,w,h,mark] of [[0,main,-145,-9,107,184,'ВРУ'],[1,floor,0,0,112,151,'ЩЭ'],[2,flat,143,12,100,107,'ЩК']]){
         const g=group(p,x,y);
-        box(g,0,0,-25,w,h,45,i===2?white:steel,5);
+        box(g,0,0,-49,w-18,h-20,6,slate,2);box(g,0,0,-25,w,h,45,i===2?white:steel,5);
         box(g,0,0,-1,w-11,h-11,6,slate,2);
         for(let j=0;j<(i===2?1:2);j++){
           const count=i===0?3:5;
@@ -432,8 +432,8 @@
         for(const s of [-1,1])cyl(door,0,s*h*.35,0,4,18,steel);
         moves.push(t=>{
           const opened=Math.min(1,Math.max(0,(t-.23*i)*2));
-          door.rotation.y=-(.08+1.3*opened);
-          badge.visible=opened<.68;plate.visible=!badge.visible;
+          door.rotation.y=-(.08+(i===0?1.3:1.85)*opened);
+          badge.visible=opened<.68;plate.visible=opened>.97;
         });
       }
       b.action('Проследить линию','Открываются ВРУ дома, этажный щит ЩЭ и квартирный щит ЩК.');
@@ -474,7 +474,7 @@
       const load=part('Нагреватель','При мощности нагревателя 2 кВт ток равен 2 000 / 230 ≈ 8,696 А.',[37,0,-12]);
       const dial=part('Переключатель','Переключатель меняет мощность нагревателя при неизменном напряжении сети.',[32,-34,57]);
       heater(load,98,0,1.26);
-      box(meter,-99,-10,0,148,148,72,slate,8);foot(meter,-99,-89,0,141,74);
+      if(!S.finishPanel)box(meter,-99,-10,0,148,148,72,slate,8);foot(meter,-99,-89,0,141,74);
       label(meter,'230 В',-99,43,37,106,23,white,slate);
       display(meter,-99,4,38,124,39,'8,696 А','17,391 А');
       for(const x of [-135,-62]){
@@ -487,7 +487,7 @@
       const pointer=group(dial,97,-70,51);
       box(pointer,0,10,0,4,12,2,white);
       moves.push(t=>pointer.rotation.z=.84-1.68*t);
-      display(dial,97,75,46,90,23,'2 кВт','4 кВт');
+      display(dial,97,75,46,90,23,'2 кВт','4 кВт'); S.finishPanel?.(b,'ammeter',{meter,dial,pointer});
       b.action('Удвоить мощность','При тех же 230 В ток удвоился. На второй ступени 4 000 / 230 ≈ 17,391 А.');
       break;
     }
@@ -506,15 +506,22 @@
       disc(g,42,-17,40,36,13,grey);disc(g,42,-17,47,29,6,ink);disc(g,42,-17,51,23,3,slate);
       for(let i=0;i<5;i++)disc(g,-67+33*i,51,39,9,9,slate);
       label(appliances,'Всего 18 кВт',-104,95,2,155,27,white,slate);
-      box(meter,96,3,-4,169,174,79,slate,9);
-      display(meter,96,56,38,132,34,'8,1 кВт','18 кВт');
+
+      const values=Array.from({length:12},(_,i)=>(45+i*5)/100);
+      function digit(owner,x,y,z,w,h,format){
+        const layers=values.map(f=>label(owner,format(f),x,y,z,w,h,mint,0x173733));
+        moves.push(t=>layers.forEach((v,i)=>{v.visible=i===Math.round(t*11);}));
+      }
+      digit(meter,96,56,40.31,132,34,f=>Number((f*18).toFixed(1)).toString().replace('.',',')+' кВт');
       box(meter,96,21,36,139,15,4,ink,2);
       const bar=group(meter,29,21,39);box(bar,67,0,0,134,10,2,mint);
       disc(dial,64,-32,41,31,15,grey);disc(dial,64,-32,50,25,9,ink);
       const handle=group(dial,64,-32,56);
       box(handle,0,14,0,4,19,3,gold,1);
-      display(dial,137,-32,39,69,32,'0,45','1,00');
-      moves.push(t=>{bar.scale.x=.45+.55*t;handle.rotation.z=.34-t*2;});
+      digit(dial,137,-32,41.02,69,32,f=>f.toFixed(2).replace('.',','));
+      label(dial,'Спрос',137,-2,37.19,63,14,white,ink);
+      S.finishPanel(b,'demand',{meter,dial,handle,g});
+      moves.push(t=>{bar.scale.x=values[Math.round(t*11)];handle.rotation.z=.34-t*2;});
       b.action('Задать спрос 1','При коэффициенте 1 в расчёте учитывается вся мощность приборов квартиры.');
       break;
     }
@@ -525,18 +532,18 @@
       const scale=part('Проверка токов','Порядок трёх токов даёт только одно из условий выбора защиты.',[0,-27,-24]);
       heater(load,-137,-8,.9);
       breaker(auto,0,0,.8,'C16');
-      cyl(cable,132,-26,0,31,104,slate);
+      if(!S.finishLead?.(b,cable,'column')){cyl(cable,132,-26,0,31,104,slate);
       cyl(cable,132,26,0,28,3,porcelain);
       for(const [x,z,c] of [[117,6,brown],[146,6,blue],[132,-14,green]]){
         cyl(cable,x,51,z,11,52,c);cyl(cable,x,85,z,7,17,cu);
-        if(c===green)for(let y=31;y<78;y+=12)cyl(cable,x,y,z,11.3,5,gold);
+        if(c===green)for(let y=31;y<78;y+=12)cyl(cable,x,y,z,11.3,5,gold);}
       }
       for(const [x,p,v] of [[-137,load,13],[0,auto,16],[132,cable,18]])label(p,v+' А',x,-97,8,88,26,white,teal);
       box(scale,0,-125,0,363,20,29,slate,3);
       const panel=group(scale);label(panel,'13 А  ≤  16 А  ≤  18 А',0,-125,15,238,23,white,teal);
       const slide=group(scale,-146,-125,16);
       box(slide,0,0,0,10,19,6,gold,2);
-      moves.push(t=>{slide.position.x=-146+292*t;panel.visible=t>.7;});
+      moves.push(t=>{slide.position.x=-146+292*t;panel.visible=t>.93;});
       b.action('Сравнить токи','Здесь 13 А ≤ 16 А ≤ 18 А. Этого сравнения недостаточно для окончательного выбора.');
       break;
     }
@@ -546,25 +553,34 @@
       const gauge=part('Потеря напряжения','При 16 А на линии 40 м в этом примере теряется 2 × 16 × 0,0225 × 40 / 2,5 = 11,52 В.',[42,0,15]);
       const hub=group(drum,-83,5);
       disc(hub,0,0,-42,92,12,slate);
-      disc(hub,0,0,0,42,82,grey);
-      disc(hub,0,0,43,92,6,steel);
+      if(!S.finishLead?.(b,hub,'cheek')){disc(hub,0,0,0,42,82,grey);
+      disc(hub,0,0,43,92,6,steel);}
       disc(hub,0,0,47,51,4,porcelain);
       ring(hub,0,0,51,40,4,grey);
-      for(const s of [-1,1])screw(hub,s*26,0,53,5);
+      for(const s of [-1,1])screw(hub,0,s*27,53,4);
       const spool=group(turns,-83,5);
-      for(let i=0;i<6;i++)ring(spool,0,0,-31+i*12,78,6,ink);
+      if(!S.finishLead?.(b,spool,'anchor')){for(let i=0;i<6;i++)ring(spool,0,0,-31+i*12,78,6,ink);
       ring(spool,0,0,55,71,6,slate);
-      wire(turns,[[-154,5,55],[-142,-46,55],[-87,-75,55],[1,-88,31],[59,-65,0]],6,ink);
-      display(drum,-83,5,56,84,30,'40 м','80 м');
+      wire(turns,[[-154,5,55],[-142,-46,55],[-87,-75,55],[1,-88,31],[59,-65,0]],6,ink);}else{const one=group(spool);S.finishLead(b,one,'outside');moves.push(t=>one.visible=t<.5);}
+      pair(label(drum,'40 м',-83,5,58,81,27,ink,porcelain),label(drum,'80 м',-83,5,58,81,27,ink,porcelain));
       for(const x of [-145,-21])box(drum,x,-77,-1,9,38,96,slate,3);
       foot(drum,-83,-98,0,164,103);
-      box(gauge,108,-14,-8,144,153,80,slate,9);
-      label(gauge,'Потеря',108,39,33,117,25,white,slate);
+      S.finishPanel(b,'voltloss',{gauge,drum}); S.finishLead?.(b,gauge,'entry');
+      label(gauge,'Потеря · ΔU',108,39,33,111,19,white,slate);
       display(gauge,108,0,34,123,36,'11,52 В','23,04 В');
-      label(gauge,'16 А  ·  2,5 мм²',108,-43,33,126,21,white,slate);
-      for(const x of [68,146])disc(gauge,x,-69,37,8,11,grey);
+      label(gauge,'16 А  ·  2,5 мм²',108,-36,33,126,19,white,slate);
+      for(const x of [68,146]){
+        const left=x===68;
+        const key=disc(gauge,x,-65,36,6.7,4,grey);
+        const lit=disc(gauge,x,-65,37.2,5.9,1,light);
+        moves.push(t=>{
+          lit.visible=left===(t<.5);
+          key.position.z=lit.visible?35.57:37.22;
+          lit.position.z=key.position.z+2.18;
+        });
+      }
       const extra=group(turns,-83,5);
-      ring(extra,0,0,55,57,6,ink);ring(extra,0,0,55,84,6,ink);
+      if(!S.finishLead?.(b,extra,'outside',0,0,0,{long:true})){ring(extra,0,0,55,57,6,ink);ring(extra,0,0,55,84,6,ink);}
       moves.push(t=>extra.visible=t>=.5);
       b.action('Удлинить до 80 м','При тех же токе и сечении длина удвоилась. Потеря напряжения равна 2 × 11,52 = 23,04 В.');
       break;
@@ -595,13 +611,14 @@
     }
     case 'phases': {
       const bank=part('Стенд нагрузок','Каждая кассета представляет активную нагрузку мощностью 1 кВт.',[0,0,-48]);
-      const move=part('Кассета 1 кВт','Перенос одной нагрузки с L1 на L3 сохраняет суммарную мощность.',[42,23,57]);
-      box(bank,0,0,-29,358,221,47,slate,9);
+      const move=part('Кассета 1 кВт','Снятая кассета пока вне схемы. После переноса на L3 сумма снова 6 кВт.',[42,23,57]);
+      S.finishPanel(b,'rack',{bank});
       for(let i=0;i<3;i++){
         const x=111*i-111,c=[blue,teal,brass][i],s='L'+(i+1);
         const p=part('Фаза '+s,'Сначала на '+s+' приходится '+(3-i)+' кВт активной нагрузки.',[(i-1)*32,10,28]);
         label(p,s,x,88,-3,75,27,white,slate);
-        display(p,x,-84,0,85,27,(3-i)+' кВт','2 кВт');
+        // Мощность снятой кассеты не относится к фазе, пока она между гнёздами.
+        display(p,x,-84,0,85,27,(3-i)+' кВт',i===1?null:'2 кВт',i===0 ? .12 : .88);
         for(let j=0;j<3;j++){
           const y=-43+j*44;
           box(bank,x,y,-3,97,40,9,ink,2);
@@ -611,8 +628,13 @@
           box(g,0,0,0,93,37,32,porcelain,4);
           box(g,-32,0,17,17,30,4,mobile?orange:c,1);
           for(let n=0;n<6;n++)box(g,-14+7*n,0,16.5,3,19,2,steel);
-          box(g,34,0,21,7,27,13,slate,2);
-          if(mobile)moves.push(t=>g.position.set(x+222*t,y-44*t,15+58*Math.sin(pi*t)));
+          S.finishPanel(b,'drawer',{g});
+          if(mobile)moves.push(t=>{
+            const u=Math.max(0,Math.min(1,(t-.22)/.56));
+            const position=u*u*(3-2*u);
+            const d=Math.min(1,Math.min(t,1-t)/.22);
+            g.position.set(x+222*position,y-44*position,15+52*d*d*(3-2*d));
+          });
         }
       }
       b.action('Выровнять мощности','Нагрузка L1 стала 3 − 1 = 2 кВт, а L3 — 1 + 1 = 2 кВт. Все три фазы нагружены поровну.');
@@ -628,7 +650,7 @@
       for(const [p,x,name] of [[lamp,-124,'Свет'],[sock,0,'Розетки'],[stove,124,'Кухня']]){
         wire(feed,x?[[0,62,-34],[x*.45,62,-34],[x,58,-34],[x,28,-34]]:[[0,62,-34],[0,28,-34]],4,slate);
         const lever=breaker(p,x,0,.42,'QF',1,blue);
-        label(p,name,x+40,0,-12,56,19,white,slate);
+        label(p,name,x+40,0,9,56,19,white,slate);
         if(p===stove)trip(lever);
       }
       bulb(lamp,-124,-84,-11,.85,light,light);
@@ -645,7 +667,7 @@
       const base=part('Общее УЗО','При одинаковом направлении утечек общий фон в этой модели равен 2 + 3 + 4 = 9 мА.',[0,40,-23]);
       breaker(base,-75,59,.61,'УЗО',2,teal,true);
       box(base,37,59,-3,128,79,51,slate,6);
-      display(base,37,59,24,105,38,'5 мА','9 мА');
+      display(base,37,59,24,105,38,'5 мА','9 мА'); S.finishPanel?.(b,'leak',{base});
       for(const [i,name,value] of [[0,'Вытяжка',2],[1,'Посудомойка',3],[2,'Холодильник',4]]){
         const x=(i-1)*128;
         const p=part(name,'В этом примере вклад линии в общую утечку составляет '+value+' мА.',[(i-1)*44,-18,28]);
@@ -663,7 +685,7 @@
           else box(g,-34,-7,34,6,40,7,steel,2);
         }
         label(g,value+' мА',i?0:-7,i?-21:-3,40,60,21,white,[blue,teal,slate][i]);
-        led(g,i?28:39,i?35:-4,38,4,mint,i===2?ink:mint);
+        led(g,i?28:39,i?35:-4,38,4,mint,i===2?ink:mint); S.finishPanel?.(b,'appliance',{g,i});
         if(i===2){
           const toggle=group(g,-7,36,36);
           box(toggle,0,0,0,23,17,9,slate,2);moves.push(t=>toggle.rotation.x=.45-.9*t);
@@ -688,9 +710,9 @@
         for(const z of [-29,29])box(g,0,0,z,116,191,6,c,2);
         box(g,-55,0,0,11,190,64,c,3);
         for(const y of [-73,73])box(g,0,y,32,97,3,1,brass);
-        label(g,name,0,32,33,94,36,white,c);label(g,topic,0,-14,33,107,23,c,white);
+        label(g,name,0,32,33,name==='СП'?70:94,36,white,c);label(g,topic,0,-14,33,107,23,c,white);
         box(g,33,86,2,17,42,3,gold,1);
-        for(let j=0;j<3;j++)box(g,0,-41-j*6,33,62-10*j,2,1,grey);
+        if(S.paperFinish)S.paperFinish(b,g,'book');else{ for(let j=0;j<3;j++)box(g,0,-41-j*6,33,62-10*j,2,1,grey); }
         if(name==='ГОСТ')moves.push(t=>g.position.set(x,1+22*t,-10+72*t));
       }
       b.action('Найти испытания','Для вопроса о приёмочных испытаниях в этом комплекте подходит том ГОСТ с методами проверки.');
@@ -700,7 +722,7 @@
       const base=part('Розетка','К розетке учебной квартиры подходят три жилы с разными функциями.',[41,0,-47]);
       const cover=part('Лицевая панель','Сверху и снизу в углублении видны контакты защитной цепи.',[92,0,76]);
       box(base,114,0,-17,145,145,35,steel,9);
-      disc(base,114,0,4,63,12,porcelain);
+      disc(base,114,0,4,63,12,porcelain); S.finishBus?.(b,base,'socket',67,0,0);
       for(const [y,c,mark,name,note] of [
         [51,brown,'L','Фаза','Фазная жила входит в рабочую цепь розетки.'],
         [0,blue,'N','Нейтраль','Рабочая нейтраль образует вместе с фазой цепь нагрузки.'],
@@ -711,9 +733,9 @@
         if(mark==='PE')for(let i=0;i<10;i++)cyl(p,-172+i*22,y,-2,10.2,10,gold,'x');
         cyl(p,51,y,-2,6,25,cu,'x');
         label(p,mark,-132,y,9,44,26,white,c);
-        box(base,67,y,4,22,22,16,brass,2);screw(base,67,y,13,7);
+        if(!S.finishBus)box(base,67,y,4,22,22,16,brass,2);screw(base,67,y,13,7);
       }
-      for(const x of [97,137]){
+      if(S.lampFinish)S.lampFinish(b,base,'contacts',{at:[114,0,0]});else for(const x of [97,137]){
         disc(base,x,0,13,13,10,brass);disc(base,x,0,18,8,2,ink);
       }
       const front=group(cover,114,0,29);outlet(front,0,0,0,1.55);
@@ -760,15 +782,15 @@
       const bus=part('Четыре зажима N','На шине в примере свободны четыре зажима.',[0,46,22]);
       const lines=part('Четыре нейтрали','Четырём отходящим жилам соответствуют четыре места на шине.',[-16,-24,36]);
       const fifth=part('Пятая нейтраль','Пятая отходящая нейтраль есть в ведомости, а свободного зажима для неё нет.',[46,-8,36]);
-      box(holder,-31,51,-35,289,107,23,steel,7);
-      box(holder,-31,52,-12,267,82,35,blue,7);
-      box(bus,-31,50,13,251,53,28,brass,4);
+      S.finishRail?.(b,holder,'panel',-31,51,-35,289,{h:107,depth:23,color:steel})||box(holder,-31,51,-35,289,107,23,steel,7);
+      S.finishBus?.(b,holder,'base',-31,52,-12)||box(holder,-31,52,-12,267,82,35,blue,7);
+      S.finishBus?.(b,bus,'neutral',-31,50,13)||box(bus,-31,50,13,251,53,28,brass,4);
       label(holder,'N',-31,88,7,40,21,white,blue);
       for(let i=0;i<5;i++){
         const x=(i-2)*62;
         if(i<4){
           disc(bus,x,50,27,21,4,0x93612c);screw(bus,x,50,31,16);
-          cyl(bus,x,23,12,10,3,ink);
+          if(!S.finishBus)cyl(bus,x,23,12,10,3,ink);
         }
         const g=group(i===4?fifth:lines,x,-69,12);
         cyl(g,0,0,0,9,91,blue);cyl(g,0,55,0,5,21,cu);
@@ -788,7 +810,7 @@
       box(file,0,0,-23,375,231,20,slate,6);box(file,0,-114,2,377,12,77,steel,4);
       for(const [x,p,title,c] of [[-90,map,'Схема',blue],[90,record,'Протокол',teal]]){
         box(p,x,5,-10,164,203,5,porcelain,2);box(p,x,6,-6,161,201,3,white,1);
-        box(p,x,101,0,71,17,9,steel,3);box(p,x,101,5,55,7,3,grey);
+        if(S.paperFinish)S.paperFinish(b,p,'clip',{type:'docs',at:[x,0,0],h:201});else{ box(p,x,101,0,71,17,9,steel,3);box(p,x,101,5,55,7,3,grey); }
         label(p,title,x,74,-4,145,27,white,c);
         label(p,'Группа 3',x,43,-4,115,22,ink,white);
         const underline=box(p,x,30,-3,117,4,2,gold);
@@ -803,9 +825,9 @@
       label(record,'120 МОм',98,-33,-2,116,24,teal,white);
       label(record,'Образец',116,-71,-2,88,17,steel,white);
       const g=group(socket,0,-65,9,.9);
-      outlet(g,0,0,0);label(g,'Гр. 3',0,40,11,45,13,ink,white);
-      const tab=label(g,'Группа 3',0,-43,14,89,20,ink,gold);
-      moves.push(t=>tab.visible=t>.5);
+      outlet(g,0,0,0);box(g,0,57,9,91,23,5,white,2);const shortTag=label(g,'Гр. 3',0,57,12,65,18,ink,white);
+      const tab=label(g,'Группа 3',0,57,12,89,20,ink,gold);
+      moves.push(t=>{tab.visible=t>.5;shortTag.visible=!tab.visible;});
       b.action('Сопоставить листы','Номер группы на розетке совпадает с номером на схеме и в протоколе измерений.');
       break;
     }

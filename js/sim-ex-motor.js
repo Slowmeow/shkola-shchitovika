@@ -27,7 +27,7 @@
       const first=face(a);
       if(c)swap(first,face(c),threshold);
     }
-    function screw(g,x,y,z,r=3){
+    function screw(g,x,y,z,r=3){ if(S.fastener)return S.fastener(b,g,x,y,z,r,'motor');
       cyl(g,x,y,z,r,2,steel,'z');
       box(g,x,y,z+1.1,r*1.52,r*.3,.4,dark).rotation.z=.62;
     }
@@ -66,7 +66,7 @@
       return m;
     }
     function stand(g,x,y,w,d=90){
-      box(g,x,y,0,w,10,d,slate,4);
+      S.finishRail?.(b,g,'plinth',x,y,0,w,{h:d,color:slate})||box(g,x,y,0,w,10,d,slate,4);
       for(const s of [-1,1]){
         box(g,x+s*(w/2-15),y-7,0,16,5,d-17,ink,2);
         cyl(g,x+s*(w/2-15),y+5,d/2-11,4,2,steel);
@@ -89,7 +89,7 @@
       for(const y of [-20,20])cyl(core,0,y,8,7,262,brass,'x');
       ring(cut,17,0,0,46,3.8,gold,'x');
       box(cut,17,54,0,4,20,5,brass);
-      label(cut,'Сечение',17,70,2,94,23,ink,light);
+      label(cut,'Сечение',17,70,4,94,23,ink,light);
       for(let i=0;i<7;i++){
         const e=at(dots,-89+i*33,0,30);
         cyl(e,0,0,0,10,8,blue,'z');
@@ -111,7 +111,7 @@
       const base=part('Держатель','Две секции барабана вмещают одинаковые отрезки медной жилы.',[0,-36,-25]);
       const first=part('Первые 30 м','Сопротивление этого отрезка сечением 2,5 мм² равно 0,21 Ом.',[-47,25,0]);
       const second=part('Ещё 30 м','У второго отрезка те же материал, температура и сечение.',[20,55,0]);
-      const meter=part('Омметр','При удвоении длины одной жилы её сопротивление тоже удваивается.',[53,0,33],137,-9);
+      const meter=part('Омметр','При удвоении длины жилы сопротивление удваивается. Сопротивление щупов в этом примере исключено.',[53,0,33],137,-9);
       stand(base,-63,-80,265,117);
       cyl(base,-63,0,0,34,214,slate,'x');
       for(const x of [-170,-63,44]){
@@ -120,19 +120,19 @@
         cyl(base,x,0,0,13,28,steel,'x');
       }
       for(const [g,x] of [[first,-116],[second,-10]]){
-        for(let i=0;i<9;i++)ring(g,x-43+i*10.6,0,0,50,5.25,cu,'x');
+        S.trainingTools.winding(b,g,x,cu);
         box(g,x,0,54,68,23,4,white,1);
         label(g,'30 м',x,0,56.2,64,21);
       }
-      box(meter,0,0,0,104,161,46,gold,9);
-      box(meter,0,2,21,92,139,8,dark,4);
+      S.trainingTools.bridge(b,meter,base);
+
       screen(meter,0,41,26,82,24,'0,21 Ом','0,42 Ом');
-      cyl(meter,0,-9,27,25,9,ink,'z');
-      box(meter,0,-9,34,10,43,8,silver,3).rotation.z=.66;
-      for(const s of [-1,1])cyl(meter,s*24,-51,28,7,9,s<0?red:ink,'z');
+
+
+
       screen(base,-63,-74,60,130,21,'30 м','60 м');
       const marker=box(second,-10,-21,55,70,6,3,green);
-      b.motion(t=>{marker.visible=t>.5;});
+      b.motion(t=>{marker.visible=t>=.5;});
       b.action('Удвоить длину','Два отрезка по 30 м дают 60 м. При той же температуре сопротивление выросло с 0,21 до 0,42 Ом.');
     }
     function joule(){
@@ -141,9 +141,9 @@
       const line=part('Жила','При удвоении тока через жилу тот же ток удваивается и в зажиме.',[-59,0,8]);
       const pad=part('Контакт','В этой задаче сопротивление перехода постоянно и равно 0,05 Ом.',[56,14,36]);
       stand(base,0,-63,290,103);
-      box(base,0,0,-37,180,118,22,white,6);
-      box(base,0,-41,0,179,35,75,white,5);
-      for(const x of [-72,72])box(base,x,30,0,26,58,77,white,4);
+      S.finishBus?.(b,base,'cut',0,0,0)||box(base,0,0,-37,180,118,22,white,6);
+      if(!S.finishBus)box(base,0,-41,0,179,35,75,white,5);
+      if(!S.finishBus)for(const x of [-72,72])box(base,x,30,0,26,58,77,white,4);
       box(clamp,0,45,0,118,23,59,brass,4);
       cyl(clamp,0,61,0,19,80,steel);
       for(let i=0;i<7;i++)ring(clamp,0,61+i*5,0,19,1.7,slate,'y');
@@ -185,21 +185,26 @@
     }
 
     function unbalance(){
-      const frame=part('Стенд 400 В','Между двумя фазами этой модели действует напряжение 400 В.',[0,-30,-44]);
+      const frame=part('Стенд 400 В','Расчётная схема с идеальными нагрузками. В этой модели между фазами 400 В. Нагрев корпусов не моделируется.',[0,-30,-44]);
       const n=part('Общий ноль','При обрыве N остаётся один путь тока через оба сопротивления.',[0,55,26]);
-      plate(frame,0,0,-38,379,186,silver);
+      S.finishRail?.(b,frame,'panel',0,0,-38,379,{h:186,depth:6,color:silver})||plate(frame,0,0,-38,379,186,silver);
       stand(frame,0,-97,400);
       label(frame,'400 В',0,-70,-33,80,22);
       for(const s of [-1,1]){
         const left=s<0;
         const g=part(left?'Резистор 10 Ом':'Резистор 30 Ом',left?'После обрыва на меньшем сопротивлении остаётся четверть общего напряжения.':'При общем токе на сопротивлении 30 Ом напряжение втрое больше, чем на 10 Ом.',[s*52,0,30],s*90);
         const len=left?73:115;
-        cyl(g,0,0,0,17,len,white,'x');
-        for(let i=0;i<9;i++)ring(g,(i-4)*len/10,0,0,17,2,left?blue:teal,'x');
-        for(const j of [-1,1])cyl(g,j*len/2,0,0,19,10,brass,'x');
-        cyl(g,0,0,0,3,179,cu,'x');
+        cyl(g,0,0,0,14,len,white,'x');
+        for(const j of [-1,1]){
+          const half=len*.5;
+          cyl(g,j*half,0,0,16.3,9,steel,'x');
+          for(const d of [-3.6,3.6])ring(g,j*(half+d),0,0,16.25,.78,slate,'x');
+          cyl(g,j*(half+5.25),0,0,8.12,5,brass,'x');
+          cyl(g,j*(90+half)*.5,0,0,3,90-half,cu,'x');
+        }
+        S.finishPanel(b,'wirewound',{resistor:g,len,turns:left?11:24});
         label(g,left?'10 Ом':'30 Ом',0,-33,17,82,21);
-        screen(g,0,50,5,85,23,'230 В',left?'100 В':'300 В');
+        screen(g,0,50,5,85,23,'230 В',left?'100 В':'300 В'); S.finishPanel?.(b,'bridge',{resistor:g,len});
         cyl(frame,179*s,0,-15,8,38,slate,'z');
         label(frame,left?'L1':'L2',173*s,-56,-33,24,18);
       }
@@ -209,7 +214,7 @@
       box(blade,0,18,0,7,37,8,brass,2);
       for(const y of [0,24,60])cyl(n,0,y,0,6,13,blue,'z');
       label(n,'N',0,80,8,25,20,white,blue);
-      b.motion(t=>{blade.rotation.z=-1.24*t;});
+      b.motion(t=>{blade.rotation.z=-1.24*Math.max(0,Math.min(1,(t-.44)*3.3));});
       b.action('Обрыв нуля','Теперь резисторы включены последовательно. Напряжение 400 В делится между ними на 100 и 300 В.');
     }
     function body(){
@@ -260,7 +265,7 @@
         box(g,0,68,-20,49,10,49,slate,4);
         for(let i=0;i<4;i++)box(g,0,30+i*5,19-i*5,35,3,5,white,1);
         for(const x of [-18,18])for(let i=0;i<5;i++)box(g,x,0,-33+i*16,11,5,9,slate);
-        if(s>0)b.motion(t=>{g.position.set(134*t,-20+32*Math.sin(pi*t),15);});
+        if(s>0)b.motion(t=>{g.position.set(134*t,-20+22*Math.sin(pi*t),15);});
       }
       screen(soil,0,-49,77,164,26,'A – B · 50 В','A – C · 5 В');
       b.action('Сравнить A и C','Вместо разности 75 − 25 = 50 В между A и B получаем 75 − 70 = 5 В. Расстояния на макете условные.');
@@ -343,7 +348,7 @@
     // Щитки, двигатель, генератор и измерители встречаются на нескольких стендах.
     function board(g,x,y,w,h,title,n=3){
       const p=at(g,x,y);
-      box(p,0,0,-12,w,h,34,slate,4);
+      S.finishRail?.(b,p,'panel',0,0,-12,w,{h,depth:34,color:slate})||box(p,0,0,-12,w,h,34,slate,4);
       plate(p,0,0,6,w-5,h-5);
       label(p,title,0,h*.32,10,w*.77,h*.19);
       const step=w*.77/n;
@@ -352,7 +357,7 @@
         box(p,a,-h*.1,14,step-1,h*.52,11,silver,1);
         box(p,a,-h*.1,22,step*.76,h*.14,8,ink,1);
         box(p,a,-h*.08,26,step*.74,h*.07,4,i?blue:teal,1);
-        screw(p,a,-h*.28,20,Math.min(2,step/5));
+        screw(p,a,-h*.28,20,Math.min(2,step/5)); S.finishBreaker?.(b,p,p,'mask',{w:step,h,at:[a,-h*.08,28]});
       }
       return p;
     }
@@ -367,9 +372,9 @@
       for(const s of [-1,1])cyl(cable,0,12*s,-13,5,305,s<0?blue:cu,'x');
       box(socket,0,-17,-12,91,114,30,oak,3);
       plate(socket,0,0,8,78,78);
-      cyl(socket,0,0,14,30,7,silver,'z');
+      if(S.lampFinish)S.lampFinish(b,socket,'outlet',{at:[0,0,11],k:.78,type:'bench'});else{ cyl(socket,0,0,14,30,7,silver,'z');
       ring(socket,0,0,20,30,4,white);
-      for(const s of [-1,1])cyl(socket,s*12,0,18,4,3,ink,'z');
+      for(const s of [-1,1])cyl(socket,s*12,0,18,4,3,ink,'z'); }
       for(const [g,a,c] of [[panel,'0,10 Ом','2300 А'],[sub,'0,25 Ом','920 А'],[socket,'0,50 Ом','460 А']]){
         screen(g,0,-60,28,90,21,a,c);
         led(g,0,-40,26,4,gold);
@@ -398,7 +403,7 @@
       for(let i=0;i<5;i++)ring(p,11+i*9,-17,0,28,2,steel,'x');
       box(p,30,10,26,49,26,16,dark,3);
       for(const x of [18,37])cyl(p,x,10,35,7,4,blue,'z');
-      led(p,0,37,28,5,green,t=>t>.39);
+      led(p,0,37,28,5,green,t=>t>.39); S.finishMotor?.(b,'setMotor',{unit:p});
       return p;
     }
     function generator(){
@@ -412,9 +417,9 @@
       for(const s of [-1,1]){
         wire(gear,[[s*44,32,14],[s*59,53,1],[s*83,58,0],[s*99,37,0]],4,s<0?blue:cu);
         cyl(gear,s*44,32,17,9,10,brass,'z');
-        label(gear,s<0?'1':'2',44*s,55,14,20,19);
+        label(gear,s<0?'1':'2',44*s,60,14,20,16);
       }
-      label(gear,'0',0,55,14,20,19);
+      label(gear,'0',0,60,14,20,16);
       box(arm,0,31,0,12,63,8,brass,2);
       cyl(arm,0,0,5,12,12,slate,'z');
       screw(arm,0,0,12,5);
@@ -435,7 +440,7 @@
       const rotor=part('Ротор и вал','Ротор передаёт вращение через стальной вал на рабочую часть машины.',[57,-9,24],x,y,0,k);
       const cover=part('Подшипниковый щит','Боковой щит удерживает подшипник соосно с ротором.',[-49,-24,21],x,y,0,k);
       shell(stator,0,0,0,60,143,teal,pi*1.14);
-      for(let i=0;i<10;i++)shell(stator,-63+i*14,0,0,65,4,slate,pi*1.04);
+      if(!S.finishMotor)for(let i=0;i<10;i++)shell(stator,-63+i*14,0,0,65,4,slate,pi*1.04);
       for(const s of [-1,1]){
         box(stator,0,s*44,0,135,13,39,slate,3);
         for(let i=0;i<6;i++)ring(stator,s*(46+4*i),0,0,41,3.8,cu,'x');
@@ -476,10 +481,10 @@
         for(let i=0;i<5;i++){
           const blade=at(rotor,118);
           blade.rotation.x=i*pi*.4;
-          box(blade,0,36,0,9,49,26,i?blue:gold,4).rotation.y=.5;
+          if(!S.finishMotor){box(blade,0,36,0,9,49,26,i?blue:gold,4).rotation.y=.5;}
         }
       }
-      b.motion(t=>{rotor.rotation.x=turn(t);});
+      b.motion(t=>{rotor.rotation.x=turn(t);}); S.finishMotor?.(b,'openMotor',{stator,rotor,cover,id});
     }
     function drive(x,y,k,read,after){
       const p=part('Частотный привод','Инвертор задаёт частоту питания обмоток двигателя.',[-61,0,24],x,y,0,k);
@@ -496,7 +501,7 @@
       screen(p,0,51,69,79,24,read,after);
       for(let i=0;i<3;i++)cyl(p,-26+i*26,15,69,9,6,[teal,steel,red][i],'z');
       for(let i=0;i<5;i++)box(p,0,-19-i*8,63,73,3,2,slate);
-      wire(guts,[[0,-78,0],[39,-103,0],[83,-85,-34],[120,48,-34],[153,64,0]],5,ink);
+      wire(guts,[[0,-78,0],[39,-103,0],[83,-85,-34],[120,48,-34],[153,64,0]],5,ink); S.finishPanel?.(b,'drive',{p,guts});
     }
     function vfd(){
       drive(-142,4,.98,'50 Гц','40 Гц');
@@ -505,16 +510,16 @@
     }
     function tester(g,x,y,top,first,next,k=1){
       const p=at(g,x,y,0,k);
-      box(p,0,0,0,121,174,49,gold,10);
-      box(p,0,0,22,108,159,12,dark,5);
+      S.trainingTools.tester(b,p,top==='1 × IΔn'?'time':'saved');
+
       label(p,top,0,64,29,92,19,white,dark);
       screen(p,0,32,30,94,29,first,next);
-      cyl(p,0,-19,30,26,9,slate,'z');
-      box(p,0,-19,38,11,42,10,white,4).rotation.z=.62;
-      for(const s of [-1,1]){
-        cyl(p,s*35,-60,30,11,8,s<0?ink:red,'z');
-        cyl(p,s*35,-60,35,5,5,steel,'z');
-      }
+
+
+
+
+
+
       return p;
     }
     function instruments(){
@@ -525,7 +530,7 @@
       for(const s of [-1,1]){
         const x=s*110;
         for(const j of [-1,1]){
-          const a=j<0?x-21:x+21, g=j<0?line:neutral;
+          const a=j<0?x-21:(s<0?x+30:x+21), g=j<0?line:neutral;
           cyl(g,a,55,0,6,136,j<0?cu:blue);
           label(g,j<0?'L':'N',a,120,8,20,17);
           wire(g,[[a,-13,0],[a,-25,-16],[a,-57,-34]],5,j<0?cu:blue);
@@ -534,17 +539,17 @@
       for(const i of [0,1]){
         const x=i?110:-131, r=i?46:32;
         const p=at(jaws,x,64,0);
-        p.rotation.x=1.02;
-        ring(p,0,0,0,r,8,gold);
-        ring(p,0,0,0,r-6,2,slate);
-        box(p,0,-r,0,4,18,16,ink);
-        box(jaws,x,45,r,44,26,24,gold,6);
-        box(meter,x,-37,r,90,149,36,dark,8);
-        box(meter,x,-36,r+18,77,133,4,slate,2);
+        p.rotation.x=-1.02;
+        S.trainingTools.jaw(b,p,jaws,x,r);
+
+
+
+        S.trainingTools.clamp(b,meter,x,-37,r);
+
         label(meter,i?'L + N':'L',x,12,r+21,59,19,white,slate);
         screen(meter,x,-16,r+22,72,22,'— А',i?'0 А':'8,6 А');
-        cyl(meter,x,-64,r+22,22,11,ink,'z');
-        box(meter,x,-64,r+31,8,33,8,white,2).rotation.z=.58;
+
+
       }
       b.action('Сверить показания','Слева внутри клещей только L, прибор видит 8,6 А. Справа L и N вместе, при отсутствии утечки получается 0 А.');
     }
@@ -556,12 +561,12 @@
       tester(c,139,0,'Линия Б','1,2 МОм');
       plate(sheet,0,0,-2,134,168,oak);
       box(sheet,0,0,3,124,159,3,white);
-      box(sheet,0,77,6,58,13,5,steel,2);
+      if(S.paperFinish)S.paperFinish(b,sheet,'clip',{type:'log'});else box(sheet,0,77,6,58,13,5,steel,2);
       label(sheet,'Протокол',0,50,5,106,23);
       for(let i=0;i<4;i++)box(sheet,0,32-i*32,5,108,1,1,steel);
       swap(label(sheet,'А   800 кОм',0,16,6,106,21),label(sheet,'А   0,8 МОм',0,16,6,106,21,ink,light));
       label(sheet,'Б   1,2 МОм',0,-16,6,106,21);
-      wire(sheet,[[12,-61,7],[20,-55,8],[42,-62,8],[33,-52,8],[52,-54,8]],1,blue);
+      if(!S.paperFinish) wire(sheet,[[12,-61,7],[20,-55,8],[42,-62,8],[33,-52,8],[52,-54,8]],1,blue);
       b.action('Перевести в МОм','800 кОм равны 0,8 МОм. У линии А сопротивление изоляции ниже, чем у линии Б.');
     }
 
@@ -584,11 +589,11 @@
       box(face,0,-18,61,84,56,4,slate);
       const lever=at(face,0,-18,63);
       box(lever,0,0,10,76,15,23,dark,3);
-      box(lever,0,0,25,83,14,9,blue,3);
+      box(lever,0,0,25,83,14,9,blue,3); S.finishBreaker?.(b,unit,lever,'test',{face});
       b.motion(t=>{lever.rotation.x=t>.28?.67:-.67;button.position.z=66-5*Math.sin(t*pi);});
       tester(meter,0,0,'1 × IΔn','— мс','180 мс');
-      wire(meter,[[-34,-60,37],[-21,-95,54],[69,-87,23],[82,61,0],[61,86,0]],3,ink);
-      wire(meter,[[34,-60,37],[59,-54,49],[89,-37,11],[95,65,0],[42,87,0]],3,red);
+
+
       b.action('Сравнить проверки','Кнопка «Тест» вызвала отключение. Отдельная запись испытателя для розеток при 1 × IΔn даёт 180 мс.');
     }
     function wall(g,w=414){
@@ -614,7 +619,7 @@
       for(const s of [-1,1])screw(trip,0,s*55,26,8);
       label(trip,'16 А',0,29,26,62,20);
       box(trip,0,-12,28,52,49,7,slate);
-      const lever=box(trip,0,-1,38,53,18,21,dark,3);
+      const lever=box(trip,0,-1,38,53,18,21,dark,3); S.finishBreaker?.(b,trip,lever,'trip');
       b.motion(t=>{lever.position.y=t>.84?-24:-1;});
       cyl(kettle,0,-46,0,46,15,dark);
       cyl(kettle,0,0,0,41,81,steel);
@@ -646,7 +651,7 @@
       box(g,0,24,64,118,6,14,silver,2);
       if(!house){
         const lamp=box(g,0,-9,58,106,58,1,0xbd6b29);
-        b.motion(t=>{lamp.visible=t>.48;});
+        b.motion(t=>{lamp.visible=t>=.48;});
         label(g,'3,5 кВт',0,-12,61,76,20);
       }
     }
@@ -659,7 +664,7 @@
         cyl(caseB,25*s,-67,0,8,12,brass);
         cyl(caseB,23*s,-30,34,9,5,white,'z');
       }
-      led(caseB,0,-30,32,5,green,t=>t>.68||id==='gd-generator'&&t<.15);
+      led(caseB,0,-30,32,5,green,t=>t>=.68||id==='gd-generator'&&t<.15);
       return caseB;
     }
     function kitchen(house){
@@ -667,13 +672,22 @@
       wall(room);
       const panel=board(room,-148,13,91,157,house?'Ввод':'ЩК',house?3:4);
       panel.position.z=-29;
-      screen(room,0,73,-54,161,27,house?'12 / 15 кВт':'0 / 11 кВт',house?'15 / 15 кВт':'10 / 11 кВт');
+      if(house)screen(room,0,73,-54,161,27,'12 / 15 кВт','15 / 15 кВт',.68);
+      else{
+        box(room,0,73,-54,168,34,5,ink,2);
+        const readings=['0 / 11 кВт','6,5 / 11 кВт','10 / 11 кВт'].map(text=>label(room,text,0,73,-51.3,161,27,ink,0xc3e7d4));
+        b.motion(t=>{const selected=t<.14?0:t<.48?1:2;readings.forEach((face,i)=>{face.visible=i===selected;});});
+      }
       for(let i=0;i<(house?5:11);i++){
         const step=house?31:14;
         const x=house?-62+i*step:-70+i*step;
         box(room,x,44,-58,step-2,12,5,slate);
         const load=box(room,x,44,-54,step-2,12,3,house&&i===4?teal:blue);
-        b.motion(t=>{load.visible=house?i!==4||t>.68:i<(t>.48?10:t>.14?6.5:0);});
+        b.motion(t=>{
+          const half=!house&&i===6&&t>=.14&&t<.48;
+          load.visible=house?i!==4||t>=.68:i<(t>=.48?10:t>=.14?6.5:0);
+          if(!house&&i===6){load.scale.x=half?.5:1;load.position.x=half?x-(step-2)*.25:x;}
+        });
       }
       stove(-12,14,house?'9 кВт':'6,5 кВт',house?0:.14);
       oven(-12,-45,house);
@@ -719,7 +733,7 @@
       cyl(pump,0,0,39,13,12,brass,'z');
       box(pump,0,-36,0,78,10,67,slate);
       cyl(pump,16,35,0,9,35,blue);
-      ring(pump,16,52,0,11,4,brass,'y');
+      ring(pump,16,52,0,11,4,brass,'y'); S.finishMotor?.(b,'smallPump',{pump});
       box(router,0,0,0,89,29,62,white,6);
       for(const x of [-36,36])cyl(router,x,39,-24,3,80,dark);
       for(let i=0;i<5;i++)led(router,-26+13*i,0,31,3,green,t=>t<.15||t>.68);
@@ -736,7 +750,7 @@
       cyl(body,55,0,0,21,38,steel,'x');
       cyl(body,78,0,0,30,9,slate,'x');
       cyl(body,83,0,0,15,2,dark,'x');
-      for(const s of [-1,1])box(body,s*25,-53,0,14,16,61,slate);
+      for(const s of [-1,1])box(body,s*25,-53,0,14,16,61,slate); S.finishMotor?.(b,'inlinePump',{body});
       cyl(body,0,44,0,16,48,blue);
       cyl(body,0,68,0,25,9,steel);
       cyl(pipe,127,33,0,14,32,steel);
@@ -750,7 +764,7 @@
       wire(sense,[[0,39,0],[-8,60,-34],[-182,45,-43],[-252,-30,-42],[-259,-57,0]],3,ink);
       plate(pipe,-88,87,-6,139,65,slate);
       screen(pipe,-88,98,1,120,26,'0 бар','6 бар');
-      label(pipe,'0–10 бар',-88,69,2,119,22);
+      label(pipe,'0–10 бар',-88,69,2,119,22); S.finishPanel?.(b,'pressure',{pipe,sense});
       b.action('Поднять давление','По шкале рисунка при 0 бар сигнал уже равен 4 мА. При 6 бар он вырастает до 13,6 мА.');
     }
 
@@ -783,7 +797,7 @@
       box(lightG,-76,148,30,168,4,8,steel);
       for(const x of [-119,-34]){
         box(lightG,x,125,30,77,12,39,slate,2);
-        box(lightG,x,119,30,72,5,36,light);
+        box(lightG,x,119,30,72,5,36,light); S.lampFinish?.(b,lightG,'linear',{at:[x,119,30],w:72,h:5,d:36});
         for(const s of [-1,1])cyl(lightG,x+s*29,139,30,1,18,steel);
       }
       for(const i of [0,1]){
@@ -809,7 +823,7 @@
       box(key,0,-10,-54,110,133,10,white,2);
       for(const s of [-1,1])box(key,s*25,-10,-48,44,121,4,0x89bad3);
       plate(key,32,-40,-27,34,38);
-      box(key,32,-40,-21,19,23,8,steel,2);
+      const windowKey=box(key,32,-40,-21,19,23,8,steel,2); S.lampFinish?.(b,key,'rocker',{at:[32,-40,-21],key:windowKey,w:19,h:23,z:4});
       box(pir,0,-29,-56,90,142,12,oak,2);
       box(pir,0,0,-49,61,65,4,0x7295a8);
       cyl(pir,32,-33,-43,5,11,brass,'z');
@@ -820,7 +834,7 @@
       for(const [g,name] of [[key,'Кнопка'],[pir,'Датчик'],[timer,'Таймер']]){
         box(g,0,87,4,102,12,80,slate,3);
         box(g,0,78,4,93,9,74,silver,2);
-        const glow=box(g,0,77,5,95,11,75,light,2);
+        const glow=box(g,0,77,5,95,11,75,light,2); S.lampFinish?.(b,g,'linear',{at:[0,77,5],glow,w:95,h:11,d:75});
         label(g,name,0,-86,67,103,22);
         b.motion(t=>{glow.visible=g!==pir||t>.41;});
       }
@@ -860,17 +874,17 @@
       const house=part('72 квартиры','Для 72 квартир с электроплитами берут значение между строками для 60 и 100 квартир.',[-49,22,-23],-112);
       const lift=part('Лифт','Нагрузка лифта учитывается отдельно от квартир.',[0,37,43],-11);
       const bus=part('ВРУ','На вводе дома сходятся расчётные нагрузки квартир и лифтов.',[51,0,-33],115,-21);
-      const doc=part('Расчётный лист','По таблице 60 квартир дают 1,7 кВт на квартиру, а 100 квартир дают 1,5 кВт.',[36,-28,52],117,71);
+      const doc=part('Расчётный лист','По таблице 60 квартир дают 1,7 кВт на квартиру, а 100 квартир дают 1,5 кВт.',[36,-28,52],117,78);
       box(house,0,0,-16,151,213,94,0xddd2bb,3);
       box(house,0,110,-16,164,9,103,slate,2);
       for(let i=0;i<9;i++){
-        box(house,0,-95+23*i,33,151,3,7,white);
+        box(house,0,-83+20*i,33,151,3,7,white);
         for(let j=0;j<8;j++){
-          const x=-64+18*j,y=-84+i*23;
+          const x=-64+18*j,y=-73+i*20;
           box(house,x,y,32,13,16,4,(i*5+j)%4?slate:light);
         }
       }
-      label(house,'72 квартиры',0,1,38,132,22);
+      label(house,'72 квартиры',0,-95,32,132,19,ink,white);
       box(lift,0,0,-26,45,213,39,slate);
       for(const s of [-1,1])cyl(lift,18*s,0,6,2,207,steel);
       const cabin=at(lift,0,-67,6);
@@ -886,11 +900,11 @@
         box(bus,x+22,-13,39,5,29,8,ink,1);
         for(let i=0;i<4;i++)box(bus,x,-49-i*5,37,44,2,2,slate);
       }
-      label(bus,'ВРУ',0,-14,40,52,23);
-      plate(doc,0,0,9,164,93,oak);
-      box(doc,0,0,13,153,84,3,white);
-      for(const s of [-1,1])label(doc,s<0?'60    1,70 кВт':'100    1,50 кВт',0,-s*27,15,138,20);
-      swap(label(doc,'72    ? кВт',0,0,15,138,22,ink,light),label(doc,'72    1,64 кВт',0,0,15,138,22,ink,light));
+      label(bus,'ВРУ',31,-14,37,44,21,ink,white);
+      plate(doc,0,0,9,164,79,oak);
+      box(doc,0,0,13,153,75,3,white);
+      if(S.paperFinish)S.paperFinish(b,doc,'vru',{swap,light});else{ for(const s of [-1,1])label(doc,s<0?'60    1,70 кВт':'100    1,50 кВт',0,-s*23,15,138,19);
+      swap(label(doc,'72    ? кВт',0,0,15,138,22,ink,light),label(doc,'72    1,64 кВт',0,0,15,138,22,ink,light)); }
       b.action('Найти для 72 квартир','Между 60 и 100 квартирами пройдено 12 из 40. Получается 1,64 кВт на квартиру. Лифт считают отдельно.');
     }
     const scenes={charge,resistivity,joule,magnet,unbalance,body,touch,'protect-classes':protection,

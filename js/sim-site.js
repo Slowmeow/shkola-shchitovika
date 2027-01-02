@@ -259,7 +259,7 @@
     });
     on(window,'keyup',e=>scene?.key(e.code,false));
     mode(board);
-    S.loadThree().then(T=>{
+    Promise.all([S.loadThree(),S.trainingTools.ready(id)]).then(([T])=>{
       if(dead)return;
       scene=S.simSiteView(T,host,id,m,io);scene.resume(ui.pose);S.simSite.targets=scene.targets;
       mode(board);
